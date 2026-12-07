@@ -14,16 +14,16 @@
 <style>
 /* Layout: header band → generational tree (left) + person card (right); stacks on phones */
 :root {
-  --bg: #eef1ee;
-  --surface: #fbfcfb;
-  --ink: #1c2622;
-  --muted: #5c6b64;
-  --line: #cdd6d1;
-  --line-strong: #9fb0a8;
-  --accent: #2f5d4e;
-  --accent-soft: #dce8e2;
-  --male: #3c5f7d;
-  --female: #8a4a5e;
+  --bg: #f4eee4;
+  --surface: #fffbf4;
+  --ink: #2a221c;
+  --muted: #75685c;
+  --line: #e3d8c7;
+  --line-strong: #c2b19a;
+  --accent: #9c4a2f;
+  --accent-soft: #f4e2d6;
+  --male: #3e5f80;
+  --female: #a04c6a;
   --other: #8a6d1f;
   --danger: #a33b2b;
   --f-display: "PT Serif", Georgia, "Times New Roman", serif;
@@ -32,14 +32,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #141a18; --surface: #1c2421; --ink: #e4ebe7; --muted: #95a59e; --line: #2f3b36; --line-strong: #52655d;
-    --accent: #7fb8a3; --accent-soft: #243630; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
+    --bg: #1a1613; --surface: #24201b; --ink: #efe6da; --muted: #a8998a; --line: #3a322a; --line-strong: #6a5a49;
+    --accent: #e0916f; --accent-soft: #3a2a22; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #141a18; --surface: #1c2421; --ink: #e4ebe7; --muted: #95a59e; --line: #2f3b36; --line-strong: #52655d;
-  --accent: #7fb8a3; --accent-soft: #243630; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
+  --bg: #1a1613; --surface: #24201b; --ink: #efe6da; --muted: #a8998a; --line: #3a322a; --line-strong: #6a5a49;
+  --accent: #e0916f; --accent-soft: #3a2a22; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -167,6 +167,49 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .formfoot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
 .formerr { color: var(--danger); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Search in header */
+.search { position: relative; }
+.search input { width: 220px; background: var(--surface); }
+.results { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); width: 300px; max-height: 340px; overflow: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 34px rgb(40 25 10 / .16); }
+.results button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: transparent; }
+.results button:hover { background: var(--accent-soft); }
+.results small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+/* Canvas views: ancestors, descendants, whole tree */
+.cv { position: relative; height: min(68vh, 640px); min-height: 380px; border-radius: 12px; overflow: hidden; touch-action: none; cursor: grab;
+  background-color: var(--bg); background-image: radial-gradient(var(--line) 1.1px, transparent 1.3px); background-size: 22px 22px; }
+.cv.drag { cursor: grabbing; }
+.cv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.cv-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; transition: opacity .25s; }
+.cv-lines path { fill: none; stroke: var(--line-strong); stroke-width: 1.6; stroke-linecap: round; }
+.cv-lines path.couple { stroke: var(--accent); stroke-width: 2.4; }
+.cv-lines path.hl { stroke: var(--accent); stroke-width: 3.2; }
+.cv .pcard { position: absolute; left: 0; top: 0; width: 180px; height: 78px; min-height: 0; overflow: hidden; border-radius: 10px;
+  transition: transform .55s cubic-bezier(.2, .8, .2, 1), background .2s, border-radius .2s; box-shadow: 0 1px 0 var(--line); }
+.cv .pcard > span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv .pcard.onpath { box-shadow: 0 0 0 3px var(--accent); }
+.cv.far .pcard > * { visibility: hidden; }
+.cv.far .pcard { border-radius: 999px; background: var(--line-strong); border-color: transparent; }
+.cv.far .pcard.m { background: var(--male); }
+.cv.far .pcard.f { background: var(--female); }
+.cv.far .pcard.o { background: var(--other); }
+.cv.far .pcard.focus, .cv.far .pcard.onpath { background: var(--accent); box-shadow: 0 0 0 10px var(--accent-soft); }
+.cv-ctl { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.cv-ctl button { padding: 6px 11px; font-size: 13px; box-shadow: 0 2px 8px rgb(40 25 10 / .08); }
+.cv-hint { position: absolute; left: 12px; bottom: 12px; font-size: 12px; color: var(--muted); pointer-events: none; }
+@media (max-width: 640px) { .cv-hint { display: none; } }
+.inline-sel { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
+.inline-sel select { width: auto; padding: 4px 8px; font-size: 13px; }
+
+/* Kinship */
+.kin { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.kin.muted { background: var(--bg); }
+.kin b { font-family: var(--f-display); font-size: 19px; color: var(--accent); line-height: 1.25; }
+.kin.big b { font-size: 24px; }
+.chain { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 13px; }
+.chain .arr { color: var(--muted); font-size: 14px; }
 </style>
 
 <div class="wrap">
@@ -178,8 +221,16 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     </div>
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="Вид">
-        <button id="tab-tree" aria-pressed="true">Древо</button>
-        <button id="tab-list" aria-pressed="false">Список</button>
+        <button data-view="tree" aria-pressed="true">Ветвь</button>
+        <button data-view="anc" aria-pressed="false">Предки</button>
+        <button data-view="desc" aria-pressed="false">Потомки</button>
+        <button data-view="all" aria-pressed="false">Всё древо</button>
+        <button data-view="list" aria-pressed="false">Список</button>
+      </div>
+      <button id="btn-rel" type="button">Кем приходится?</button>
+      <div class="search">
+        <input id="q" type="search" placeholder="Найти человека" autocomplete="off" aria-label="Найти человека">
+        <div id="results" class="results" hidden></div>
       </div>
       <button id="btn-add" class="primary" hidden>+ Добавить человека</button>
     </div>
@@ -252,11 +303,30 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   </form>
 </dialog>
 
+<dialog id="reldlg">
+  <form method="dialog">
+    <h2>Кем приходится?</h2>
+    <div class="grid2">
+      <label>Кто<select id="r-b"></select></label>
+      <label>Для кого<select id="r-a"></select></label>
+    </div>
+    <div id="r-out" class="kin big"></div>
+    <div class="formfoot">
+      <span class="hint">Считается по родителям и бракам, которые есть в древе</span>
+      <div class="actions">
+        <button type="button" id="r-show">Показать на древе</button>
+        <button type="submit" class="primary">Закрыть</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
 <script type="application/json" id="tree-data">{"people": [{"lastName": "Агарков", "firstName": "Владимир", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2a97bdf8c5", "fatherId": "", "motherId": "", "spouseIds": ["p335fe01c63"], "siblingIds": []}, {"lastName": "Лозовой", "firstName": "Анатолий", "middleName": "Петрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p204acf7b4e", "fatherId": "", "motherId": "", "spouseIds": ["p06360fa6f2"], "siblingIds": []}, {"lastName": "Незнамов", "firstName": "Андрей", "middleName": "Тимофеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pf6cfd020af", "fatherId": "", "motherId": "", "spouseIds": ["p156c6608a3"], "siblingIds": []}, {"lastName": "Незнамова", "firstName": "Мария", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p156c6608a3", "fatherId": "", "motherId": "", "spouseIds": ["pf6cfd020af"], "siblingIds": []}, {"lastName": "Саврасов", "firstName": "Николай", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pcdcd6ce712", "fatherId": "", "motherId": "", "spouseIds": ["p3e6bd107ec"], "siblingIds": []}, {"lastName": "Саврасова", "firstName": "Ольга", "middleName": "Ивановна", "maidenName": "Мануйло", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p3e6bd107ec", "fatherId": "", "motherId": "", "spouseIds": ["pcdcd6ce712"], "siblingIds": []}, {"lastName": "Агаркова", "firstName": "Наталья", "middleName": "Андреевна", "maidenName": "Незнамова", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p335fe01c63", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": ["p2a97bdf8c5"], "siblingIds": ["pb9f54aa431", "pa972a84357"]}, {"lastName": "Лозовая", "firstName": "Татьяна", "middleName": "Николаевна", "maidenName": "Саврасова", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p06360fa6f2", "fatherId": "pcdcd6ce712", "motherId": "p3e6bd107ec", "spouseIds": ["p204acf7b4e"], "siblingIds": ["p8fcc160993"]}, {"lastName": "Незнамов", "firstName": "Александр", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pb9f54aa431", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": ["p50da27c7c0"], "siblingIds": ["p335fe01c63", "pa972a84357"]}, {"lastName": "Незнамов", "firstName": "Владимир", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "", "id": "pa972a84357", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": [], "siblingIds": ["p335fe01c63", "pb9f54aa431"]}, {"lastName": "Саврасов", "firstName": "Владимир", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p8fcc160993", "fatherId": "pcdcd6ce712", "motherId": "p3e6bd107ec", "spouseIds": [], "siblingIds": ["p06360fa6f2"]}, {"lastName": "Агарков", "firstName": "Максим", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "", "id": "pf9d4aa69fc", "fatherId": "p2a97bdf8c5", "motherId": "p335fe01c63", "spouseIds": [], "siblingIds": []}, {"lastName": "Незнамова", "firstName": "Наталья", "middleName": "Анатольевна", "maidenName": "Лозовая", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p50da27c7c0", "fatherId": "p204acf7b4e", "motherId": "p06360fa6f2", "spouseIds": ["pb9f54aa431"], "siblingIds": []}, {"lastName": "Незнамов", "firstName": "Владислав", "middleName": "Александрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p23ea6af0bb", "fatherId": "pb9f54aa431", "motherId": "p50da27c7c0", "spouseIds": [], "siblingIds": ["pb6a71638f1"]}, {"lastName": "Незнамова", "firstName": "Татьяна", "middleName": "Александровна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pb6a71638f1", "fatherId": "pb9f54aa431", "motherId": "p50da27c7c0", "spouseIds": [], "siblingIds": ["p23ea6af0bb"]}], "updated": "21.11.2026"}</script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { people: new Map(), focus: null, view: "tree", canWrite: true, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "" };
+  const state = { people: new Map(), focus: null, view: "tree", canWrite: true, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
+  try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -299,15 +369,22 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 
   // ---------- routing ----------
   const setFocus = (id, push = true) => {
+    if (state.focus && state.focus !== id) state.prevFocus = state.focus;
+    const changed = state.focus !== id;
     state.focus = id;
-    if (push) { try { history.replaceState(null, "", id ? "#" + id : location.pathname + location.search); } catch (e) { location.hash = id || ""; } }
+    if (push) {
+      const url = id ? "#" + id : location.pathname + location.search;
+      try { if (changed && id) history.pushState(null, "", url); else history.replaceState(null, "", url); } catch (e) { location.hash = id || ""; }
+    }
     let reduce = false; try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     if (document.startViewTransition && !reduce && state.view === "tree" && document.querySelector(".tree-inner")) {
       try { document.startViewTransition(() => render()); return; } catch (e) {}
     }
     render();
   };
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && P(h)) { state.focus = h; render(); } });
+  const onNav = () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && P(h) && h !== state.focus) { state.prevFocus = state.focus; state.focus = h; render(); } };
+  window.addEventListener("hashchange", onNav);
+  window.addEventListener("popstate", onNav);
 
   // ---------- rendering ----------
   const card = (p, rel, extra = "") => {
@@ -496,8 +573,20 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       if (!confirmDelete) { confirmDelete = true; delBtn.textContent = "Точно удалить?"; delBtn.classList.add("confirm"); return; }
       await removePerson(p.id);
     });
+    const me = state.me && P(state.me) ? state.me : null;
+    let kin;
+    if (me === p.id) kin = el("div", { class: "kin" }, el("b", { text: "Это вы" }),
+      el("button", { class: "chip", type: "button", onclick: () => setMe(null) }, "Это не я"));
+    else if (me) {
+      const r = kinWord(me, p.id);
+      kin = el("div", { class: "kin" }, el("div", { class: "meta", text: "Кем приходится вам" }), el("b", { text: r ? r.word : "связь пока не найдена" }),
+        r ? el("button", { class: "chip", type: "button", onclick: () => openRel(p.id, me) }, "Показать цепочку") : null);
+    } else kin = el("div", { class: "kin muted" },
+      el("div", { class: "meta", text: "Отметьте себя в древе, и у каждого родственника будет видно, кем он вам приходится." }),
+      el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
     side.replaceChildren(el("div", { class: "detail" },
       el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) })),
+      kin,
       facts.children.length ? facts : null,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
@@ -509,14 +598,428 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   }
 
   function render() {
-    $("tab-tree").setAttribute("aria-pressed", String(state.view === "tree"));
-    $("tab-list").setAttribute("aria-pressed", String(state.view === "list"));
+    for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
     $("btn-add").hidden = !(state.loaded && state.canWrite && state.people.size);
+    $("btn-rel").hidden = state.people.size < 2;
     if (!state.people.size) return renderEmpty();
     if (!P(state.focus)) state.focus = [...state.people.values()].sort(byBirth).at(-1).id;
-    if (state.view === "list") renderList(); else renderTree();
+    if (!CANVAS.has(state.view)) cv.view = null;
+    if (state.view === "list") renderList(); else if (state.view === "tree") renderTree(); else renderCanvas();
     renderSide();
   }
+
+  // ---------- kinship: «кем приходится» ----------
+  function ancestry(id) {
+    const dist = new Map([[id, 0]]), prev = new Map(), q = [id];
+    while (q.length) {
+      const x = q.shift(), p = P(x); if (!p) continue;
+      for (const par of [p.fatherId, p.motherId]) if (par && P(par) && !dist.has(par)) { dist.set(par, dist.get(x) + 1); prev.set(par, x); q.push(par); }
+    }
+    return { dist, prev };
+  }
+  function bloodLink(a, b) {
+    const A = ancestry(a), B = ancestry(b); let best = null;
+    for (const [x, da] of A.dist) if (B.dist.has(x)) { const db = B.dist.get(x); if (!best || da + db < best.da + best.db) best = { anc: x, da, db }; }
+    if (!best) return null;
+    const down = (M) => { const out = []; let x = best.anc; while (M.prev.has(x)) { x = M.prev.get(x); out.push(x); } return out; };
+    best.chainA = down(A); best.chainB = down(B);
+    best.path = [...[...best.chainA].reverse(), best.anc, ...best.chainB];
+    return best;
+  }
+  const PRA = (n) => "пра".repeat(Math.max(0, n));
+  const ADJ = ["", "двоюродн", "троюродн", "четвероюродн", "пятиюродн"];
+  // кем человек b приходится человеку a
+  function kinWord(a, b, depth = 0) {
+    const A = P(a), B = P(b); if (!A || !B) return null;
+    if (a === b) return { word: "это один и тот же человек", path: [a] };
+    const G = (m, f, n) => (B.gender === "m" ? m : B.gender === "f" ? f : n);
+    const adj = (k) => (k < ADJ.length ? G(ADJ[k] + "ый ", ADJ[k] + "ая ", ADJ[k] + "ый(ая) ") : `${k + 1}-юродный(ая) `);
+    const sps = spousesOf(A);
+    if (sps.some((s) => s.id === b)) return { word: G("муж", "жена", "супруг(а)"), path: [a, b] };
+    const L = bloodLink(a, b);
+    if (L) {
+      const { da, db } = L;
+      const side = () => {
+        if (da < 2) return "";
+        const up = L.chainA.length >= 2 ? L.chainA[L.chainA.length - 2] : L.anc;
+        return up === A.fatherId ? " по отцу" : up === A.motherId ? " по матери" : "";
+      };
+      let w;
+      if (db === 0) w = da === 1 ? G("отец", "мать", "родитель") : PRA(da - 2) + G("дедушка", "бабушка", "дедушка/бабушка") + side();
+      else if (da === 0) w = db === 1 ? G("сын", "дочь", "ребёнок") : PRA(db - 2) + G("внук", "внучка", "внук/внучка");
+      else if (da === 1 && db === 1) {
+        const fa = A.fatherId && A.fatherId === B.fatherId, mo = A.motherId && A.motherId === B.motherId;
+        w = G("брат", "сестра", "брат/сестра");
+        if (fa && mo) w = G("родной брат", "родная сестра", w);
+        else if (fa && A.motherId && B.motherId) w = G("единокровный брат", "единокровная сестра", w);
+        else if (mo && A.fatherId && B.fatherId) w = G("единоутробный брат", "единоутробная сестра", w);
+      }
+      else if (da === 1) w = db === 2 ? G("племянник", "племянница", "племянник(ца)") : PRA(db - 3) + G("внучатый племянник", "внучатая племянница", "внучатый племянник(ца)");
+      else if (db === 1) w = (da === 2 ? G("дядя", "тётя", "дядя/тётя") : adj(1) + PRA(da - 3) + G("дедушка", "бабушка", "дедушка/бабушка")) + side();
+      else if (da === db) w = adj(da - 1) + G("брат", "сестра", "брат/сестра") + side();
+      else if (db === da + 1) w = adj(da - 1) + G("племянник", "племянница", "племянник(ца)");
+      else if (da === db + 1) w = adj(db - 1) + G("дядя", "тётя", "дядя/тётя") + side();
+      else w = G("дальний родственник", "дальняя родственница", "дальний родственник") + " · общий предок — " + shortName(P(L.anc));
+      return { word: w, path: L.path };
+    }
+    if (siblingsOf(A).some((x) => x.id === b)) return { word: G("брат", "сестра", "брат/сестра"), path: [a, b] };
+    for (const s of sps) {
+      const husband = s.gender === "m" || (A.gender === "f" && s.gender !== "f");
+      if (s.fatherId === b || s.motherId === b) return { word: husband ? G("свёкор", "свекровь", "родитель мужа") : G("тесть", "тёща", "родитель жены"), path: [a, s.id, b] };
+      if (siblingsOf(s).some((x) => x.id === b)) return { word: husband ? G("деверь", "золовка", "брат/сестра мужа") : G("шурин", "свояченица", "брат/сестра жены"), path: [a, s.id, b] };
+    }
+    for (const c of childrenOf(a)) if (spousesOf(c).some((x) => x.id === b)) return { word: G("зять", "невестка", "супруг(а) ребёнка"), path: [a, c.id, b] };
+    for (const s of siblingsOf(A)) if (spousesOf(s).some((x) => x.id === b)) return { word: G("зять", "невестка", "супруг(а) брата или сестры"), path: [a, s.id, b] };
+    if (depth > 0) return null;
+    for (const s of spousesOf(B)) {
+      const r = bloodLink(a, s.id) && kinWord(a, s.id, 1);
+      if (r) { const g = genitive(r.word); return { word: G("муж", "жена", "супруг(а)") + (g ? " " + g : " · " + r.word + " — " + shortName(s)), path: [...r.path, b] }; }
+    }
+    for (const s of sps) {
+      const r = kinWord(s.id, b, 1);
+      if (r) return { word: "родня " + (s.gender === "f" ? "жены" : s.gender === "m" ? "мужа" : "супруга(и)") + ": " + r.word, path: [a, ...r.path] };
+    }
+    return null;
+  }
+  // «двоюродная тётя по отцу» → «двоюродной тёти по отцу»; null, если слово незнакомое
+  const GEN = { брат: "брата", сын: "сына", внук: "внука", племянник: "племянника", дядя: "дяди", дедушка: "дедушки", отец: "отца", мать: "матери",
+    тётя: "тёти", сестра: "сестры", дочь: "дочери", внучка: "внучки", племянница: "племянницы", бабушка: "бабушки" };
+  function genitive(word) {
+    const out = [];
+    for (const [i, t] of word.split(" ").entries()) {
+      if (t === "по") { out.push(...word.split(" ").slice(i)); break; }
+      const m = t.match(/^((?:пра)*)(.*)$/), pre = m[1], base = m[2];
+      if (GEN[base]) out.push(pre + GEN[base]);
+      else if (/(ый|ой)$/.test(t)) out.push(t.slice(0, -2) + "ого");
+      else if (/ая$/.test(t)) out.push(t.slice(0, -2) + "ой");
+      else return null;
+    }
+    return out.join(" ");
+  }
+  function setMe(id) {
+    state.me = id;
+    try { if (id) localStorage.setItem("ft-me", id); else localStorage.removeItem("ft-me"); } catch (e) {}
+    render();
+  }
+
+  // ---------- canvas: предки, потомки, всё древо ----------
+  const CANVAS = new Set(["anc", "desc", "all"]);
+  const CW = 180, CH = 78, GX = 26, GSP = 30, ROWH = 150;
+  const cv = { root: null, world: null, svg: null, cards: new Map(), cam: { x: 0, y: 0, s: 1 }, pos: {}, anim: 0, view: null, moved: false };
+  const unitIds = (id) => {
+    const p = P(id), sp = spousesOf(p).map((s) => s.id);
+    if (!sp.length) return [id];
+    if (sp.length === 1) return p.gender === "f" && P(sp[0]).gender !== "f" ? [sp[0], id] : [id, sp[0]];
+    return [sp[0], id, ...sp.slice(1)];
+  };
+  const kidsOrdered = (id) => {
+    const others = unitIds(id).filter((x) => x !== id), kids = childrenOf(id), out = [];
+    for (const s of others) for (const c of kids) if ((c.fatherId === s || c.motherId === s) && !out.includes(c.id)) out.push(c.id);
+    for (const c of kids) if (!out.includes(c.id)) out.push(c.id);
+    return out;
+  };
+  function tidy(root, kidsOf, unitFn, dir, maxG) {
+    const pos = {}, placed = new Set([root]);
+    const build = (id, d) => {
+      const unit = unitFn(id).filter((x) => x === id || !placed.has(x)); unit.forEach((x) => placed.add(x));
+      const n = { unit, d, kids: [] };
+      if (d < maxG) for (const k of kidsOf(id)) if (k && !placed.has(k)) { placed.add(k); n.kids.push(build(k, d + 1)); }
+      n.uw = unit.length * CW + (unit.length - 1) * GSP;
+      n.kw = n.kids.reduce((s, c) => s + c.w, 0) + Math.max(0, n.kids.length - 1) * GX;
+      n.w = Math.max(n.uw, n.kw);
+      return n;
+    };
+    const place = (n, left) => {
+      const cx = left + n.w / 2;
+      n.unit.forEach((id, i) => (pos[id] = { x: cx - n.uw / 2 + i * (CW + GSP), y: dir * n.d * ROWH }));
+      let kl = cx - n.kw / 2; for (const c of n.kids) { place(c, kl); kl += c.w + GX; }
+    };
+    const r = build(root, 0); place(r, -r.w / 2);
+    return pos;
+  }
+  function generations() {
+    const g = new Map();
+    for (const start of state.people.keys()) {
+      if (g.has(start)) continue;
+      g.set(start, 0); const q = [start];
+      while (q.length) {
+        const x = q.shift(), p = P(x), nb = [];
+        for (const par of parentsOf(p)) nb.push([par.id, -1]);
+        for (const s of spousesOf(p)) nb.push([s.id, 0]);
+        for (const s of siblingsOf(p)) nb.push([s.id, 0]);
+        for (const c of childrenOf(x)) nb.push([c.id, 1]);
+        for (const [y, d] of nb) if (!g.has(y)) { g.set(y, g.get(x) + d); q.push(y); }
+      }
+    }
+    const min = Math.min(...g.values()); for (const [k, v] of g) g.set(k, v - min);
+    return g;
+  }
+  function layoutRows(g, prev) {
+    const rows = new Map(); for (const [id, r] of g) { if (!rows.has(r)) rows.set(r, []); rows.get(r).push(id); }
+    const pos = {}, uw = (u) => u.length * CW + (u.length - 1) * GSP;
+    for (const r of [...rows.keys()].sort((a, b) => a - b)) {
+      const list = rows.get(r).sort((a, b) => byBirth(P(a), P(b)));
+      const seen = new Set(), units = [];
+      for (const id of list) {
+        if (seen.has(id)) continue;
+        const comp = [], st = [id]; seen.add(id);
+        while (st.length) { const x = st.pop(); comp.push(x); for (const s of spousesOf(P(x))) if (!seen.has(s.id) && g.get(s.id) === r) { seen.add(s.id); st.push(s.id); } }
+        let chain = comp;
+        if (comp.length === 2) chain = unitIds(comp[0]).filter((x) => comp.includes(x));
+        else if (comp.length > 2) {
+          const inC = new Set(comp), nbs = (x) => spousesOf(P(x)).map((s) => s.id).filter((y) => inC.has(y));
+          chain = []; const vis = new Set(); let cur = comp.find((x) => nbs(x).length <= 1) ?? comp[0];
+          while (cur && !vis.has(cur)) { vis.add(cur); chain.push(cur); cur = nbs(cur).find((y) => !vis.has(y)); }
+          for (const x of comp) if (!vis.has(x)) chain.push(x);
+        }
+        units.push(chain);
+      }
+      units.forEach((u, i) => {
+        u.rank = i; let s = 0, n = 0;
+        for (const id of u) { const ps = parentsOf(P(id)).map((x) => pos[x.id]).filter(Boolean); if (ps.length) { s += ps.reduce((a, q) => a + q.x + CW / 2, 0) / ps.length; n++; } }
+        if (!n && prev) for (const id of u) for (const c of childrenOf(id)) if (prev[c.id]) { s += prev[c.id].x + CW / 2; n++; }
+        u.key = n ? s / n : null;
+      });
+      units.sort((a, b) => (a.key ?? 1e12) - (b.key ?? 1e12) || a.rank - b.rank);
+      let cursor = null, i = 0;
+      while (i < units.length) {
+        let j = i + 1;
+        if (units[i].key != null) while (j < units.length && units[j].key != null && Math.abs(units[j].key - units[i].key) < 1) j++;
+        const grp = units.slice(i, j), tw = grp.reduce((s, u) => s + uw(u), 0) + (grp.length - 1) * GX;
+        let x = units[i].key != null ? units[i].key - tw / 2 : cursor == null ? 0 : cursor + GX * 2;
+        if (cursor != null && x < cursor + GX * 2) x = cursor + GX * 2;
+        for (const u of grp) { u.forEach((id, k) => (pos[id] = { x: x + k * (CW + GSP), y: r * ROWH })); x += uw(u) + GX; }
+        cursor = x - GX; i = j;
+      }
+    }
+    return pos;
+  }
+  const layoutAll = () => { const g = generations(); return layoutRows(g, layoutRows(g, null)); };
+  function linksFor(pos) {
+    let d = "", dc = "", dh = ""; const done = new Set(), hl = state.hl;
+    const adj = (a, b) => a && b && Math.abs(a.y - b.y) < 1 && Math.abs(Math.abs(a.x - b.x) - (CW + GSP)) < 2;
+    for (const id in pos) for (const s of spousesOf(P(id))) {
+      const k = [id, s.id].sort().join("|"); if (done.has(k)) continue; done.add(k);
+      const a = pos[id], b = pos[s.id];
+      if (adj(a, b)) dc += `M${Math.min(a.x, b.x) + CW} ${a.y + CH / 2} h${GSP}`;
+    }
+    const groups = new Map();
+    for (const id in pos) {
+      const p = P(id), ps = [p.fatherId, p.motherId].filter((x) => x && pos[x]).sort();
+      if (!ps.length) continue;
+      const k = ps.join("|"); if (!groups.has(k)) groups.set(k, { ps, kids: [] }); groups.get(k).kids.push(id);
+    }
+    for (const { ps, kids } of groups.values()) {
+      const pr = ps.map((x) => pos[x]); let ox, oy;
+      if (pr.length === 2 && adj(pr[0], pr[1])) { ox = Math.min(pr[0].x, pr[1].x) + CW + GSP / 2; oy = pr[0].y + CH / 2; }
+      else { ox = pr.reduce((s, q) => s + q.x + CW / 2, 0) / pr.length; oy = Math.max(...pr.map((q) => q.y)) + CH; }
+      for (const k of kids) {
+        const c = pos[k]; if (c.y <= oy) continue;
+        const cx = c.x + CW / 2, my = (oy + c.y) / 2, seg = `M${ox} ${oy} C${ox} ${my} ${cx} ${my} ${cx} ${c.y}`;
+        if (hl && hl.has(k) && ps.some((x) => hl.has(x))) dh += seg; else d += seg;
+      }
+    }
+    return { d, dc, dh };
+  }
+  function applyCam() {
+    const { x, y, s } = cv.cam;
+    cv.world.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+    cv.root.classList.toggle("far", s < 0.45);
+  }
+  function camTo(t, animate) {
+    cancelAnimationFrame(cv.anim);
+    let reduce = false; try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (!animate || reduce) { cv.cam = t; applyCam(); return; }
+    const f = { ...cv.cam }, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 550), e = 1 - Math.pow(1 - k, 3);
+      cv.cam = { x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e, s: f.s + (t.s - f.s) * e };
+      applyCam(); if (k < 1) cv.anim = requestAnimationFrame(step);
+    };
+    cv.anim = requestAnimationFrame(step);
+  }
+  function bboxOf(list) {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    for (const id of list) { const q = cv.pos[id]; if (!q) continue; a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x + CW); d = Math.max(d, q.y + CH); }
+    return { x: a, y: b, w: c - a, h: d - b };
+  }
+  function fitTarget(list = Object.keys(cv.pos)) {
+    const bb = bboxOf(list); if (!isFinite(bb.x)) return null;
+    const W = cv.root.clientWidth, H = cv.root.clientHeight, s = Math.min(1, (W - 60) / bb.w, (H - 80) / bb.h);
+    return { s, x: W / 2 - (bb.x + bb.w / 2) * s, y: H / 2 - (bb.y + bb.h / 2) * s };
+  }
+  function fitCam(animate, list) { const t = fitTarget(list); if (t) camTo(t, animate); }
+  function centerCam(id, animate, scale) {
+    const q = cv.pos[id]; if (!q) return;
+    const s = scale ?? Math.max(cv.cam.s, 0.7), W = cv.root.clientWidth, H = cv.root.clientHeight;
+    camTo({ s, x: W / 2 - (q.x + CW / 2) * s, y: H / 2 - (q.y + CH / 2) * s }, animate);
+  }
+  function zoomBy(f, cx, cy) {
+    cancelAnimationFrame(cv.anim);
+    const W = cv.root.clientWidth, H = cv.root.clientHeight; cx ??= W / 2; cy ??= H / 2;
+    const { x, y, s } = cv.cam, ns = Math.min(2, Math.max(0.05, s * f));
+    cv.cam = { s: ns, x: cx - ((cx - x) * ns) / s, y: cy - ((cy - y) * ns) / s }; applyCam();
+  }
+  function ensureCanvas() {
+    if (cv.root) return;
+    cv.root = el("div", { class: "cv" });
+    cv.world = el("div", { class: "cv-world" });
+    const NS = "http://www.w3.org/2000/svg";
+    cv.svg = document.createElementNS(NS, "svg"); cv.svg.setAttribute("class", "cv-lines"); cv.svg.setAttribute("aria-hidden", "true");
+    for (const c of ["", "couple", "hl"]) { const p = document.createElementNS(NS, "path"); if (c) p.setAttribute("class", c); cv.svg.append(p); }
+    cv.world.append(cv.svg); cv.root.append(cv.world);
+    cv.root.append(
+      el("div", { class: "cv-ctl" },
+        el("button", { type: "button", title: "Отдалить", "aria-label": "Отдалить", onclick: () => zoomBy(1 / 1.25) }, "−"),
+        el("button", { type: "button", title: "Приблизить", "aria-label": "Приблизить", onclick: () => zoomBy(1.25) }, "+"),
+        el("button", { type: "button", onclick: () => fitCam(true) }, "Вписать"),
+        el("button", { type: "button", onclick: () => centerCam(state.focus, true, Math.max(cv.cam.s, 0.85)) }, "К выбранному")),
+      el("div", { class: "cv-hint", text: "Тяните, чтобы двигать · щипок или Ctrl + колесо — масштаб" }));
+    // pan & pinch
+    const pts = new Map(); let start = null;
+    const snap = () => ({ cam: { ...cv.cam }, pts: new Map([...pts].map(([k, v]) => [k, { ...v }])) });
+    cv.root.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".cv-ctl") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      cancelAnimationFrame(cv.anim); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.moved = false; start = snap();
+    });
+    cv.root.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId) || !start) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) {
+        const a = start.pts.get(e.pointerId); if (!a) return;
+        const dx = e.clientX - a.x, dy = e.clientY - a.y;
+        if (!cv.moved && Math.hypot(dx, dy) < 5) return;
+        if (!cv.moved) { cv.moved = true; cv.root.classList.add("drag"); try { cv.root.setPointerCapture(e.pointerId); } catch (_) {} }
+        cv.cam = { ...start.cam, x: start.cam.x + dx, y: start.cam.y + dy }; applyCam();
+      } else if (pts.size === 2 && start.pts.size === 2) {
+        cv.moved = true;
+        const r = cv.root.getBoundingClientRect(), [a0, b0] = [...start.pts.values()], [a1, b1] = [...pts.values()];
+        const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y) || 1, d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y);
+        const m0 = { x: (a0.x + b0.x) / 2 - r.left, y: (a0.y + b0.y) / 2 - r.top }, m1 = { x: (a1.x + b1.x) / 2 - r.left, y: (a1.y + b1.y) / 2 - r.top };
+        const s0 = start.cam.s, ns = Math.min(2, Math.max(0.05, (s0 * d1) / d0));
+        cv.cam = { s: ns, x: m1.x - ((m0.x - start.cam.x) * ns) / s0, y: m1.y - ((m0.y - start.cam.y) * ns) / s0 }; applyCam();
+      }
+    });
+    const end = (e) => {
+      pts.delete(e.pointerId); start = snap();
+      if (!pts.size) { cv.root.classList.remove("drag"); setTimeout(() => (cv.moved = false), 0); }
+    };
+    cv.root.addEventListener("pointerup", end);
+    cv.root.addEventListener("pointercancel", end);
+    cv.root.addEventListener("wheel", (e) => {
+      const r = cv.root.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top); }
+      else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); cancelAnimationFrame(cv.anim); cv.cam.x -= e.deltaX; applyCam(); }
+    }, { passive: false });
+  }
+  function renderCanvas() {
+    ensureCanvas();
+    const f = P(state.focus), view = state.view;
+    const sel = el("select", { "aria-label": "Сколько поколений" }, [2, 3, 4, 5, 6, 99].map((n) => el("option", { value: n, text: n === 99 ? "все" : String(n) })));
+    sel.value = String(state.gens);
+    sel.addEventListener("change", () => { state.gens = +sel.value; try { localStorage.setItem("ft-gens", sel.value); } catch (e) {} render(); });
+    const title = view === "all" ? "Всё древо" : (view === "anc" ? "Предки: " : "Потомки: ") + shortName(f);
+    const extra = [];
+    if (view !== "all") extra.push(el("label", { class: "inline-sel" }, "Поколений", sel));
+    if (state.hl) extra.push(el("button", { type: "button", class: "chip", onclick: () => { state.hl = null; render(); } }, "Убрать подсветку"));
+    extra.push(el("span", { class: "meta", text: "Нажмите на человека, чтобы сделать его главным" }));
+    $("main").replaceChildren(el("div", { class: "tree-head" }, el("h2", { text: title }), el("div", { class: "toolbar" }, extra)), cv.root);
+
+    let pos;
+    if (view === "all") pos = layoutAll();
+    else if (view === "anc") pos = tidy(f.id, (id) => [P(id).fatherId, P(id).motherId].filter((x) => x && P(x)), (id) => [id], -1, state.gens);
+    else pos = tidy(f.id, kidsOrdered, unitIds, 1, state.gens);
+    cv.pos = pos;
+    const labels = state.people.size <= 400;
+    for (const [id, c] of cv.cards) if (!(id in pos)) { c.remove(); cv.cards.delete(id); }
+    for (const id in pos) {
+      const p = P(id), q = pos[id]; let c = cv.cards.get(id);
+      if (!c) {
+        c = el("button", { type: "button", "data-id": id });
+        c.addEventListener("click", () => { if (!cv.moved) setFocus(id); });
+        c.style.transition = "none"; c.style.transform = `translate(${q.x}px,${q.y}px)`;
+        cv.world.append(c); cv.cards.set(id, c); void c.offsetWidth; c.style.transition = "";
+        if (c.animate && cv.cards.size < 300) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
+      } else c.style.transform = `translate(${q.x}px,${q.y}px)`;
+      c.className = "pcard " + (p.gender || "") + (id === state.focus ? " focus" : "") + (state.hl && state.hl.has(id) ? " onpath" : "");
+      const rel = id !== state.focus && labels ? kinWord(state.focus, id)?.word || "" : "";
+      c.replaceChildren(el("span", { class: "nm", text: shortName(p) }), el("span", { class: "yrs", text: years(p) || " " }), rel ? el("span", { class: "rel", text: rel }) : "");
+      c.setAttribute("aria-label", fullName(p) + (rel ? ", " + rel : ""));
+    }
+    const { d, dc, dh } = linksFor(pos);
+    const fresh = cv.view !== view;
+    cv.svg.style.opacity = 0; clearTimeout(cv.lt);
+    cv.lt = setTimeout(() => { const [a, b, c] = cv.svg.children; a.setAttribute("d", d); b.setAttribute("d", dc); c.setAttribute("d", dh); cv.svg.style.opacity = 1; }, fresh ? 0 : 420);
+    clearTimeout(cv.fly);
+    if (state.fitHl && state.hl) { state.fitHl = false; fitCam(!fresh, [...state.hl]); }
+    else if (view === "all") {
+      if (fresh) {
+        fitCam(false);
+        if (cv.cam.s < 0.5) cv.fly = setTimeout(() => centerCam(state.focus, true, 0.8), 900);
+      } else centerCam(state.focus, true);
+    } else {
+      const fitted = fitTarget();
+      if (fitted && fitted.s < 0.5) centerCam(state.focus, !fresh, 0.62); else if (fitted) camTo(fitted, !fresh);
+    }
+    cv.view = view;
+  }
+
+  // ---------- search ----------
+  const qBox = $("q"), results = $("results");
+  const normq = (s) => String(s || "").toLowerCase().replace(/ё/g, "е");
+  qBox.addEventListener("input", () => {
+    const q = normq(qBox.value.trim());
+    if (!q) { results.hidden = true; return; }
+    const list = [...state.people.values()].filter((p) => normq([fullName(p), p.maidenName, p.birthPlace].join(" ")).includes(q)).sort(byBirth).slice(0, 12);
+    results.replaceChildren(...(list.length
+      ? list.map((p) => el("button", { type: "button", onclick: () => jump(p.id) }, fullName(p), el("small", { text: [years(p), p.birthPlace].filter(Boolean).join(" · ") || " " })))
+      : [el("div", { class: "meta", style: "padding:10px 14px", text: "Никого не нашлось" })]));
+    results.hidden = false;
+  });
+  const jump = (id) => { results.hidden = true; qBox.value = ""; qBox.blur(); if (state.view === "list") state.view = "tree"; setFocus(id); };
+  qBox.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const b = results.querySelector("button"); if (b) b.click(); }
+    if (e.key === "Escape") { results.hidden = true; qBox.blur(); }
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".search")) results.hidden = true; });
+
+  // ---------- «Кем приходится?» ----------
+  function openRel(b, a) {
+    const opts = [...state.people.values()].sort((x, y) => fullName(x).localeCompare(fullName(y), "ru"));
+    for (const [sel, v] of [[$("r-b"), b], [$("r-a"), a]]) {
+      sel.replaceChildren(...opts.map((p) => el("option", { value: p.id, text: fullName(p) + (years(p) ? " (" + years(p) + ")" : "") })));
+      sel.value = v && P(v) ? v : opts[0].id;
+    }
+    showRel(); $("reldlg").showModal();
+  }
+  function showRel() {
+    const b = $("r-b").value, a = $("r-a").value, out = $("r-out");
+    const r = a && b ? kinWord(a, b) : null;
+    state.relPath = r && a !== b ? r.path : null;
+    $("r-show").disabled = !state.relPath;
+    const chain = el("div", { class: "chain" });
+    if (r && r.path.length > 1) r.path.forEach((id, i) => {
+      if (i) {
+        const x = P(r.path[i - 1]), y = P(id);
+        const arr = x.fatherId === id || x.motherId === id ? "↑" : y.fatherId === x.id || y.motherId === x.id ? "↓" : "⚭";
+        chain.append(el("span", { class: "arr", title: arr === "↑" ? "родитель" : arr === "↓" ? "ребёнок" : "брак или родные", text: arr }));
+      }
+      chain.append(el("button", { class: "chip", type: "button", onclick: () => { $("reldlg").close(); setFocus(id); }, text: shortName(P(id)) }));
+    });
+    out.replaceChildren(...[
+      el("b", { text: r ? r.word : "Связь пока не найдена" }),
+      r ? null : el("div", { class: "meta", text: "Возможно, в таблице не хватает родителей или супругов, через которых они связаны." }),
+      r && r.path.length > 1 ? chain : null].filter(Boolean));
+  }
+  $("r-a").addEventListener("change", showRel);
+  $("r-b").addEventListener("change", showRel);
+  $("r-show").addEventListener("click", () => {
+    if (!state.relPath) return;
+    state.hl = new Set(state.relPath); state.fitHl = true; state.view = "all";
+    const target = $("r-b").value; $("reldlg").close();
+    if (target !== state.focus) setFocus(target); else render();
+  });
+  $("btn-rel").addEventListener("click", () => openRel(state.focus, state.me && P(state.me) && state.me !== state.focus ? state.me : state.prevFocus));
 
   // ---------- form ----------
   function fillSelect(sel, value, excludeId, preferGender) {
@@ -608,10 +1111,13 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   }
 
   // ---------- wiring ----------
-  $("tab-tree").addEventListener("click", () => { state.view = "tree"; render(); });
-  $("tab-list").addEventListener("click", () => { state.view = "list"; render(); });
+  for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => {
+    if (state.view === b.dataset.view) return;
+    state.view = b.dataset.view; state.hl = null; render();
+    try { localStorage.setItem("ft-view", state.view); } catch (e) {}
+  });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (v === "list") state.view = "list"; } catch (e) {}
+  try { const v = localStorage.getItem("ft-view"); if (["tree", "anc", "desc", "all", "list"].includes(v)) state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
@@ -627,7 +1133,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     setStatus(n ? n + " " + word + " в древе" + (data.updated ? " · обновлено " + data.updated : "") : "");
     render();
   })();
-  for (const t of ["tab-tree", "tab-list"]) $(t).addEventListener("click", () => { try { localStorage.setItem("ft-view", state.view); } catch (e) {} });
 })();
 </script>
 
