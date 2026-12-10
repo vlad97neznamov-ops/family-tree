@@ -557,7 +557,7 @@ const SheetDB = (() => {
     return n;
   };
 
-  const addCard = (label, prefill) => state.canWrite ? el("button", { class: "pcard ghost", type: "button", onclick: () => openForm(null, prefill) }, "+ " + label) : null;
+  const addCard = (label, prefill) => state.loaded ? el("button", { class: "pcard ghost", type: "button", onclick: () => openForm(null, prefill) }, "+ " + label) : null;
 
   const genBlock = (label, ...content) => el("div", { class: "gen" }, el("div", { class: "gen-label", text: label }), ...content);
 
@@ -752,7 +752,7 @@ const SheetDB = (() => {
       p.private ? el("p", { class: "meta", text: "Даты и заметки о живых родственниках видны после входа с кодом." }) : null,
       photoBlock(p),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
-      state.canWrite ? el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), delBtn) : null,
+      el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), state.canWrite ? delBtn : null),
       meta));
     if (p.updatedBy && !/^u_/.test(p.updatedBy) && state.canWrite) meta.textContent = "Последнее изменение: " + p.updatedBy;
 
@@ -760,7 +760,7 @@ const SheetDB = (() => {
 
   function render() {
     for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
-    $("btn-add").hidden = !(state.loaded && state.canWrite && state.people.size);
+    $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
     $("btn-logout").hidden = !state.canWrite;
     $("who").hidden = !state.canWrite; $("who").textContent = state.myName ? "Вы: " + state.myName : "";
@@ -1200,7 +1200,7 @@ const SheetDB = (() => {
     sel.value = value || "";
   }
   function openForm(id, prefill = {}) {
-    if (!state.canWrite) return;
+    if (!state.canWrite) return askLogin(() => openForm(id, prefill));
     const p = id ? P(id) : {};
     state.editing = id; state.prefill = prefill;
     $("form-title").textContent = id ? "Редактировать: " + shortName(p) : "Новый человек";
@@ -1307,7 +1307,8 @@ const SheetDB = (() => {
       guess ? el("span", { class: "q", text: "под вопросом" }) : null);
   };
   function uploadButton(personId) {
-    if (!state.assets || !state.canWrite) return null;
+    if (!state.assets) return null;
+    if (!state.canWrite) return el("button", { type: "button", onclick: () => askLogin(() => {}) }, "+ Добавить фото");
     const inp = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
     inp.addEventListener("change", () => uploadPhotos([...inp.files], personId));
     return el("label", { class: "btn" }, "+ Добавить фото", inp);
@@ -1354,13 +1355,14 @@ const SheetDB = (() => {
     const mk = (box, field) => $(box).replaceChildren(...ppl.map((o) => el("label", {}, el("input", { type: "checkbox", value: o.id, checked: (ph[field] || []).includes(o.id) }), shortName(o))));
     mk("ph-people", "people"); mk("ph-guess", "guessPeople");
     for (const i of $("phform").querySelectorAll("input,textarea")) i.disabled = !state.canWrite;
-    $("ph-save").hidden = !state.canWrite; $("ph-save").disabled = false; $("ph-err").textContent = "";
+    $("ph-save").textContent = state.canWrite ? "Сохранить" : "Изменить"; $("ph-save").disabled = false; $("ph-err").textContent = "";
     $("phdlg").showModal();
   }
   $("ph-cancel").addEventListener("click", () => $("phdlg").close());
   $("phform").addEventListener("submit", async (e) => {
     e.preventDefault();
     const id = state.editPhoto; if (!id || !state.db) return;
+    if (!state.canWrite) { $("phdlg").close(); return askLogin(() => openPhoto(id)); }
     const ids = (box) => [...$(box).querySelectorAll("input:checked")].map((i) => i.value);
     const people = ids("ph-people"); const guess = ids("ph-guess").filter((x) => !people.includes(x));
     $("ph-save").disabled = true; $("ph-err").textContent = "Сохраняю…";
@@ -1371,8 +1373,15 @@ const SheetDB = (() => {
   });
 
   // ---------- login ----------
-  $("btn-login").addEventListener("click", () => { $("login-err").textContent = ""; $("login-code").value = ""; $("logindlg").showModal(); });
-  $("login-cancel").addEventListener("click", () => $("logindlg").close());
+  // Правка без входа: сначала спрашиваем код, потом продолжаем начатое действие.
+  let afterLogin = null;
+  function askLogin(then) {
+    afterLogin = then || null;
+    $("login-err").textContent = then ? "Чтобы добавлять и править, введите свой код." : "";
+    $("login-code").value = ""; $("logindlg").showModal();
+  }
+  $("btn-login").addEventListener("click", () => askLogin(null));
+  $("login-cancel").addEventListener("click", () => { afterLogin = null; $("logindlg").close(); });
   $("loginform").addEventListener("submit", async (e) => {
     e.preventDefault();
     const c = $("login-code").value.trim();
@@ -1382,8 +1391,10 @@ const SheetDB = (() => {
       const me = await SheetDB.auth.login(c);
       if (!me) { $("login-err").textContent = "Такого кода нет. Проверьте и попробуйте ещё раз."; return; }
       state.canWrite = true; state.myName = me.name;
-      $("logindlg").close(); setStatus(countText()); render();
-      SheetDB.db.refresh().catch(() => {});
+      $("logindlg").close(); setStatus("Загружаю полные данные…");
+      try { await SheetDB.db.refresh(); } catch (e2) {}
+      setStatus(countText()); render();
+      const next = afterLogin; afterLogin = null; if (next) next();
     } catch (err) { $("login-err").textContent = "Нет связи. Проверьте интернет."; }
     finally { $("login-ok").disabled = false; }
   });
