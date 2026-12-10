@@ -991,7 +991,7 @@ const SheetDB = (() => {
       kin,
       facts.children.length ? facts : null,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
-      p.private ? el("p", { class: "meta", text: "Даты и заметки о живых родственниках видны после входа с кодом." }) : null,
+      p.private ? el("p", { class: "meta", text: "Место рождения и заметки о живых родственниках видны после входа с кодом." }) : null,
       photoBlock(p),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
       el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), state.canWrite ? delBtn : null),
