@@ -10,7 +10,7 @@
 <title>Семейное древо</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=Inter:wght@400;500;600&family=PT+Mono&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: header band → generational tree (left) + person card (right); stacks on phones */
 :root {
@@ -260,7 +260,8 @@ details.rel > summary { cursor: pointer; font-size: 14px; font-weight: 600; list
 details.rel > summary .hint { font-weight: 400; margin-left: 6px; }
 details.rel[open] > summary { margin-bottom: 10px; }
 details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
-.autofill { font-size: 12px; color: var(--accent); min-height: 1em; }
+.autofill { font-size: 12px; color: var(--accent); }
+.autofill:empty { display: none; }
 /* Линии жизни */
 .life-wrap { position: relative; }
 body.view-life .wrap { max-width: 1680px; }
@@ -313,33 +314,194 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
 .chain .arr { color: var(--muted); font-size: 14px; }
 </style>
 
-<div class="wrap">
-  <header class="top">
-    <div>
-      <div class="eyebrow">Общая семейная летопись</div>
-      <h1>Семейное древо</h1>
-      <p>Смотреть древо может каждый, у кого есть ссылка. Чтобы добавить родственника, исправить даты, загрузить фото и отметить, кто на нём, в каком году и где снято, нажмите «Войти» и введите свой код. У живых родственников без входа видны только имена.</p>
+<style>
+/* ===== Оформление: светлое, спокойное, много воздуха ===== */
+:root, :root[data-theme="dark"] {
+  --bg: #f5f5f7; --surface: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --line: #e3e3e8; --line-strong: #c7c7cc;
+  --accent: #2f6f4e; --accent-soft: #e8f1ec; --male: #4f7fc4; --female: #c46b88; --other: #a0802b; --danger: #c0392b;
+  --gold: #b8955a;
+  --f-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --f-data: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 28px rgb(0 0 0 / .06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #f5f5f7; --surface: #ffffff; --ink: #1d1d1f; --muted: #6e6e73; --line: #e3e3e8; --line-strong: #c7c7cc;
+  --accent: #2f6f4e; --accent-soft: #e8f1ec; --male: #4f7fc4; --female: #c46b88; --other: #a0802b; --danger: #c0392b; color-scheme: light; } }
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { padding: 0 0 64px; font-size: 15px; letter-spacing: -0.005em; font-feature-settings: "tnum" 1, "cv11" 1; }
+.wrap { max-width: 1240px; padding-inline: max(20px, env(safe-area-inset-left, 0px)); gap: 28px; }
+body.view-life .wrap { max-width: 1600px; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.022em; }
+h2 { font-size: 22px; }
+
+/* Верхняя панель */
+.nav { position: sticky; top: 0; z-index: 30; background: rgb(255 255 255 / .78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgb(0 0 0 / .06); }
+.nav-in { max-width: 1240px; margin: 0 auto; padding: 10px max(20px, env(safe-area-inset-left, 0px)); display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+#btn-rel { padding-inline: 10px; }
+body.view-life .nav-in { max-width: 1600px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand svg { width: 22px; height: 22px; }
+.nav .tabs { border: 0; background: rgb(0 0 0 / .045); border-radius: 999px; padding: 3px; gap: 2px; }
+.nav .tabs button { border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 500; color: var(--ink); }
+.nav .tabs button:hover { background: rgb(0 0 0 / .04); }
+.nav .tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.nav-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.nav .search input { width: 170px; border-radius: 999px; background: rgb(0 0 0 / .045); border-color: transparent; padding: 7px 14px; font-size: 14px; }
+.nav .search input:focus { background: #fff; border-color: var(--line-strong); }
+
+/* Кнопки */
+button, .btn { border-radius: 999px; padding: 8px 16px; font-size: 14px; border-color: var(--line); transition: background .2s, border-color .2s, box-shadow .2s, transform .1s; }
+button:hover { border-color: var(--line-strong); }
+button:active { transform: scale(.98); }
+button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+button.primary:hover { filter: none; background: #000; }
+button.ghostbtn, #btn-rel, #btn-logout { background: transparent; border-color: transparent; color: var(--accent); }
+#btn-rel:hover, #btn-logout:hover { background: var(--accent-soft); }
+.chip { background: var(--bg); border-color: transparent; padding: 4px 12px; }
+.chip:hover { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+
+/* Заголовок страницы */
+.hero { text-align: center; padding: 40px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hero h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; }
+.hero .lead { font-size: clamp(17px, 2vw, 22px); color: var(--ink); margin: 0; font-weight: 500; letter-spacing: -0.015em; max-width: 40ch; }
+.hero .sub { font-size: 15px; color: var(--muted); margin: 0; max-width: 56ch; }
+.status { text-align: center; font-size: 13px; }
+
+/* Панели */
+.layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
+body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr) 320px; }
+.panel { border: 0; border-radius: 22px; padding: 28px; box-shadow: var(--shadow); }
+#side { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+.tree-head { margin-bottom: 18px; align-items: center; }
+.tree-head h2 { font-size: 24px; }
+.meta { font-size: 13px; }
+.eyebrow { letter-spacing: .04em; font-size: 12px; }
+
+/* Карточка человека справа */
+.detail { gap: 18px; }
+.detail .full { font-family: var(--f-display); font-size: 26px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; }
+.kin { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
+.kin b { font-family: var(--f-display); color: var(--accent); font-weight: 600; letter-spacing: -0.01em; }
+.notes { background: var(--bg); border-radius: 14px; padding: 12px 14px; line-height: 1.55; }
+.facts { gap: 8px 16px; }
+.facts .d { font-family: var(--f-data); font-size: 14px; }
+
+/* Карточки в ветви и списке */
+.pcard { border: 0; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgb(0 0 0 / .04); border-left: 0; position: relative; padding: 10px 14px 10px 18px; transition: box-shadow .2s, transform .2s; }
+.pcard::before { content: ""; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--line-strong); }
+.pcard.m::before { background: var(--male); } .pcard.f::before { background: var(--female); }
+.pcard:hover { box-shadow: 0 0 0 1px var(--line-strong), 0 6px 18px rgb(0 0 0 / .08); transform: translateY(-1px); }
+.pcard.focus { background: #fff; box-shadow: 0 0 0 2px var(--ink), 0 6px 18px rgb(0 0 0 / .08); }
+.pcard.ghost { box-shadow: none; border: 1.5px dashed var(--line-strong); background: transparent; }
+.pcard.ghost::before { display: none; }
+.pcard .yrs { font-family: var(--f-data); }
+.tree-lines path { stroke: var(--line-strong); }
+.tree-lines path.couple { stroke: var(--gold); }
+table th { letter-spacing: .03em; }
+tbody tr:hover { background: var(--bg); }
+
+/* Поля и окна */
+input, select, textarea { border-radius: 10px; background: #fff; border-color: var(--line); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+dialog { border: 0; border-radius: 22px; box-shadow: 0 30px 80px rgb(0 0 0 / .25); }
+dialog::backdrop { background: rgb(0 0 0 / .32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+dialog form { padding: 28px; gap: 16px; }
+dialog h2 { font-size: 24px; }
+details.rel { border-radius: 14px; background: var(--bg); border-color: transparent; padding: 12px 16px; }
+.spouse-list label { background: #fff; }
+
+/* Древо-картинка: светлее и чище */
+.oak-wrap { border: 0; border-radius: 22px; background: linear-gradient(180deg, #f7fbf8 0%, #ffffff 55%, #f6f3ee 100%); }
+.oak-trunk { stroke: none; }
+.oak-grass { stroke: #9cc28a; stroke-width: 3; opacity: .7; }
+.oak-roots .oak-limb { stroke: #8b6a4e; }
+.oak-branches .oak-limb { stroke: #7a5a40; }
+.oak-limb.hl { stroke: #e0a93b; filter: drop-shadow(0 0 5px rgba(224, 169, 59, .7)); }
+.oak-medal .ring { fill: #fff; stroke: none; filter: drop-shadow(0 2px 6px rgb(0 0 0 / .18)); }
+.oak-medal .face { fill: #f2f2f4; stroke: none; }
+.oak-medal.m .face { fill: #eef2f8; } .oak-medal.f .face { fill: #f8eef2; }
+.oak-medal .ini { fill: #8a8a8f; font-family: var(--f-display); font-weight: 600; letter-spacing: -0.02em; }
+.oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; stroke: rgb(255 255 255 / .92); stroke-width: 5px; letter-spacing: -0.01em; }
+.oak-medal .lbl .yr { font-family: var(--f-data); fill: #6e6e73; font-weight: 500; }
+.oak-medal:hover .ring, .oak-medal.hl .ring, .oak-medal:focus-visible .ring { filter: drop-shadow(0 0 0 2px #e0a93b) drop-shadow(0 4px 12px rgb(224 169 59 / .55)); }
+.oak-medal.sel .ring { stroke: #e0a93b; stroke-width: 3; }
+.oak-medal.me .ring { stroke: var(--ink); stroke-width: 2; }
+
+/* Линии жизни */
+.life { border: 0; border-radius: 18px; background: #fafafa; box-shadow: inset 0 0 0 1px var(--line); }
+.life-axis { background: rgb(255 255 255 / .9); }
+.life-bar { border-radius: 12px; border: 0; box-shadow: 0 0 0 1px var(--line), 0 2px 8px rgb(0 0 0 / .04); }
+.life-bar.m { box-shadow: inset 3px 0 0 var(--male), 0 0 0 1px var(--line); }
+.life-bar.f { box-shadow: inset 3px 0 0 var(--female), 0 0 0 1px var(--line); }
+.life-bar.sel { box-shadow: inset 3px 0 0 var(--ink), 0 0 0 2px var(--ink); }
+.life-bar.est-b, .life-bar.est-d { outline: 1px dashed var(--line-strong); outline-offset: -1px; }
+.life-tip { background: rgb(29 29 31 / .92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 12px; }
+.life-head .life-side { background: rgb(255 255 255 / .9); border: 0; box-shadow: 0 1px 4px rgb(0 0 0 / .08); letter-spacing: .04em; }
+
+/* Телефон */
+@media (max-width: 1180px) { .nav-actions { margin-left: 0; flex-wrap: wrap; } }
+@media (max-width: 860px) {
+  .layout, body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr); }
+  #side { position: static; max-height: none; }
+}
+@media (max-width: 640px) {
+  .nav-in { gap: 10px; padding-block: 8px; }
+  .brand { font-size: 0; gap: 0; }
+  .brand svg { width: 26px; height: 26px; }
+  .oak-wrap { overflow-x: auto; scrollbar-width: none; }
+  .oak-svg { width: 760px; max-width: none; }
+  .hero .sub { display: none; }
+  .nav .tabs { order: 3; width: 100%; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .nav .tabs::-webkit-scrollbar { display: none; }
+  .nav .tabs button { flex: 1 0 auto; padding: 7px 12px; font-size: 13.5px; }
+  .nav-actions { order: 2; margin-left: auto; }
+  .nav-actions .search { display: none; }
+  #btn-rel { display: none; }
+  #btn-add { padding: 7px 12px; }
+  .hero { padding: 28px 0 0; }
+  .hero .sub { font-size: 14px; }
+  .panel { padding: 18px; border-radius: 18px; }
+  .wrap { gap: 18px; padding-inline: 14px; }
+  .search-m { display: block; }
+}
+.search-m { display: none; }
+.search-m input { border-radius: 999px; background: #fff; }
+</style>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#" aria-label="Семейное древо">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="6.5" fill="#5f9a6b"/><circle cx="7.5" cy="10.5" r="4" fill="#4c8a5b"/><circle cx="16.5" cy="10.5" r="4" fill="#77ad80"/><path d="M11 14h2v7h-2z" fill="#7a5a40"/><path d="M8 21.5c1.5-1.2 2.5-1.5 4-1.5s2.5.3 4 1.5" stroke="#7a5a40" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>
+      Семейное древо
+    </a>
+    <div class="tabs" role="group" aria-label="Вид">
+      <button data-view="oak" aria-pressed="true">Древо</button>
+      <button data-view="life" aria-pressed="false">Линии жизни</button>
+      <button data-view="tree" aria-pressed="false">Ветвь</button>
+      <button data-view="list" aria-pressed="false">Список</button>
+      <button data-view="photos" aria-pressed="false">Фото</button>
     </div>
-    <div class="toolbar">
-      <div class="tabs" role="group" aria-label="Вид">
-        <button data-view="oak" aria-pressed="true">Древо</button>
-        <button data-view="life" aria-pressed="false">Линии жизни</button>
-        <button data-view="tree" aria-pressed="false">Ветвь</button>
-        <button data-view="list" aria-pressed="false">Список</button>
-        <button data-view="photos" aria-pressed="false">Фото</button>
-      </div>
-      <button id="btn-rel" type="button">Кем приходится?</button>
+    <div class="nav-actions">
       <div class="search">
         <input id="q" type="search" placeholder="Найти человека" autocomplete="off" aria-label="Найти человека">
         <div id="results" class="results" hidden></div>
       </div>
-      <button id="btn-add" class="primary" hidden>+ Добавить человека</button>
+      <button id="btn-rel" type="button">Кем приходится?</button>
+      <button id="btn-add" class="primary" hidden>+ Добавить</button>
       <button id="btn-login" type="button" hidden>Войти</button>
       <span id="who" class="who" hidden></span>
       <button id="btn-logout" type="button" hidden>Выйти</button>
     </div>
-  </header>
-  <div id="status" class="status" role="status">Загружаю семью…</div>
+  </div>
+</header>
+<div class="wrap">
+  <section class="hero">
+    <h1>Семейное древо</h1>
+    <p class="lead">Незнамовы, Лозовые, Саврасовы, Мануйло — одна семья, четыре корня.</p>
+    <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа видны только имена.</p>
+    <div id="status" class="status" role="status">Загружаю семью…</div>
+  </section>
 
   <div class="layout">
     <main class="panel" id="main">
@@ -843,6 +1005,7 @@ const SheetDB = (() => {
   function render() {
     for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
     document.body.classList.toggle("view-life", state.view === "life");
+    document.body.classList.toggle("view-oak", state.view === "oak");
     $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
     $("btn-logout").hidden = !state.canWrite;
@@ -1482,24 +1645,24 @@ const SheetDB = (() => {
     const svg = sv("svg", { viewBox: `0 ${Math.min(60, minY)} ${W} ${maxY - Math.min(60, minY)}`, class: "oak-svg", role: "img", "aria-label": "Семейное древо: " + fullName(f) });
     const defs = sv("defs", {},
       sv("radialGradient", { id: "oakParch", cx: "50%", cy: "45%", r: "75%" }, sv("stop", { offset: "0", "stop-color": "#f6ecd6" }), sv("stop", { offset: "1", "stop-color": "#e2cfa6" })),
-      sv("linearGradient", { id: "oakBark", x1: "0", x2: "1" }, sv("stop", { offset: "0", "stop-color": "#5b3b22" }), sv("stop", { offset: ".5", "stop-color": "#8a5c35" }), sv("stop", { offset: "1", "stop-color": "#4c3019" })),
-      sv("linearGradient", { id: "oakSoil", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#b89a6a", "stop-opacity": ".55" }), sv("stop", { offset: "1", "stop-color": "#b89a6a", "stop-opacity": "0" })),
+      sv("linearGradient", { id: "oakBark", x1: "0", x2: "1" }, sv("stop", { offset: "0", "stop-color": "#6e5039" }), sv("stop", { offset: ".55", "stop-color": "#9a7656" }), sv("stop", { offset: "1", "stop-color": "#634631" })),
+      sv("linearGradient", { id: "oakSoil", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#d9cbb6", "stop-opacity": ".45" }), sv("stop", { offset: "1", "stop-color": "#d9cbb6", "stop-opacity": "0" })),
       sv("radialGradient", { id: "oakRing", cx: "50%", cy: "35%", r: "65%" }, sv("stop", { offset: "0", "stop-color": "#f3d98f" }), sv("stop", { offset: "1", "stop-color": "#a47a2c" })));
     svg.append(defs);
-    svg.append(sv("rect", { x: 0, y: -2000, width: W, height: 5000, fill: "url(#oakParch)" }));
     svg.append(sv("rect", { x: 0, y: GROUND, width: W, height: maxY - GROUND + 2000, fill: "url(#oakSoil)" }));
     // листва: мягкие пятна зелени вокруг кроны
     let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     const crownNodes = nodes.filter((n) => n.kind === "crown");
     const cTop = Math.min(150, ...crownNodes.map((n) => n.y - n.r - 40));
     const ecx = CX, ecy = (cTop + TRUNK_TOP + 10) / 2, erx = 440, ery = (TRUNK_TOP + 10 - cTop) / 2 + 20;
-    const leafG = sv("g", { class: "oak-leaves" });
-    const shades = ["#5d8834", "#6f9a3e", "#86ad4b", "#4f7a2c", "#9cbf5c", "#7ea648"];
-    leafG.append(sv("ellipse", { cx: ecx, cy: ecy + 10, rx: erx * 0.92, ry: ery * 0.9, fill: "#4c7429", opacity: 0.55 }));
+    defs.append(sv("filter", { id: "oakSoft", x: "-10%", y: "-10%", width: "120%", height: "120%" }, sv("feGaussianBlur", { stdDeviation: "3.5" })));
+    const leafG = sv("g", { class: "oak-leaves", filter: "url(#oakSoft)" });
+    const shades = ["#7fb08a", "#94c29c", "#a9d0ad", "#6aa17a", "#b9dabb", "#88b893"];
+    leafG.append(sv("ellipse", { cx: ecx, cy: ecy + 10, rx: erx * 0.92, ry: ery * 0.9, fill: "#cfe5d1", opacity: 0.7 }));
     for (let i = 0; i < 230; i++) {
       const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
       const x = ecx + Math.cos(a) * rr * erx, y = ecy + Math.sin(a) * rr * ery;
-      leafG.append(sv("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (16 + rnd() * 26 * (1.2 - rr * 0.5)).toFixed(1), fill: shades[Math.floor(rnd() * shades.length)], opacity: (0.5 + rnd() * 0.4).toFixed(2) }));
+      leafG.append(sv("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (16 + rnd() * 26 * (1.2 - rr * 0.5)).toFixed(1), fill: shades[Math.floor(rnd() * shades.length)], opacity: (0.35 + rnd() * 0.35).toFixed(2) }));
     }
     svg.append(leafG);
     // декоративные сучья в кроне
@@ -1579,9 +1742,11 @@ const SheetDB = (() => {
     $("main").replaceChildren(
       el("div", { class: "tree-head" }, el("h2", { text: "Древо: " + shortName(f) }),
         el("span", { class: "meta", text: "Внизу корни — предки, вверху крона — дети и внуки. Нажмите на человека, чтобы выделить его ветвь, нажмите ещё раз — он встанет в ствол" })),
-      el("div", { class: "oak-wrap" }, svg),
-      empty ? el("p", { class: "meta", text: "Крона пока пустая: здесь появятся дети, внуки, братья и сёстры." }) : null);
+      ...[el("div", { class: "oak-wrap" }, svg),
+      empty ? el("p", { class: "meta", text: "Крона пока пустая: здесь появятся дети, внуки, братья и сёстры." }) : null].filter(Boolean));
     if (oak.sel && byKey.has(oak.sel)) highlight(oak.sel, true); else oak.sel = null;
+    const wrap = $("main").querySelector(".oak-wrap");
+    requestAnimationFrame(() => { if (wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2; });
   }
 
   // ---------- линии жизни ----------
