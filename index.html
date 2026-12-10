@@ -289,7 +289,7 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-medal .face { fill: #f2f2f4; }
 .oak-medal.m .face { fill: #eef2f8; } .oak-medal.f .face { fill: #f8eef2; }
 .oak-medal .ini { fill: #8a8a8f; font-family: var(--f-display); font-weight: 600; letter-spacing: -0.02em; }
-.oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; paint-order: stroke; stroke: rgb(255 255 255 / .92); stroke-width: 5px; stroke-linejoin: round; letter-spacing: -0.01em; }
+.oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; paint-order: stroke; stroke: rgb(255 255 255 / .94); stroke-width: 6px; stroke-linejoin: round; letter-spacing: -0.01em; }
 .oak-medal .lbl .yr { font-family: var(--f-data); fill: #6e6e73; font-weight: 500; font-size: .9em; }
 .oak-medal.me .ring { stroke: rgb(255 255 255 / .9); stroke-width: 3; filter: drop-shadow(0 6px 18px rgb(60 40 20 / .35)); }
 .oak-medal.me .lbl { stroke: rgb(255 255 255 / .95); }
@@ -498,7 +498,6 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
     </a>
     <div class="tabs" role="group" aria-label="Вид">
       <button data-view="oak" aria-pressed="true">Древо</button>
-      <button data-view="life" aria-pressed="false">Линии жизни</button>
       <button data-view="tree" aria-pressed="false">Ветвь</button>
       <button data-view="list" aria-pressed="false">Список</button>
       <button data-view="photos" aria-pressed="false">Фото</button>
@@ -519,8 +518,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
 <div class="wrap">
   <section class="hero">
     <h1>Семейное древо</h1>
-    <p class="lead">Незнамовы, Лозовые, Саврасовы, Мануйло — одна семья, четыре корня.</p>
-    <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа видны только имена.</p>
+    <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа скрыты места рождения и заметки.</p>
     <div id="status" class="status" role="status">Загружаю семью…</div>
   </section>
 
@@ -1693,7 +1691,7 @@ const SheetDB = (() => {
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
     const spouse = spousesOf(f).find((s) => !L.has(s.id));
-    if (spouse) add(spouse, CX + 128, 612, 30, "spouse", f.id);
+    if (spouse) add(spouse, CX + 172, 606, 30, "spouse", f.id);
     return L;
   }
 
@@ -1858,13 +1856,13 @@ const SheetDB = (() => {
       ph ? sv("image", { href: purl(ph), x: -R, y: -R, width: R * 2, height: R * 2, "clip-path": `url(#${cid})`, preserveAspectRatio: "xMidYMid slice", referrerpolicy: "no-referrer" })
         : sv("text", { class: "ini", "text-anchor": "middle", dy: "0.35em", "font-size": R * .7 }, document.createTextNode(initials(p))));
     const me = n.kind === "me";
-    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: 15, "font-size": me ? 15 : 12.5 });
+    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: 15, "font-size": me ? 21 : (n.lr || 40) >= 36 ? 18 : (n.lr || 40) >= 31 ? 16.5 : (n.lr || 40) >= 27 ? 14.5 : 13 });
     label.append(sv("tspan", { x: 0 }, document.createTextNode([p.firstName, me ? p.middleName : ""].filter(Boolean).join(" "))));
     label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode((p.lastName || "") + (p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? " (" + p.maidenName + ")" : ""))));
     if (years(p)) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(years(p))));
     n.disk = disk; n.lbl = sv("g", {}, label);
     n.inner.replaceChildren(disk, n.lbl);
-    n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), ph && purl(ph), n.kind].join("|");
+    n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), ph && purl(ph), n.kind, n.lr].join("|");
   }
 
   function oakChain(id) { const out = []; let k = id, guard = 0; while (k && !k.startsWith("@") && k !== state.focus && guard++ < 10) { out.push(k); const n = oak.nodes.get(k); k = n && n.parent; } return out; }
@@ -2091,7 +2089,7 @@ const SheetDB = (() => {
       n.g.setAttribute("class", "oak-medal " + t.kind + (t.p.gender === "f" ? " f" : t.p.gender === "m" ? " m" : ""));
       n.g.setAttribute("aria-label", fullName(t.p));
       const ph = [...state.photos.values()].find((x) => (x.people || []).includes(t.p.id) && purl(x));
-      if (kindChanged || n.sig !== [t.p.firstName, t.p.middleName, t.p.lastName, t.p.maidenName, years(t.p), ph && purl(ph), t.kind].join("|")) oakMedalContent(n);
+      if (kindChanged || n.sig !== [t.p.firstName, t.p.middleName, t.p.lastName, t.p.maidenName, years(t.p), ph && purl(ph), t.kind, t.r].join("|")) { n.lr = t.r; oakMedalContent(n); }
       const leafy = t.kind === "crown" || t.kind === "sib";
       if (leafy && !n.leaf) { n.leaf = leafCluster(id, t.p); n.leaf.style.opacity = 0; oak.L.leaves.append(n.leaf); }
       n.to = { x: t.x, y: t.y, r: t.r, op: 1, lop: leafy ? 1 : 0 };
@@ -2501,7 +2499,7 @@ const SheetDB = (() => {
     try { localStorage.setItem("ft-view", state.view); } catch (e) {}
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["oak", "life", "tree", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
+  try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
