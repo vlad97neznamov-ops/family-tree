@@ -223,6 +223,44 @@ label.btn { flex-direction: row; color: var(--ink); font-size: 15px; align-self:
 .who { font-size: 13px; color: var(--muted); }
 dialog.small { width: min(420px, calc(100vw - 32px)); }
 button:disabled { opacity: .6; cursor: default; }
+/* Древо-картинка */
+.oak-wrap { border-radius: 12px; overflow: hidden; border: 1px solid #cdb889; background: #f1e4c6; }
+.oak-svg { display: block; width: 100%; height: auto; transition: opacity .25s, transform .25s; }
+.oak-svg.oak-out { opacity: 0; transform: scale(.97); }
+.oak-trunk { stroke: #3f2814; stroke-width: 1.5; }
+.oak-grass { fill: none; stroke: #6f9a3e; stroke-width: 6; stroke-linecap: round; opacity: .8; }
+.oak-limb { fill: none; stroke-linecap: round; stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: oakGrow 1.1s ease-out forwards; transition: stroke .3s, filter .3s; }
+.oak-roots .oak-limb { stroke: #6b4526; }
+.oak-branches .oak-limb { stroke: #72492a; }
+.oak-limb.marry { stroke: #b8892f; stroke-dasharray: 4 6; animation: none; stroke-dashoffset: 0; }
+.oak-limb.hl { stroke: #d8a23a; filter: drop-shadow(0 0 6px rgba(232, 180, 70, .9)); }
+.oak-limb.wiggle { animation: oakGrow 0s forwards, oakWiggle 1.4s ease-in-out 2; transform-box: fill-box; }
+.oak-roots .oak-limb.wiggle { transform-origin: 50% 0; }
+.oak-branches .oak-limb.wiggle { transform-origin: 50% 100%; }
+.oak-leaves { transform-origin: 500px 640px; animation: oakSway 7s ease-in-out infinite alternate; }
+.oak-branches { transform-origin: 500px 640px; animation: oakSway 7s ease-in-out infinite alternate; }
+.oak-medal { cursor: pointer; animation: oakPop .5s ease-out backwards; }
+.oak-medal.crown, .oak-medal.root { animation-delay: .35s; }
+.oak-medal .ring { fill: url(#oakRing); stroke: #7a5a1f; stroke-width: 1.5; transition: filter .25s; }
+.oak-medal .face { fill: #efe2c4; stroke: #8c6a2c; stroke-width: 1; }
+.oak-medal.m .face { fill: #e6e3d6; } .oak-medal.f .face { fill: #f1e0d6; }
+.oak-medal .ini { fill: #6b4b23; font-family: var(--f-display); font-weight: 700; }
+.oak-medal .lbl { fill: #3a2814; font-family: var(--f-body); font-weight: 600; paint-order: stroke; stroke: #f6ecd6; stroke-width: 4px; stroke-linejoin: round; }
+.oak-medal .lbl .yr { font-family: var(--f-data); font-weight: 400; font-size: .9em; fill: #6d5534; }
+.oak-medal:hover .ring, .oak-medal.hl .ring, .oak-medal:focus-visible .ring { filter: drop-shadow(0 0 8px rgba(232, 180, 70, .95)); }
+.oak-medal.sel .ring { stroke: #c0392b; stroke-width: 3; }
+.oak-medal:focus { outline: none; }
+@keyframes oakGrow { to { stroke-dashoffset: 0; } }
+@keyframes oakSway { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+@keyframes oakWiggle { 0%, 100% { transform: skewX(0); } 25% { transform: skewX(3deg); } 75% { transform: skewX(-3deg); } }
+@keyframes oakPop { from { opacity: 0; transform: scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .oak-leaves, .oak-branches, .oak-limb, .oak-medal { animation: none !important; stroke-dashoffset: 0; } }
+details.rel { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+details.rel > summary { cursor: pointer; font-size: 14px; font-weight: 600; list-style-position: inside; }
+details.rel > summary .hint { font-weight: 400; margin-left: 6px; }
+details.rel[open] > summary { margin-bottom: 10px; }
+details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
+.autofill { font-size: 12px; color: var(--accent); min-height: 1em; }
 /* Линии жизни */
 .life-wrap { position: relative; }
 body.view-life .wrap { max-width: 1680px; }
@@ -284,11 +322,9 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
     </div>
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="Вид">
-        <button data-view="life" aria-pressed="true">Линии жизни</button>
+        <button data-view="oak" aria-pressed="true">Древо</button>
+        <button data-view="life" aria-pressed="false">Линии жизни</button>
         <button data-view="tree" aria-pressed="false">Ветвь</button>
-        <button data-view="anc" aria-pressed="false">Предки</button>
-        <button data-view="desc" aria-pressed="false">Потомки</button>
-        <button data-view="all" aria-pressed="false">Всё древо</button>
         <button data-view="list" aria-pressed="false">Список</button>
         <button data-view="photos" aria-pressed="false">Фото</button>
       </div>
@@ -334,7 +370,7 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
     <div class="grid2">
       <label>Фамилия<input id="f-last" autocomplete="off"></label>
       <label>Имя *<input id="f-first" autocomplete="off" required></label>
-      <label>Отчество<input id="f-middle" autocomplete="off"></label>
+      <label>Отчество<input id="f-middle" autocomplete="off"><span class="autofill" id="f-auto"></span></label>
       <label>Девичья фамилия<input id="f-maiden" autocomplete="off"></label>
       <label>Пол
         <select id="f-gender"><option value="">не указан</option><option value="m">мужской</option><option value="f">женский</option><option value="o">другой / небинарный</option></select>
@@ -345,8 +381,9 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
       <label>Дата смерти<input id="f-ddate" placeholder="пусто, если жив(а)" autocomplete="off"></label>
       <label>Место смерти / захоронения<input id="f-dplace" autocomplete="off"></label>
     </div>
-    <fieldset>
-      <legend>Родство</legend>
+    <details class="rel" id="f-rel">
+      <summary>Родство <span class="hint" id="f-relsum"></span></summary>
+      <div class="relbody">
       <div class="grid2">
         <label>Отец / родитель<select id="f-father"></select></label>
         <label>Мать / родитель<select id="f-mother"></select></label>
@@ -359,7 +396,8 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
         <div class="hint" style="margin-bottom:6px">Братья и сёстры <span>(с общими родителями связываются сами)</span></div>
         <div class="spouse-list" id="f-siblings"></div>
       </div>
-    </fieldset>
+      </div>
+    </details>
     <label>История и заметки<textarea id="f-notes" placeholder="Профессия, где жил(а), воспоминания, откуда сведения"></textarea></label>
     <div class="formfoot">
       <span class="formerr" id="form-err" role="alert"></span>
@@ -529,7 +567,7 @@ const SheetDB = (() => {
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "life", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
+  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -818,7 +856,7 @@ const SheetDB = (() => {
       state.focus = best.id;
     }
     if (!CANVAS.has(state.view)) cv.view = null;
-    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "photos") renderPhotos(); else if (state.view === "tree") renderTree(); else renderCanvas();
+    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "oak") renderOak(); else if (state.view === "photos") renderPhotos(); else if (state.view === "tree") renderTree(); else renderCanvas();
     renderSide();
   }
 
@@ -1263,12 +1301,64 @@ const SheetDB = (() => {
     box.replaceChildren(...checks(current));
     const sibSet = new Set(id ? explicitSiblings(p) : (prefill.siblingId ? [prefill.siblingId] : []));
     $("f-siblings").replaceChildren(...checks(sibSet));
+    $("f-rel").open = false; relSummary(); autoFill.reset(!id);
     $("form-err").textContent = "";
     $("form-save").disabled = false;
     $("dlg").showModal();
     setTimeout(() => $("f-first").focus(), 30);
   }
   $("form-cancel").addEventListener("click", () => $("dlg").close());
+  // Краткая сводка родства в свёрнутом блоке.
+  function relSummary() {
+    const nm = (sel) => { const o = P($(sel).value); return o ? shortName(o) : ""; };
+    const parts = [];
+    if (nm("f-father")) parts.push("отец: " + nm("f-father"));
+    if (nm("f-mother")) parts.push("мать: " + nm("f-mother"));
+    const sp = $("f-spouses").querySelectorAll("input:checked").length; if (sp) parts.push("супруги: " + sp);
+    const sb = $("f-siblings").querySelectorAll("input:checked").length; if (sb) parts.push("братья и сёстры: " + sb);
+    $("f-relsum").textContent = parts.length ? "· " + parts.join(", ") : "· нажмите, чтобы указать родителей, супругов, братьев и сестёр";
+  }
+  // Фамилия и отчество по отцу: подставляем, только если поле пустое или его заполнили мы сами.
+  const PATRO = { "Илья": ["Ильич", "Ильинична"], "Никита": ["Никитич", "Никитична"], "Кузьма": ["Кузьмич", "Кузьминична"], "Фома": ["Фомич", "Фоминична"], "Лука": ["Лукич", "Лукинична"], "Павел": ["Павлович", "Павловна"], "Лев": ["Львович", "Львовна"], "Пётр": ["Петрович", "Петровна"], "Дмитрий": ["Дмитриевич", "Дмитриевна"], "Яков": ["Яковлевич", "Яковлевна"] };
+  function patronymic(name, female) {
+    name = String(name || "").trim(); if (!name) return "";
+    if (PATRO[name]) return PATRO[name][female ? 1 : 0];
+    let base, m, f;
+    if (/[аеиоуыэюя]й$/i.test(name) && /ий$/i.test(name)) { base = name.slice(0, -2); m = "ьевич"; f = "ьевна"; }
+    else if (/[ая]й$|ей$|ой$/i.test(name)) { base = name.slice(0, -1); m = "евич"; f = "евна"; }
+    else if (/ь$/.test(name)) { base = name.slice(0, -1); m = "евич"; f = "евна"; }
+    else if (/[аяоеиыу]$/i.test(name)) return "";
+    else { base = name.replace(/ё/g, "е"); m = "ович"; f = "овна"; }
+    return base + (female ? f : m);
+  }
+  function surnameFor(last, female) {
+    last = String(last || "").trim(); if (!last) return "";
+    if (!female) return last;
+    if (/(ов|ев|ёв|ин|ын)$/.test(last)) return last + "а";
+    if (/(ский|цкий)$/.test(last)) return last.slice(0, -2) + "ая";
+    if (/ой$/.test(last)) return last.slice(0, -2) + "ая";
+    return last;
+  }
+  const autoFill = (() => {
+    let filled = { last: "", middle: "" }, on = false;
+    function run() {
+      if (!on) return;
+      const dad = P($("f-father").value); const g = $("f-gender").value; const female = g === "f";
+      const notes = [];
+      if (dad) {
+        const want = { last: surnameFor(dad.lastName, female), middle: g ? patronymic(dad.firstName, female) : "" };
+        for (const [k, id] of [["last", "f-last"], ["middle", "f-middle"]]) {
+          const cur = $(id).value.trim();
+          if (want[k] && (!cur || cur === filled[k])) { $(id).value = want[k]; filled[k] = want[k]; notes.push(k === "last" ? "фамилия" : "отчество"); }
+        }
+      }
+      $("f-auto").textContent = notes.length ? "Подставлено по отцу: " + notes.join(" и ") + ". Можно исправить." : (dad && !g ? "Укажите пол — подставлю отчество." : "");
+    }
+    return { reset(isNew) { filled = { last: "", middle: "" }; on = isNew; $("f-auto").textContent = ""; run(); }, run };
+  })();
+  for (const id of ["f-father", "f-gender"]) $(id).addEventListener("change", () => { autoFill.run(); relSummary(); });
+  for (const id of ["f-mother"]) $(id).addEventListener("change", relSummary);
+  for (const id of ["f-spouses", "f-siblings"]) $(id).addEventListener("change", relSummary);
   $("pform").addEventListener("submit", async (e) => {
     e.preventDefault();
     const first = $("f-first").value.trim();
@@ -1338,6 +1428,162 @@ const SheetDB = (() => {
     for (const d of document.querySelectorAll("dialog[open]")) d.close();
     setStatus("Код больше не действует. Войдите заново или попросите новый код у Влада.", true); render();
   }
+  // ---------- древо-картинка ----------
+  // В стволе — выбранный человек. Корни — предки (слева по отцу, справа по матери), крона — дети, внуки, братья и сёстры.
+  const oak = { sel: null };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const sv = (tag, a = {}, ...kids) => { const n = document.createElementNS(SVGNS, tag); for (const k in a) if (a[k] != null) n.setAttribute(k, a[k]); for (const c of kids.flat()) if (c) n.append(c); return n; };
+  const initials = (p) => ((p.firstName || "?")[0] + ((p.lastName || "")[0] || "")).toUpperCase();
+  function renderOak() {
+    const f = P(state.focus); if (!f) return;
+    const W = 1000, GROUND = 640, TRUNK_TOP = 430, CX = 500;
+    const nodes = []; const links = [];
+    const add = (p, x, y, r, kind, key, parentKey) => { nodes.push({ p, x, y, r, kind, key, parentKey }); return nodes[nodes.length - 1]; };
+    const center = add(f, CX, 545, 50, "me", "c", null);
+    // корни: предки по нумерации Аненталя (отец 2k, мать 2k+1)
+    const rootY = (g) => GROUND + 20 + g * 100, rootR = [0, 40, 34, 29, 25];
+    const anc = new Map([[1, f]]);
+    for (let g = 1; g <= 4; g++) {
+      for (let k = 2 ** g; k < 2 ** (g + 1); k++) {
+        const child = anc.get(k >> 1); if (!child) continue;
+        const par = P(k % 2 ? child.motherId : child.fatherId); if (!par) continue;
+        anc.set(k, par);
+        const x = 40 + ((k - 2 ** g + 0.5) / 2 ** g) * (W - 80);
+        add(par, x, rootY(g), rootR[g], "root", "a" + k, k >> 1 === 1 ? "c" : "a" + (k >> 1));
+      }
+    }
+    // крона: дети и потомки по центру, братья и сёстры — боковые ветви
+    const kids = childrenOf(f.id);
+    const sibs = siblingsOf(f);
+    const leaves = (p, d) => d >= 3 ? 1 : Math.max(1, childrenOf(p.id).reduce((s, c) => s + leaves(c, d + 1), 0));
+    const olderSibs = sibs.filter((s) => sortKey(s) <= sortKey(f)), youngerSibs = sibs.filter((s) => sortKey(s) > sortKey(f));
+    const groups = [...olderSibs.map((p) => ({ p, sib: true })), ...(kids.length ? kids.map((p) => ({ p, sib: false })) : [{ p: null }]), ...youngerSibs.map((p) => ({ p, sib: true }))];
+    const total = groups.reduce((s, g) => s + (g.p ? leaves(g.p, 1) : 1.2), 0) || 1;
+    let cursor = 0;
+    const span0 = 90, span1 = 910;
+    const placeDesc = (p, x0, x1, y, d, parentKey, key) => {
+      const x = (x0 + x1) / 2;
+      add(p, x, y, d === 1 ? 38 : d === 2 ? 32 : 27, "crown", key, parentKey);
+      if (d >= 3) return;
+      const cs = childrenOf(p.id); const tl = cs.reduce((s, c) => s + leaves(c, d + 1), 0) || 1; let c0 = x0;
+      cs.forEach((c, i) => { const w = (x1 - x0) * leaves(c, d + 1) / tl; placeDesc(c, c0, c0 + w, y - 112, d + 1, key, key + "." + i); c0 += w; });
+    };
+    groups.forEach((g, i) => {
+      const w = (span1 - span0) * (g.p ? leaves(g.p, 1) : 1.2) / total;
+      const x0 = span0 + cursor, x1 = x0 + w; cursor += w;
+      if (!g.p) return;
+      placeDesc(g.p, x0, x1, g.sib ? 395 : 330, 1, g.sib ? "s" : "c", "d" + i);
+    });
+    const spouse = spousesOf(f)[0];
+    if (spouse) add(spouse, CX + 120, 585, 30, "spouse", "sp", "c");
+    const byKey = new Map(nodes.map((n) => [n.key, n]));
+    const minY = Math.min(...nodes.map((n) => n.y - n.r)) - 20;
+    const maxY = Math.max(GROUND + 60, ...nodes.map((n) => n.y + n.r + 40));
+    const svg = sv("svg", { viewBox: `0 ${Math.min(60, minY)} ${W} ${maxY - Math.min(60, minY)}`, class: "oak-svg", role: "img", "aria-label": "Семейное древо: " + fullName(f) });
+    const defs = sv("defs", {},
+      sv("radialGradient", { id: "oakParch", cx: "50%", cy: "45%", r: "75%" }, sv("stop", { offset: "0", "stop-color": "#f6ecd6" }), sv("stop", { offset: "1", "stop-color": "#e2cfa6" })),
+      sv("linearGradient", { id: "oakBark", x1: "0", x2: "1" }, sv("stop", { offset: "0", "stop-color": "#5b3b22" }), sv("stop", { offset: ".5", "stop-color": "#8a5c35" }), sv("stop", { offset: "1", "stop-color": "#4c3019" })),
+      sv("linearGradient", { id: "oakSoil", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#b89a6a", "stop-opacity": ".55" }), sv("stop", { offset: "1", "stop-color": "#b89a6a", "stop-opacity": "0" })),
+      sv("radialGradient", { id: "oakRing", cx: "50%", cy: "35%", r: "65%" }, sv("stop", { offset: "0", "stop-color": "#f3d98f" }), sv("stop", { offset: "1", "stop-color": "#a47a2c" })));
+    svg.append(defs);
+    svg.append(sv("rect", { x: 0, y: -2000, width: W, height: 5000, fill: "url(#oakParch)" }));
+    svg.append(sv("rect", { x: 0, y: GROUND, width: W, height: maxY - GROUND + 2000, fill: "url(#oakSoil)" }));
+    // листва: мягкие пятна зелени вокруг кроны
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const crownNodes = nodes.filter((n) => n.kind === "crown");
+    const cTop = Math.min(150, ...crownNodes.map((n) => n.y - n.r - 40));
+    const ecx = CX, ecy = (cTop + TRUNK_TOP + 10) / 2, erx = 440, ery = (TRUNK_TOP + 10 - cTop) / 2 + 20;
+    const leafG = sv("g", { class: "oak-leaves" });
+    const shades = ["#5d8834", "#6f9a3e", "#86ad4b", "#4f7a2c", "#9cbf5c", "#7ea648"];
+    leafG.append(sv("ellipse", { cx: ecx, cy: ecy + 10, rx: erx * 0.92, ry: ery * 0.9, fill: "#4c7429", opacity: 0.55 }));
+    for (let i = 0; i < 230; i++) {
+      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
+      const x = ecx + Math.cos(a) * rr * erx, y = ecy + Math.sin(a) * rr * ery;
+      leafG.append(sv("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: (16 + rnd() * 26 * (1.2 - rr * 0.5)).toFixed(1), fill: shades[Math.floor(rnd() * shades.length)], opacity: (0.5 + rnd() * 0.4).toFixed(2) }));
+    }
+    svg.append(leafG);
+    // декоративные сучья в кроне
+    const deco = sv("g", { class: "oak-branches deco" });
+    for (const [dx, dy, c1] of [[-330, 250, -120], [330, 250, 120], [-200, 150, -60], [200, 150, 60], [-60, 90, -20], [70, 100, 25]]) {
+      const tx = CX + dx, ty = TRUNK_TOP - (TRUNK_TOP - cTop) * (dy / 300);
+      deco.append(sv("path", { class: "oak-limb", d: `M ${CX + Math.sign(dx) * 12} ${TRUNK_TOP + 10} C ${CX + c1} ${TRUNK_TOP - 30}, ${tx} ${ty + 60}, ${tx} ${ty}`, "stroke-width": dy > 200 ? 10 : 7 }));
+    }
+    svg.append(deco);
+    // ствол
+    svg.append(sv("path", { class: "oak-trunk", d: `M ${CX - 70} ${GROUND + 12} C ${CX - 40} ${GROUND - 40}, ${CX - 38} ${TRUNK_TOP + 80}, ${CX - 26} ${TRUNK_TOP} L ${CX + 26} ${TRUNK_TOP} C ${CX + 38} ${TRUNK_TOP + 80}, ${CX + 40} ${GROUND - 40}, ${CX + 70} ${GROUND + 12} Z`, fill: "url(#oakBark)" }));
+    svg.append(sv("path", { d: `M 30 ${GROUND + 8} Q 250 ${GROUND - 6} ${CX} ${GROUND + 6} T ${W - 30} ${GROUND + 4}`, class: "oak-grass" }));
+    // ветви и корни
+    const branchG = sv("g", { class: "oak-branches" }), rootG = sv("g", { class: "oak-roots" });
+    const pathEl = new Map();
+    for (const n of nodes) {
+      if (!n.parentKey) continue;
+      let a = byKey.get(n.parentKey), d, w, g;
+      if (n.kind === "root") {
+        const ax = n.parentKey === "c" ? CX + (n.key === "a2" ? -30 : 30) : a.x, ay = n.parentKey === "c" ? GROUND + 6 : a.y + a.r;
+        d = `M ${ax} ${ay} C ${ax} ${ay + 50}, ${n.x} ${n.y - n.r - 50}, ${n.x} ${n.y - n.r}`;
+        w = [0, 15, 10, 6.5, 4.5][Math.floor(Math.log2(+n.key.slice(1)))] || 4; g = rootG;
+      } else if (n.kind === "spouse") {
+        d = `M ${a.x + a.r} ${a.y + 10} Q ${(a.x + n.x) / 2} ${a.y + 40} ${n.x - n.r} ${n.y}`; w = 2.5; g = branchG;
+      } else {
+        const fromTrunk = n.parentKey === "c" || n.parentKey === "s";
+        const ax = fromTrunk ? CX + Math.max(-22, Math.min(22, (n.x - CX) / 8)) : a.x;
+        const ay = fromTrunk ? (n.parentKey === "s" ? TRUNK_TOP + 70 : TRUNK_TOP + 4) : a.y - a.r;
+        d = `M ${ax} ${ay} C ${ax} ${ay - 50}, ${n.x} ${n.y + n.r + 60}, ${n.x} ${n.y + n.r}`;
+        w = fromTrunk ? 13 : 7; g = branchG;
+      }
+      const el2 = sv("path", { d, class: "oak-limb" + (n.kind === "spouse" ? " marry" : ""), "stroke-width": w.toFixed(1), "data-key": n.key });
+      g.append(el2); pathEl.set(n.key, el2);
+    }
+    svg.append(rootG, branchG);
+    // медальоны
+    let clip = 0;
+    const medal = sv("g", { class: "oak-medals" });
+    const chain = (key) => { const out = []; let k = key; while (k && k !== "c") { out.push(k); const n = byKey.get(k); k = n && n.parentKey; } return out; };
+    const highlight = (key, on) => {
+      for (const p of svg.querySelectorAll(".oak-limb.hl")) p.classList.remove("hl");
+      for (const m of svg.querySelectorAll(".oak-medal.hl")) m.classList.remove("hl");
+      if (!on) return;
+      for (const k of chain(key)) { const pe = pathEl.get(k); if (pe) pe.classList.add("hl"); const m = svg.querySelector(`.oak-medal[data-key="${k}"]`); if (m) m.classList.add("hl"); }
+    };
+    for (const n of nodes) {
+      const p = n.p, id = "oakc" + clip++;
+      const ph = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x));
+      const g = sv("g", { class: "oak-medal " + n.kind + (p.gender === "f" ? " f" : p.gender === "m" ? " m" : "") + (oak.sel === n.key ? " sel" : ""), "data-key": n.key, tabindex: 0, role: "button", "aria-label": fullName(p) });
+      g.append(sv("clipPath", { id }, sv("circle", { r: n.r - 4 })));
+      g.append(sv("circle", { r: n.r + 3, class: "ring" }));
+      g.append(sv("circle", { r: n.r - 3, class: "face" }));
+      if (ph) g.append(sv("image", { href: purl(ph), x: -n.r, y: -n.r, width: n.r * 2, height: n.r * 2, "clip-path": `url(#${id})`, preserveAspectRatio: "xMidYMid slice", referrerpolicy: "no-referrer" }));
+      else g.append(sv("text", { class: "ini", "text-anchor": "middle", dy: "0.35em", "font-size": n.r * 0.7 }, document.createTextNode(initials(p))));
+      const label = sv("text", { class: "lbl", "text-anchor": "middle", y: n.r + 15, "font-size": n.kind === "me" ? 15 : 12.5 });
+      label.append(sv("tspan", { x: 0 }, document.createTextNode([p.firstName, n.kind === "me" ? p.middleName : ""].filter(Boolean).join(" "))));
+      label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode((p.lastName || "") + (p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? " (" + p.maidenName + ")" : ""))));
+      if (years(p)) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(years(p))));
+      g.append(label);
+      g.addEventListener("mouseenter", () => highlight(n.key, true));
+      g.addEventListener("mouseleave", () => highlight(oak.sel, !!oak.sel));
+      const pick = () => {
+        if (n.key === "c") { oak.sel = null; highlight(null, false); return; }
+        if (oak.sel === n.key) { oak.sel = null; state.focus = p.id; history.replaceState(null, "", "#" + p.id); svg.classList.add("oak-out"); setTimeout(render, 260); return; }
+        oak.sel = n.key;
+        for (const m of svg.querySelectorAll(".oak-medal.sel")) m.classList.remove("sel");
+        g.classList.add("sel"); highlight(n.key, true);
+        for (const k of chain(n.key)) { const pe = pathEl.get(k); if (pe) { pe.classList.remove("wiggle"); void pe.getBBox(); pe.classList.add("wiggle"); } }
+        const keep = state.focus; state.focus = p.id; renderSide(); state.focus = keep;
+      };
+      g.addEventListener("click", pick);
+      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+      medal.append(sv("g", { transform: `translate(${n.x} ${n.y})` }, g));
+    }
+    svg.append(medal);
+    const empty = !kids.length && !sibs.length;
+    $("main").replaceChildren(
+      el("div", { class: "tree-head" }, el("h2", { text: "Древо: " + shortName(f) }),
+        el("span", { class: "meta", text: "Внизу корни — предки, вверху крона — дети и внуки. Нажмите на человека, чтобы выделить его ветвь, нажмите ещё раз — он встанет в ствол" })),
+      el("div", { class: "oak-wrap" }, svg),
+      empty ? el("p", { class: "meta", text: "Крона пока пустая: здесь появятся дети, внуки, братья и сёстры." }) : null);
+    if (oak.sel && byKey.has(oak.sel)) highlight(oak.sel, true); else oak.sel = null;
+  }
+
   // ---------- линии жизни ----------
   // Вертикальная ось — годы. Каждый человек — полоса от рождения до смерти.
   // Слева родня отца, справа родня матери, посередине «я» и мои братья и сёстры.
@@ -1699,7 +1945,7 @@ const SheetDB = (() => {
     try { localStorage.setItem("ft-view", state.view); } catch (e) {}
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["life", "tree", "anc", "desc", "all", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
+  try { const v = localStorage.getItem("ft-view"); if (["oak", "life", "tree", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
