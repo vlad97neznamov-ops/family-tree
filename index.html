@@ -4,26 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-</head>
-<body>
 <title>Семейное древо</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=Inter:wght@400;500;600&family=PT+Mono&display=swap">
 <style>
-/* Layout: header band → generational tree (left) + person card (right); stacks on phones */
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
 :root {
-  --bg: #f4eee4;
-  --surface: #fffbf4;
-  --ink: #2a221c;
-  --muted: #75685c;
-  --line: #e3d8c7;
-  --line-strong: #c2b19a;
-  --accent: #9c4a2f;
-  --accent-soft: #f4e2d6;
-  --male: #3e5f80;
-  --female: #a04c6a;
+  --bg: #eef1ee;
+  --surface: #fbfcfb;
+  --ink: #1c2622;
+  --muted: #5c6b64;
+  --line: #cdd6d1;
+  --line-strong: #9fb0a8;
+  --accent: #2f5d4e;
+  --accent-soft: #dce8e2;
+  --male: #3c5f7d;
+  --female: #8a4a5e;
   --other: #8a6d1f;
   --danger: #a33b2b;
   --f-display: "PT Serif", Georgia, "Times New Roman", serif;
@@ -32,15 +32,10 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1a1613; --surface: #24201b; --ink: #efe6da; --muted: #a8998a; --line: #3a322a; --line-strong: #6a5a49;
-    --accent: #e0916f; --accent-soft: #3a2a22; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
+    --bg: #141a18; --surface: #1c2421; --ink: #e4ebe7; --muted: #95a59e; --line: #2f3b36; --line-strong: #52655d;
+    --accent: #7fb8a3; --accent-soft: #243630; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
     color-scheme: dark;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #1a1613; --surface: #24201b; --ink: #efe6da; --muted: #a8998a; --line: #3a322a; --line-strong: #6a5a49;
-  --accent: #e0916f; --accent-soft: #3a2a22; --male: #8cb1d1; --female: #d69aac; --other: #d8b660; --danger: #e07a68;
-  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
@@ -62,6 +57,7 @@ button, .btn {
   color: var(--ink); padding: 8px 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
 }
 button:hover { border-color: var(--accent); }
+button:disabled { opacity: .6; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 button.primary:hover { filter: brightness(1.08); }
 button.danger { color: var(--danger); }
@@ -74,18 +70,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .tabs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .status { font-size: 13px; color: var(--muted); }
 .status.warn { color: var(--danger); }
+.who { font-size: 13px; color: var(--muted); }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
 
-/* Tree */
 .gen { display: flex; flex-direction: column; gap: 8px; padding-block: 14px; border-bottom: 1px dashed var(--line); }
 .gen:last-child { border-bottom: 0; }
 .gen-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 .gen-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-.side { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; padding: 8px; border-radius: 10px; background: var(--bg); }
-.side-label { width: 100%; font-size: 12px; color: var(--muted); }
 .pcard {
   width: 170px; min-height: 74px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   border-left: 4px solid var(--line); padding: 8px 12px; background: var(--surface);
@@ -101,8 +95,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .tree-lines path.couple { stroke: var(--accent); stroke-width: 2; }
 .trow { position: relative; z-index: 1; display: flex; justify-content: center; align-items: flex-end; gap: 16px; }
 .trow.gp { gap: 40px; align-items: flex-end; }
-.side { flex-direction: column; flex-wrap: nowrap; background: transparent; padding: 0; gap: 6px; }
-.side-label { text-align: center; }
+.side { display: flex; flex-direction: column; flex-wrap: nowrap; background: transparent; padding: 0; gap: 6px; }
+.side-label { width: 100%; font-size: 12px; color: var(--muted); text-align: center; }
 .side-cards { display: flex; gap: 16px; }
 .pcard { flex: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -113,9 +107,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .pcard .yrs { font-family: var(--f-data); font-size: 12.5px; color: var(--muted); }
 .pcard .rel { font-size: 11.5px; color: var(--muted); }
 .pcard.ghost { border-style: dashed; color: var(--muted); justify-content: center; align-items: center; text-align: center; font-size: 13px; }
-.empty-gen { color: var(--muted); font-size: 13px; }
 
-/* Detail */
 .detail { display: flex; flex-direction: column; gap: 14px; }
 .detail .full { font-family: var(--f-display); font-size: 22px; line-height: 1.25; }
 .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
@@ -129,7 +121,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .chip { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
 .chip:hover { border-color: var(--accent); }
 
-/* List */
 .listbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .listbar input { flex: 1 1 220px; }
 .tablewrap { overflow-x: auto; }
@@ -140,15 +131,14 @@ td.d { font-family: var(--f-data); font-size: 13px; white-space: nowrap; font-va
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: var(--accent-soft); }
 
-/* Empty / sources */
 .emptystate { text-align: center; padding: 40px 16px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .emptystate p { color: var(--muted); max-width: 46ch; margin: 0; }
 .sources ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .sources a { color: var(--accent); }
 .sources li span { color: var(--muted); }
 
-/* Form dialog */
 dialog { border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--surface); color: var(--ink); width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog.small { width: min(420px, calc(100vw - 32px)); }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog form { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -166,80 +156,37 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .spouse-list input { width: auto; }
 .formfoot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
 .formerr { color: var(--danger); font-size: 13px; }
+.pcard .av { width: 100%; height: 84px; object-fit: cover; object-position: 50% 25%; border-radius: 4px; margin-bottom: 4px; background: var(--bg); }
+.pblock { display: flex; flex-direction: column; gap: 8px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.pgrid.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.thumb { padding: 4px; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; border-radius: 6px; }
+.thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; background: var(--bg); }
+.thumb .cap { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+.thumb .q { font-size: 11px; color: var(--other); }
+.phbig { width: 100%; max-height: 52vh; object-fit: contain; background: var(--bg); border-radius: 8px; }
+label.btn { flex-direction: row; color: var(--ink); font-size: 15px; align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-
-/* Search in header */
-.search { position: relative; }
-.search input { width: 220px; background: var(--surface); }
-.results { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); width: 300px; max-height: 340px; overflow: auto;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 34px rgb(40 25 10 / .16); }
-.results button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: transparent; }
-.results button:hover { background: var(--accent-soft); }
-.results small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
-@media (max-width: 640px) {
-  .toolbar .tabs { display: flex; width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .tabs button { flex: 1 1 auto; justify-content: center; white-space: nowrap; padding: 8px 6px; font-size: 14px; }
-  .search { flex: 1 1 140px; min-width: 0; }
-  .search input { width: 100%; }
-  .results { left: 0; right: auto; width: min(300px, calc(100vw - 32px)); }
-}
-
-/* Canvas views: ancestors, descendants, whole tree */
-.cv { position: relative; height: min(68vh, 640px); min-height: 380px; border-radius: 12px; overflow: hidden; touch-action: none; cursor: grab;
-  background-color: var(--bg); background-image: radial-gradient(var(--line) 1.1px, transparent 1.3px); background-size: 22px 22px; }
-.cv.drag { cursor: grabbing; }
-.cv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.cv-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; transition: opacity .25s; }
-.cv-lines path { fill: none; stroke: var(--line-strong); stroke-width: 1.6; stroke-linecap: round; }
-.cv-lines path.couple { stroke: var(--accent); stroke-width: 2.4; }
-.cv-lines path.hl { stroke: var(--accent); stroke-width: 3.2; }
-.cv .pcard { position: absolute; left: 0; top: 0; width: 180px; height: 78px; min-height: 0; overflow: hidden; border-radius: 10px;
-  transition: transform .55s cubic-bezier(.2, .8, .2, 1), background .2s, border-radius .2s; box-shadow: 0 1px 0 var(--line); }
-.cv .pcard > span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cv .pcard.onpath { box-shadow: 0 0 0 3px var(--accent); }
-.cv.far .pcard > * { visibility: hidden; }
-.cv.far .pcard { border-radius: 999px; background: var(--line-strong); border-color: transparent; }
-.cv.far .pcard.m { background: var(--male); }
-.cv.far .pcard.f { background: var(--female); }
-.cv.far .pcard.o { background: var(--other); }
-.cv.far .pcard.focus, .cv.far .pcard.onpath { background: var(--accent); box-shadow: 0 0 0 10px var(--accent-soft); }
-.cv-ctl { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
-.cv-ctl button { padding: 6px 11px; font-size: 13px; box-shadow: 0 2px 8px rgb(40 25 10 / .08); }
-.cv-hint { position: absolute; left: 12px; bottom: 12px; font-size: 12px; color: var(--muted); pointer-events: none; }
-@media (max-width: 640px) { .cv-hint { display: none; } }
-.inline-sel { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
-.inline-sel select { width: auto; padding: 4px 8px; font-size: 13px; }
-
-/* Kinship */
-.kin { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.kin.muted { background: var(--bg); }
-.kin b { font-family: var(--f-display); font-size: 19px; color: var(--accent); line-height: 1.25; }
-.kin.big b { font-size: 24px; }
-.chain { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 13px; }
-.chain .arr { color: var(--muted); font-size: 14px; }
 </style>
-
+</head>
+<body>
 <div class="wrap">
   <header class="top">
     <div>
       <div class="eyebrow">Общая семейная летопись</div>
       <h1>Семейное древо</h1>
-      <p>Чтобы добавить человека или исправить сведения, заполните семейную таблицу и отправьте её тому, кто ведёт древо. У живых родственников здесь показаны только имена.</p>
+      <p>Смотреть древо может каждый, у кого есть ссылка. Чтобы добавить родственника, исправить дату, загрузить фото или отметить, кто на нём, в каком году и где снято, нажмите «Войти» и введите свой код. Изменения видны всем.</p>
     </div>
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="Вид">
-        <button data-view="tree" aria-pressed="true">Ветвь</button>
-        <button data-view="anc" aria-pressed="false">Предки</button>
-        <button data-view="desc" aria-pressed="false">Потомки</button>
-        <button data-view="all" aria-pressed="false">Всё древо</button>
-        <button data-view="list" aria-pressed="false">Список</button>
-      </div>
-      <button id="btn-rel" type="button">Кем приходится?</button>
-      <div class="search">
-        <input id="q" type="search" placeholder="Найти человека" autocomplete="off" aria-label="Найти человека">
-        <div id="results" class="results" hidden></div>
+        <button id="tab-tree" aria-pressed="true">Древо</button>
+        <button id="tab-list" aria-pressed="false">Список</button>
+        <button id="tab-photos" aria-pressed="false">Фото</button>
       </div>
       <button id="btn-add" class="primary" hidden>+ Добавить человека</button>
+      <button id="btn-login" type="button">Войти</button>
+      <span id="who" class="who" hidden></span>
+      <button id="btn-logout" type="button" hidden>Выйти</button>
     </div>
   </header>
   <div id="status" class="status" role="status">Загружаю семью…</div>
@@ -248,7 +195,7 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     <main class="panel" id="main">
       <div class="emptystate">
         <h2>Здесь появятся ваши родственники</h2>
-        <p>Древо подключается к общей базе. Если оно пустое, добавьте первого человека, например себя, а потом родителей, бабушек и дедушек.</p>
+        <p>Загружаю общую базу семьи…</p>
       </div>
     </main>
     <aside class="panel" id="side"></aside>
@@ -266,6 +213,17 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     <p class="meta">Самый ценный источник — старшие родственники. Запишите их рассказы в поле «История и заметки», пока есть у кого спросить.</p>
   </section>
 </div>
+
+<dialog id="logindlg" class="small">
+  <form id="loginform" method="dialog" novalidate>
+    <h2>Вход для правки</h2>
+    <label>Ваш код<input id="login-code" type="password" autocomplete="current-password"><span class="hint">Код выдаёт Влад. Без кода древо можно только смотреть.</span></label>
+    <div class="formfoot">
+      <span class="formerr" id="login-err" role="alert"></span>
+      <div class="actions"><button type="button" id="login-cancel">Отмена</button><button type="submit" class="primary" id="login-ok">Войти</button></div>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="dlg">
   <form id="pform" method="dialog" novalidate>
@@ -310,30 +268,133 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   </form>
 </dialog>
 
-<dialog id="reldlg">
-  <form method="dialog">
-    <h2>Кем приходится?</h2>
+<dialog id="phdlg">
+  <form id="phform" method="dialog" novalidate>
+    <img id="ph-img" class="phbig" alt="">
     <div class="grid2">
-      <label>Кто<select id="r-b"></select></label>
-      <label>Для кого<select id="r-a"></select></label>
+      <label>Подпись<input id="ph-title" autocomplete="off"></label>
+      <label>Год съёмки<input id="ph-year" placeholder="1964 или около 1975" autocomplete="off"><span class="hint">Можно прикинуть по возрасту: «папе тут лет 7»</span></label>
+      <label>Место<input id="ph-place" autocomplete="off"></label>
     </div>
-    <div id="r-out" class="kin big"></div>
+    <fieldset><legend>Кто на фото</legend><div class="spouse-list" id="ph-people"></div></fieldset>
+    <fieldset><legend>Возможно, на фото (под вопросом)</legend><div class="spouse-list" id="ph-guess"></div></fieldset>
+    <label>Заметки<textarea id="ph-note"></textarea></label>
+    <div class="meta" id="ph-src"></div>
     <div class="formfoot">
-      <span class="hint">Считается по родителям и бракам, которые есть в древе</span>
-      <div class="actions">
-        <button type="button" id="r-show">Показать на древе</button>
-        <button type="submit" class="primary">Закрыть</button>
-      </div>
+      <span class="formerr" id="ph-err" role="alert"></span>
+      <div class="actions"><button type="button" id="ph-cancel">Закрыть</button><button type="submit" class="primary" id="ph-save">Сохранить</button></div>
     </div>
   </form>
 </dialog>
 
-<script type="application/json" id="tree-data">{"people": [{"lastName": "Агарков", "firstName": "Владимир", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2a97bdf8c5", "fatherId": "", "motherId": "", "spouseIds": ["p335fe01c63"], "siblingIds": []}, {"lastName": "Лозовой", "firstName": "Анатолий", "middleName": "Петрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p204acf7b4e", "fatherId": "", "motherId": "", "spouseIds": ["p06360fa6f2"], "siblingIds": []}, {"lastName": "Незнамов", "firstName": "Андрей", "middleName": "Тимофеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pf6cfd020af", "fatherId": "", "motherId": "", "spouseIds": ["p156c6608a3"], "siblingIds": []}, {"lastName": "Незнамова", "firstName": "Мария", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p156c6608a3", "fatherId": "", "motherId": "", "spouseIds": ["pf6cfd020af"], "siblingIds": []}, {"lastName": "Саврасов", "firstName": "Николай", "middleName": "Александрович", "maidenName": "", "birthDate": "08.03.1928", "birthPlace": "", "deathDate": "23.11 (год не дописан)", "deathPlace": "", "notes": "Дата смерти в записи: «23.11.19…», год дописан не полностью.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "pcdcd6ce712", "fatherId": "", "motherId": "", "spouseIds": ["p3e6bd107ec"], "siblingIds": []}, {"lastName": "Саврасова", "firstName": "Ольга", "middleName": "Ивановна", "maidenName": "Манойло", "birthDate": "15.01.1930", "birthPlace": "", "deathDate": "08.10.2015", "deathPlace": "", "notes": "Фамилию семьи в разных документах писали по-разному: Манойло, Мануйло, Мануйлов.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "p3e6bd107ec", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": ["pcdcd6ce712"], "siblingIds": ["p03c55d759e", "p69bcda0c22", "p0d3bb306a7"]}, {"lastName": "Агаркова", "firstName": "Наталья", "middleName": "Андреевна", "maidenName": "Незнамова", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p335fe01c63", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": ["p2a97bdf8c5"], "siblingIds": ["pb9f54aa431", "pa972a84357"]}, {"lastName": "Лозовая", "firstName": "Татьяна", "middleName": "Николаевна", "maidenName": "Саврасова", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p06360fa6f2", "fatherId": "pcdcd6ce712", "motherId": "p3e6bd107ec", "spouseIds": ["p204acf7b4e"], "siblingIds": ["p8fcc160993"]}, {"lastName": "Незнамов", "firstName": "Александр", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pb9f54aa431", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": ["p50da27c7c0"], "siblingIds": ["p335fe01c63", "pa972a84357"]}, {"lastName": "Незнамов", "firstName": "Владимир", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "", "id": "pa972a84357", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": [], "siblingIds": ["p335fe01c63", "pb9f54aa431"]}, {"lastName": "Саврасов", "firstName": "Владимир", "middleName": "Николаевич", "maidenName": "", "birthDate": "25.08.1957", "birthPlace": "", "deathDate": "04.08.2022", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "p8fcc160993", "fatherId": "pcdcd6ce712", "motherId": "p3e6bd107ec", "spouseIds": ["pb4d05e7818"], "siblingIds": ["p06360fa6f2"]}, {"lastName": "Агарков", "firstName": "Максим", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "", "id": "pf9d4aa69fc", "fatherId": "p2a97bdf8c5", "motherId": "p335fe01c63", "spouseIds": [], "siblingIds": []}, {"lastName": "Незнамова", "firstName": "Наталья", "middleName": "Анатольевна", "maidenName": "Лозовая", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p50da27c7c0", "fatherId": "p204acf7b4e", "motherId": "p06360fa6f2", "spouseIds": ["pb9f54aa431"], "siblingIds": []}, {"lastName": "Незнамов", "firstName": "Владислав", "middleName": "Александрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p23ea6af0bb", "fatherId": "pb9f54aa431", "motherId": "p50da27c7c0", "spouseIds": [], "siblingIds": ["pb6a71638f1"]}, {"lastName": "Незнамова", "firstName": "Татьяна", "middleName": "Александровна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pb6a71638f1", "fatherId": "pb9f54aa431", "motherId": "p50da27c7c0", "spouseIds": [], "siblingIds": ["p23ea6af0bb"]}, {"lastName": "Манойло", "firstName": "Иван", "middleName": "Афанасьевич", "maidenName": "", "birthDate": "1906", "birthPlace": "", "deathDate": "1980", "deathPlace": "", "notes": "Семья переехала в с. Берёзовка Сальского района Ростовской области из Орловского района Ростовской области. Вероятно, участник войны (не подтверждено: в документе место рождения скрыто). В базе «Память народа» есть Манойло Иван Афанасьевич 1906 г.р.: старший сержант технической службы, механик 518-го истребительного авиаполка (193 иад, 13 иак). В Красной армии с 1941 г., в ВВС с 1943 г.; русский, крестьянин, член ВКП(б) с 1942 г., образование 3 класса, в 1929 г. окончил школу авиамехаников (ШМАС). Награждён медалью «За боевые заслуги» (приказ от 20.06.1945). https://pamyat-naroda.ru/heroes/person-hero40266763/\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»; «Память народа»", "gender": "m", "id": "pe8acbc3219", "fatherId": "", "motherId": "", "spouseIds": ["p9a2d2fad04"], "siblingIds": []}, {"lastName": "Форост", "firstName": "Анастасия", "middleName": "Фёдоровна", "maidenName": "", "birthDate": "1903", "birthPlace": "", "deathDate": "1986", "deathPlace": "", "notes": "Семья переехала в с. Берёзовка Сальского района Ростовской области из Орловского района Ростовской области.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "p9a2d2fad04", "fatherId": "", "motherId": "", "spouseIds": ["pe8acbc3219"], "siblingIds": []}, {"lastName": "Манойло", "firstName": "Иван", "middleName": "Иванович", "maidenName": "", "birthDate": "05.09.1925", "birthPlace": "с. Ивановка, Сальский район, Ростовская обл.", "deathDate": "06.01.2001", "deathPlace": "", "notes": "Участник Великой Отечественной войны. По данным «Памяти народа», родился в с. Ивановка Сальского района Ростовской области. В 1985 г. награждён орденом Отечественной войны II степени (юбилейная картотека, документ № 87 от 06.04.1985). https://pamyat-naroda.ru/heroes/podvig-chelovek_yubileinaya_kartoteka1516375706/\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»; «Память народа»", "gender": "m", "id": "p03c55d759e", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": ["pca603ab960"], "siblingIds": ["p3e6bd107ec", "p69bcda0c22", "p0d3bb306a7"]}, {"lastName": "Мельник", "firstName": "Меланья", "middleName": "Владимировна", "maidenName": "", "birthDate": "01.04.1924", "birthPlace": "", "deathDate": "07.03.1995", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "pca603ab960", "fatherId": "", "motherId": "", "spouseIds": ["p03c55d759e"], "siblingIds": []}, {"lastName": "Мануйлов", "firstName": "Виктор", "middleName": "Иванович", "maidenName": "", "birthDate": "12.11.1936", "birthPlace": "", "deathDate": "1989", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "p69bcda0c22", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": ["p18de0ed49b"], "siblingIds": ["p3e6bd107ec", "p03c55d759e", "p0d3bb306a7"]}, {"lastName": "Мануйлов", "firstName": "Пётр", "middleName": "Иванович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "неизвестно", "deathPlace": "", "notes": "Дат нет. Погиб в Ростове: его убили, когда он ехал в отпуск из армии.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "p0d3bb306a7", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": [], "siblingIds": ["p3e6bd107ec", "p03c55d759e", "p69bcda0c22"]}, {"lastName": "Рязанова", "firstName": "Юлия", "middleName": "Семёновна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p18de0ed49b", "fatherId": "", "motherId": "", "spouseIds": ["p69bcda0c22"], "siblingIds": []}, {"lastName": "Манойло", "firstName": "Ольга", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p0204981180", "fatherId": "p03c55d759e", "motherId": "pca603ab960", "spouseIds": ["p46dc86e677"], "siblingIds": ["p3a7ed57426", "pf3e647b63c"]}, {"lastName": "Манойло", "firstName": "Галина", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p3a7ed57426", "fatherId": "p03c55d759e", "motherId": "pca603ab960", "spouseIds": [], "siblingIds": ["p0204981180", "pf3e647b63c"]}, {"lastName": "Манойло", "firstName": "Татьяна", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pf3e647b63c", "fatherId": "p03c55d759e", "motherId": "pca603ab960", "spouseIds": ["p7d75b1a7bb"], "siblingIds": ["p0204981180", "p3a7ed57426"]}, {"lastName": "Мануйлов", "firstName": "Сергей", "middleName": "Викторович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2d3dd3fbb7", "fatherId": "p69bcda0c22", "motherId": "p18de0ed49b", "spouseIds": ["pc1bd38cdda"], "siblingIds": ["p0d96b65856"]}, {"lastName": "Мануйлов", "firstName": "Александр", "middleName": "Викторович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p0d96b65856", "fatherId": "p69bcda0c22", "motherId": "p18de0ed49b", "spouseIds": ["p563e7d2641"], "siblingIds": ["p2d3dd3fbb7"]}, {"lastName": "Кокора", "firstName": "Валентина", "middleName": "Григорьевна", "maidenName": "", "birthDate": "02.03.1964", "birthPlace": "", "deathDate": "16.04.2026", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "pb4d05e7818", "fatherId": "", "motherId": "", "spouseIds": ["p8fcc160993"], "siblingIds": []}, {"lastName": "Саврасов", "firstName": "Руслан", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p0f2ed69aa2", "fatherId": "p8fcc160993", "motherId": "pb4d05e7818", "spouseIds": [], "siblingIds": ["pba3eb4d627", "paf08c4169b"]}, {"lastName": "Саврасова", "firstName": "Анастасия", "middleName": "Владимировна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pba3eb4d627", "fatherId": "p8fcc160993", "motherId": "pb4d05e7818", "spouseIds": ["p6d96e2c656"], "siblingIds": ["p0f2ed69aa2", "paf08c4169b"]}, {"lastName": "Гончаров", "firstName": "Алексей", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p6d96e2c656", "fatherId": "", "motherId": "", "spouseIds": ["pba3eb4d627"], "siblingIds": []}, {"lastName": "Гончаров", "firstName": "Роман", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p7fbcf8f7bc", "fatherId": "p6d96e2c656", "motherId": "pba3eb4d627", "spouseIds": [], "siblingIds": []}, {"lastName": "Саврасова", "firstName": "Ангелина", "middleName": "Владимировна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "paf08c4169b", "fatherId": "p8fcc160993", "motherId": "pb4d05e7818", "spouseIds": ["p2a1a2adcb5"], "siblingIds": ["p0f2ed69aa2", "pba3eb4d627"]}, {"lastName": "Петренко", "firstName": "Андрей", "middleName": "Викторович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2a1a2adcb5", "fatherId": "", "motherId": "", "spouseIds": ["paf08c4169b"], "siblingIds": []}, {"lastName": "Петренко", "firstName": "Даниил", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p822d2646b7", "fatherId": "p2a1a2adcb5", "motherId": "paf08c4169b", "spouseIds": [], "siblingIds": []}, {"lastName": "Козуб", "firstName": "Валентина", "middleName": "Дмитриевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pc1bd38cdda", "fatherId": "", "motherId": "", "spouseIds": ["p2d3dd3fbb7"], "siblingIds": []}, {"lastName": "Мануйлов", "firstName": "Андрей", "middleName": "Сергеевич", "maidenName": "", "birthDate": "23.04.1985", "birthPlace": "", "deathDate": "18.07.2014", "deathPlace": "", "notes": "В записи год смерти написан «1914» — описка, по смыслу 2014.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "pd125851c5f", "fatherId": "p2d3dd3fbb7", "motherId": "pc1bd38cdda", "spouseIds": ["p338f0f55f6"], "siblingIds": ["p870756df4d"]}, {"lastName": "Потапова", "firstName": "Виолетта", "middleName": "Валерьевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p338f0f55f6", "fatherId": "", "motherId": "", "spouseIds": ["pd125851c5f"], "siblingIds": []}, {"lastName": "Мануйлова", "firstName": "Ангелина", "middleName": "Андреевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pfb0ab117ac", "fatherId": "pd125851c5f", "motherId": "p338f0f55f6", "spouseIds": [], "siblingIds": []}, {"lastName": "Мануйлова", "firstName": "Валерия", "middleName": "Сергеевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p870756df4d", "fatherId": "p2d3dd3fbb7", "motherId": "pc1bd38cdda", "spouseIds": ["pf62afcda45"], "siblingIds": ["pd125851c5f"]}, {"lastName": "Собкало", "firstName": "Николай", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pf62afcda45", "fatherId": "", "motherId": "", "spouseIds": ["p870756df4d"], "siblingIds": []}, {"lastName": "Собкало", "firstName": "Иван", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p9c4d3767b0", "fatherId": "pf62afcda45", "motherId": "p870756df4d", "spouseIds": [], "siblingIds": ["pec122071a1"]}, {"lastName": "Собкало", "firstName": "Илья", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pec122071a1", "fatherId": "pf62afcda45", "motherId": "p870756df4d", "spouseIds": [], "siblingIds": ["p9c4d3767b0"]}, {"lastName": "", "firstName": "Любовь", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p563e7d2641", "fatherId": "", "motherId": "", "spouseIds": ["p0d96b65856"], "siblingIds": []}, {"lastName": "Мануйлов", "firstName": "Денис", "middleName": "Александрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p7303a8e76c", "fatherId": "p0d96b65856", "motherId": "p563e7d2641", "spouseIds": [], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Алексей", "middleName": "Пантелеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p46dc86e677", "fatherId": "", "motherId": "", "spouseIds": ["p0204981180"], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Сергей", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p8dda7cd51f", "fatherId": "p46dc86e677", "motherId": "p0204981180", "spouseIds": ["p21fe1ad019"], "siblingIds": ["pce779036d1"]}, {"lastName": "Цветкова", "firstName": "Виктория", "middleName": "Васильевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p21fe1ad019", "fatherId": "", "motherId": "", "spouseIds": ["p8dda7cd51f"], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Юлия", "middleName": "Сергеевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p67a330cbe0", "fatherId": "p8dda7cd51f", "motherId": "p21fe1ad019", "spouseIds": [], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Юрий", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pce779036d1", "fatherId": "p46dc86e677", "motherId": "p0204981180", "spouseIds": ["p3d25b9314a"], "siblingIds": ["p8dda7cd51f"]}, {"lastName": "Пащенко", "firstName": "Наталья", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p3d25b9314a", "fatherId": "", "motherId": "", "spouseIds": ["pce779036d1"], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Анна", "middleName": "Юрьевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p08b577d6e8", "fatherId": "pce779036d1", "motherId": "p3d25b9314a", "spouseIds": [], "siblingIds": ["p27a83f2a7c"]}, {"lastName": "Бутенко", "firstName": "Данил", "middleName": "Юрьевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p27a83f2a7c", "fatherId": "pce779036d1", "motherId": "p3d25b9314a", "spouseIds": [], "siblingIds": ["p08b577d6e8"]}, {"lastName": "Манойло", "firstName": "Владимир", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p54eb8a8f49", "fatherId": "", "motherId": "p3a7ed57426", "spouseIds": [], "siblingIds": []}, {"lastName": "Степанов", "firstName": "Юрий", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p7d75b1a7bb", "fatherId": "", "motherId": "", "spouseIds": ["pf3e647b63c"], "siblingIds": []}, {"lastName": "Степанов", "firstName": "Андрей", "middleName": "Юрьевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p49687164c5", "fatherId": "p7d75b1a7bb", "motherId": "pf3e647b63c", "spouseIds": ["p0bc428c4c1"], "siblingIds": []}, {"lastName": "Лапшина", "firstName": "Анна", "middleName": "Сергеевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p0bc428c4c1", "fatherId": "", "motherId": "", "spouseIds": ["p49687164c5"], "siblingIds": []}, {"lastName": "Степанов", "firstName": "Кирилл", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p71ab4dd96b", "fatherId": "p49687164c5", "motherId": "p0bc428c4c1", "spouseIds": [], "siblingIds": ["p978203ea07"]}, {"lastName": "Степанов", "firstName": "Константин", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p978203ea07", "fatherId": "p49687164c5", "motherId": "p0bc428c4c1", "spouseIds": [], "siblingIds": ["p71ab4dd96b"]}], "updated": "09.12.2026"}</script>
+<script src="config.js"></script>
+<script>
+// ---------- база: Google Таблица через Apps Script ----------
+// Тот же интерфейс, что был у базы в Claude: collection(..).doc(..).set/update/delete и onSnapshot.
+const SheetDB = (() => {
+  const API = window.TREE_API;
+  const cache = { people: new Map(), photos: new Map() };
+  const listeners = { people: [], photos: [] };
+  const CODE_KEY = "ft-code";
+  let code = ""; try { code = localStorage.getItem(CODE_KEY) || ""; } catch (e) {}
+  let pollTimer = null;
+
+  const emit = (c, fromCache) => {
+    const snap = { docs: [...cache[c].values()].map((d) => ({ id: d.id, data: () => d.data })), metadata: { fromCache } };
+    for (const [ok] of listeners[c]) { try { ok(snap); } catch (e) {} }
+  };
+  const fail = (err) => { for (const c of ["people", "photos"]) for (const [, bad] of listeners[c]) { try { bad(err); } catch (e) {} } };
+
+  async function refresh() {
+    const r = await fetch(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    for (const c of ["people", "photos"]) {
+      cache[c] = new Map((j[c] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
+      emit(c, false);
+    }
+  }
+  function startPolling() {
+    if (pollTimer) return;
+    const tick = async () => {
+      if (!document.hidden && !document.querySelector("dialog[open]")) { try { await refresh(); } catch (e) {} }
+    };
+    pollTimer = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  }
+
+  async function post(body) {
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...body, code }) });
+    const j = await r.json();
+    if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
+    return j;
+  }
+
+  const db = {
+    collection(c) {
+      return {
+        onSnapshot(ok, bad) {
+          listeners[c].push([ok, bad]);
+          if (listeners.people.length && listeners.photos.length && !db._started) {
+            db._started = true;
+            refresh().then(startPolling, (e) => { fail(e); startPolling(); });
+          }
+        },
+        doc(id) {
+          return {
+            async set(doc) {
+              await post({ action: "set", collection: c, id, doc });
+              cache[c].set(id, { id, data: { ...doc } }); emit(c, false);
+            },
+            async update(patch) {
+              await post({ action: "update", collection: c, id, patch });
+              const cur = cache[c].get(id); if (cur) { cur.data = { ...cur.data, ...patch }; emit(c, false); }
+            },
+            async delete() {
+              await post({ action: "delete", collection: c, id });
+              cache[c].delete(id); emit(c, false);
+            },
+          };
+        },
+      };
+    },
+    refresh,
+  };
+
+  const auth = {
+    get code() { return code; },
+    async login(c) {
+      const r = await fetch(API + (API.includes("?") ? "&" : "?") + "action=whoami&code=" + encodeURIComponent(c), { cache: "no-store" });
+      const j = await r.json();
+      if (!j.ok) return null;
+      code = c; try { localStorage.setItem(CODE_KEY, c); } catch (e) {}
+      return j;
+    },
+    logout() { code = ""; try { localStorage.removeItem(CODE_KEY); } catch (e) {} },
+  };
+
+  // Фото: сжимаем в браузере до 1600 px и отправляем на Google Диск владельца.
+  const assets = {
+    async upload(file) {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
+      const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+      const j = await post({ action: "upload", name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", base64: b64 });
+      return { id: j.fileId };
+    },
+  };
+
+  return { db, auth, assets, configured: !!API };
+})();
+</script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { people: new Map(), focus: null, view: "tree", canWrite: true, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
-  try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
+  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, people: new Map(), focus: null, view: "tree", canWrite: false, loaded: false, db: null, myName: "", editing: null, prefill: null, q: "" };
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -361,7 +422,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   const spousesOf = (p) => {
     const ids = new Set(p.spouseIds || []);
     for (const o of state.people.values()) if ((o.spouseIds || []).includes(p.id)) ids.add(o.id);
-    // co-parents count as partners too
     for (const c of childrenOf(p.id)) { const other = c.fatherId === p.id ? c.motherId : c.fatherId; if (other) ids.add(other); }
     ids.delete(p.id);
     return [...ids].map(P).filter(Boolean);
@@ -373,40 +433,35 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   const relWord = (p, m, f, n) => (p.gender === "m" ? m : p.gender === "f" ? f : n);
 
   const setStatus = (t, warn) => { const s = $("status"); s.textContent = t; s.classList.toggle("warn", !!warn); };
+  const countText = () => {
+    const n = state.people.size;
+    return n ? (n + " " + ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "человека" : "человек") + " в древе" + (state.canWrite ? "" : " · только просмотр")) : "";
+  };
 
   // ---------- routing ----------
   const setFocus = (id, push = true) => {
-    if (state.focus && state.focus !== id) state.prevFocus = state.focus;
-    const changed = state.focus !== id;
     state.focus = id;
-    if (push) {
-      const url = id ? "#" + id : location.pathname + location.search;
-      try { if (changed && id) history.pushState(null, "", url); else history.replaceState(null, "", url); } catch (e) { location.hash = id || ""; }
-    }
+    if (push) { try { history.replaceState(null, "", id ? "#" + id : location.pathname + location.search); } catch (e) { location.hash = id || ""; } }
     let reduce = false; try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     if (document.startViewTransition && !reduce && state.view === "tree" && document.querySelector(".tree-inner")) {
       try { document.startViewTransition(() => render()); return; } catch (e) {}
     }
     render();
   };
-  const onNav = () => { const h = decodeURIComponent(location.hash.slice(1)); if (h && P(h) && h !== state.focus) { state.prevFocus = state.focus; state.focus = h; render(); } };
-  window.addEventListener("hashchange", onNav);
-  window.addEventListener("popstate", onNav);
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && P(h)) { state.focus = h; render(); } });
 
   // ---------- rendering ----------
   const card = (p, rel, extra = "") => {
     const n = el("button", {
       class: "pcard " + (p.gender || "") + " " + extra, type: "button", "data-id": p.id,
       onclick: () => setFocus(p.id), "aria-label": fullName(p) + (rel ? ", " + rel : ""),
-    }, el("span", { class: "nm", text: shortName(p) }), el("span", { class: "yrs", text: years(p) || " " }), rel ? el("span", { class: "rel", text: rel }) : null);
+    }, avatar(p), el("span", { class: "nm", text: shortName(p) }), el("span", { class: "yrs", text: years(p) || " " }), rel ? el("span", { class: "rel", text: rel }) : null);
     const vt = "vt-" + String(p.id).replace(/[^A-Za-z0-9_-]/g, "_");
     if (!vtNames.has(vt)) { vtNames.add(vt); n.style.viewTransitionName = vt; }
     return n;
   };
 
   const addCard = (label, prefill) => state.canWrite ? el("button", { class: "pcard ghost", type: "button", onclick: () => openForm(null, prefill) }, "+ " + label) : null;
-
-  const genBlock = (label, ...content) => el("div", { class: "gen" }, el("div", { class: "gen-label", text: label }), ...content);
 
   let vtNames = new Set();
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { const i = document.querySelector(".tree-inner"); if (i) drawLines(i); }) : null;
@@ -424,7 +479,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       el("span", { class: "meta", text: "Нажмите на родственника, чтобы перейти к его ветви" })), tree);
     const row = (cls) => el("div", { class: "trow" + (cls ? " " + cls : "") });
 
-    // Grandparents, grouped by side
     if (father || mother) {
       const r = row("gp");
       for (const [par, side, sideLabel] of [[father, "по отцу", "Со стороны отца"], [mother, "по матери", "Со стороны матери"]]) {
@@ -439,14 +493,12 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       if (r.children.length) inner.append(r);
     }
 
-    // Parents
     const pRow = row();
     const parWord = (x) => relWord(x, "отец", "мать", "родитель");
     if (father) pRow.append(card(father, parWord(father))); else { const a = addCard("отец", { childId: f.id, gender: "m", lastName: f.gender === "f" ? "" : (f.lastName || "") }); if (a) pRow.append(a); }
     if (mother) pRow.append(card(mother, parWord(mother))); else { const a = addCard("мать", { childId: f.id, gender: "f" }); if (a) pRow.append(a); }
     if (pRow.children.length) inner.append(pRow);
 
-    // Siblings · person · partners
     const sRow = row();
     const addSib = addCard("брат или сестра", { siblingId: f.id, fatherId: f.fatherId || "", motherId: f.motherId || "", lastName: f.gender === "f" ? "" : (f.lastName || "") });
     if (addSib) sRow.append(addSib);
@@ -458,7 +510,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     if (addSp) sRow.append(addSp);
     inner.append(sRow);
 
-    // Children
     const kids = childrenOf(f.id);
     const cRow = row();
     for (const c of kids) cRow.append(card(c, relWord(c, "сын", "дочь", "ребёнок")));
@@ -469,7 +520,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     const addC = addCard("ребёнок", pf); if (addC) cRow.append(addC);
     if (cRow.children.length) inner.append(cRow);
 
-    // Grandchildren
     const gk = kids.flatMap((c) => childrenOf(c.id));
     if (gk.length) { const r = row(); for (const g of gk) r.append(card(g, relWord(g, "внук", "внучка", "внук/внучка"))); inner.append(r); }
 
@@ -500,7 +550,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       done.add(k); const [L, R] = a.cx < b.cx ? [a, b] : [b, a];
       path(`M${L.r} ${L.cy} H${R.l}`, "couple");
     };
-    // one "bus" per set of parents shown on screen
     const groups = new Map();
     for (const id of rects.keys()) {
       const p = P(id); if (!p) continue;
@@ -557,14 +606,14 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     main.replaceChildren(el("div", { class: "emptystate" },
       el("h2", { text: state.loaded ? "Древо пока пустое" : "Здесь появятся ваши родственники" }),
       el("p", { text: state.loaded
-        ? (state.canWrite ? "Начните с себя или со старшего родственника, о ком знаете больше всего. Потом добавляйте родителей, детей и супругов прямо из древа." : "Пока здесь никого нет. Когда родственники пришлют заполненные таблицы, люди появятся здесь.")
-        : "Подключаюсь к общей базе семьи…" }),
+        ? (state.canWrite ? "Начните с себя или со старшего родственника, о ком знаете больше всего. Потом добавляйте родителей, детей и супругов прямо из древа." : "Пока никто ничего не добавил. Когда родственники внесут первых людей, они появятся здесь.")
+        : "Загружаю общую базу семьи…" }),
       state.loaded && state.canWrite ? el("button", { class: "primary", type: "button", onclick: () => openForm(null, {}) }, "+ Добавить первого человека") : null));
     $("side").replaceChildren(el("p", { class: "meta", text: "Выберите человека в древе, чтобы увидеть подробности." }));
   }
 
   let confirmDelete = false;
-  async function renderSide() {
+  function renderSide() {
     const side = $("side"); const p = P(state.focus);
     confirmDelete = false;
     if (!p) { side.replaceChildren(el("p", { class: "meta", text: "Выберите человека в древе." })); return; }
@@ -574,467 +623,35 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     fact("Родился(ась)", p.birthDate, "d"); fact("Место рождения", p.birthPlace);
     fact("Умер(ла)", p.deathDate, "d"); fact("Место смерти", p.deathPlace);
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
-    const meta = el("div", { class: "meta" });
     const delBtn = el("button", { class: "danger", type: "button" }, "Удалить");
     delBtn.addEventListener("click", async () => {
       if (!confirmDelete) { confirmDelete = true; delBtn.textContent = "Точно удалить?"; delBtn.classList.add("confirm"); return; }
       await removePerson(p.id);
     });
-    const me = state.me && P(state.me) ? state.me : null;
-    let kin;
-    if (me === p.id) kin = el("div", { class: "kin" }, el("b", { text: "Это вы" }),
-      el("button", { class: "chip", type: "button", onclick: () => setMe(null) }, "Это не я"));
-    else if (me) {
-      const r = kinWord(me, p.id);
-      kin = el("div", { class: "kin" }, el("div", { class: "meta", text: "Кем приходится вам" }), el("b", { text: r ? r.word : "связь пока не найдена" }),
-        r ? el("button", { class: "chip", type: "button", onclick: () => openRel(p.id, me) }, "Показать цепочку") : null);
-    } else kin = el("div", { class: "kin muted" },
-      el("div", { class: "meta", text: "Отметьте себя в древе, и у каждого родственника будет видно, кем он вам приходится." }),
-      el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
+    const by = p.updatedBy && !/^u_/.test(p.updatedBy) ? p.updatedBy : "";
     side.replaceChildren(el("div", { class: "detail" },
       el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) })),
-      kin,
       facts.children.length ? facts : null,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
+      photoBlock(p),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
       state.canWrite ? el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), delBtn) : null,
-      meta));
-    if (p.updatedBy && state.user) {
-      try { const ps = await state.user.profiles([p.updatedBy]); const n = ps[p.updatedBy]?.name; if (n && state.focus === p.id) meta.textContent = "Последнее изменение: " + n; } catch (e) {}
-    }
+      by ? el("div", { class: "meta", text: "Последнее изменение: " + by }) : null));
   }
 
   function render() {
-    for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
+    $("tab-tree").setAttribute("aria-pressed", String(state.view === "tree"));
+    $("tab-list").setAttribute("aria-pressed", String(state.view === "list"));
+    $("tab-photos").setAttribute("aria-pressed", String(state.view === "photos"));
     $("btn-add").hidden = !(state.loaded && state.canWrite && state.people.size);
-    $("btn-rel").hidden = state.people.size < 2;
+    $("btn-login").hidden = state.canWrite || !SheetDB.configured;
+    $("btn-logout").hidden = !state.canWrite;
+    $("who").hidden = !state.canWrite; $("who").textContent = state.myName ? "Вы: " + state.myName : "";
     if (!state.people.size) return renderEmpty();
-    if (!P(state.focus)) {
-      // start from whoever has the most known ancestors (the youngest generation), not just the last name alphabetically
-      let best = null, bestN = -1;
-      for (const p of [...state.people.values()].sort(byBirth)) { const n = ancestry(p.id).dist.size; if (n >= bestN) { best = p; bestN = n; } }
-      state.focus = best.id;
-    }
-    if (!CANVAS.has(state.view)) cv.view = null;
-    if (state.view === "list") renderList(); else if (state.view === "tree") renderTree(); else renderCanvas();
+    if (!P(state.focus)) state.focus = [...state.people.values()].sort(byBirth).at(-1).id;
+    if (state.view === "list") renderList(); else if (state.view === "photos") renderPhotos(); else renderTree();
     renderSide();
   }
-
-  // ---------- kinship: «кем приходится» ----------
-  function ancestry(id) {
-    const dist = new Map([[id, 0]]), prev = new Map(), q = [id];
-    while (q.length) {
-      const x = q.shift(), p = P(x); if (!p) continue;
-      for (const par of [p.fatherId, p.motherId]) if (par && P(par) && !dist.has(par)) { dist.set(par, dist.get(x) + 1); prev.set(par, x); q.push(par); }
-    }
-    return { dist, prev };
-  }
-  function bloodLink(a, b) {
-    const A = ancestry(a), B = ancestry(b); let best = null;
-    for (const [x, da] of A.dist) if (B.dist.has(x)) { const db = B.dist.get(x); if (!best || da + db < best.da + best.db) best = { anc: x, da, db }; }
-    if (!best) return null;
-    const down = (M) => { const out = []; let x = best.anc; while (M.prev.has(x)) { x = M.prev.get(x); out.push(x); } return out; };
-    best.chainA = down(A); best.chainB = down(B);
-    best.path = [...[...best.chainA].reverse(), best.anc, ...best.chainB];
-    return best;
-  }
-  const PRA = (n) => "пра".repeat(Math.max(0, n));
-  const ADJ = ["", "двоюродн", "троюродн", "четвероюродн", "пятиюродн"];
-  // кем человек b приходится человеку a
-  function kinWord(a, b, depth = 0) {
-    const A = P(a), B = P(b); if (!A || !B) return null;
-    if (a === b) return { word: "это один и тот же человек", path: [a] };
-    const G = (m, f, n) => (B.gender === "m" ? m : B.gender === "f" ? f : n);
-    const adj = (k) => (k < ADJ.length ? G(ADJ[k] + "ый ", ADJ[k] + "ая ", ADJ[k] + "ый(ая) ") : `${k + 1}-юродный(ая) `);
-    const sps = spousesOf(A);
-    if (sps.some((s) => s.id === b)) return { word: G("муж", "жена", "супруг(а)"), path: [a, b] };
-    const L = bloodLink(a, b);
-    if (L) {
-      const { da, db } = L;
-      const side = () => {
-        if (da < 2) return "";
-        const up = L.chainA.length >= 2 ? L.chainA[L.chainA.length - 2] : L.anc;
-        return up === A.fatherId ? " по отцу" : up === A.motherId ? " по матери" : "";
-      };
-      let w;
-      if (db === 0) w = da === 1 ? G("отец", "мать", "родитель") : PRA(da - 2) + G("дедушка", "бабушка", "дедушка/бабушка") + side();
-      else if (da === 0) w = db === 1 ? G("сын", "дочь", "ребёнок") : PRA(db - 2) + G("внук", "внучка", "внук/внучка");
-      else if (da === 1 && db === 1) {
-        const fa = A.fatherId && A.fatherId === B.fatherId, mo = A.motherId && A.motherId === B.motherId;
-        w = G("брат", "сестра", "брат/сестра");
-        if (fa && mo) w = G("родной брат", "родная сестра", w);
-        else if (fa && A.motherId && B.motherId) w = G("единокровный брат", "единокровная сестра", w);
-        else if (mo && A.fatherId && B.fatherId) w = G("единоутробный брат", "единоутробная сестра", w);
-      }
-      else if (da === 1) w = db === 2 ? G("племянник", "племянница", "племянник(ца)") : PRA(db - 3) + G("внучатый племянник", "внучатая племянница", "внучатый племянник(ца)");
-      else if (db === 1) w = (da === 2 ? G("дядя", "тётя", "дядя/тётя") : adj(1) + PRA(da - 3) + G("дедушка", "бабушка", "дедушка/бабушка")) + side();
-      else if (da === db) w = adj(da - 1) + G("брат", "сестра", "брат/сестра") + side();
-      else if (db === da + 1) w = adj(da - 1) + G("племянник", "племянница", "племянник(ца)");
-      else if (da === db + 1) w = adj(db - 1) + G("дядя", "тётя", "дядя/тётя") + side();
-      // двоюродная сестра бабушки → троюродная бабушка; обратно — троюродная внучка
-      else if (da > db + 1) w = adj(db) + PRA(da - db - 2) + G("дедушка", "бабушка", "дедушка/бабушка") + side();
-      else if (db > da + 1) w = adj(da) + PRA(db - da - 2) + G("внук", "внучка", "внук/внучка");
-      else w = G("дальний родственник", "дальняя родственница", "дальний родственник") + " · общий предок — " + shortName(P(L.anc));
-      return { word: w, path: L.path };
-    }
-    if (siblingsOf(A).some((x) => x.id === b)) return { word: G("брат", "сестра", "брат/сестра"), path: [a, b] };
-    for (const s of sps) {
-      const husband = s.gender === "m" || (A.gender === "f" && s.gender !== "f");
-      if (s.fatherId === b || s.motherId === b) return { word: husband ? G("свёкор", "свекровь", "родитель мужа") : G("тесть", "тёща", "родитель жены"), path: [a, s.id, b] };
-      if (siblingsOf(s).some((x) => x.id === b)) return { word: husband ? G("деверь", "золовка", "брат/сестра мужа") : G("шурин", "свояченица", "брат/сестра жены"), path: [a, s.id, b] };
-    }
-    for (const c of childrenOf(a)) if (spousesOf(c).some((x) => x.id === b)) return { word: G("зять", "невестка", "супруг(а) ребёнка"), path: [a, c.id, b] };
-    for (const s of siblingsOf(A)) if (spousesOf(s).some((x) => x.id === b)) return { word: G("зять", "невестка", "супруг(а) брата или сестры"), path: [a, s.id, b] };
-    if (depth > 0) return null;
-    for (const s of spousesOf(B)) {
-      const r = bloodLink(a, s.id) && kinWord(a, s.id, 1);
-      if (r) { const g = genitive(r.word); return { word: G("муж", "жена", "супруг(а)") + (g ? " " + g : " · " + r.word + " — " + shortName(s)), path: [...r.path, b] }; }
-    }
-    for (const s of sps) {
-      const r = kinWord(s.id, b, 1);
-      if (r) return { word: "родня " + (s.gender === "f" ? "жены" : s.gender === "m" ? "мужа" : "супруга(и)") + ": " + r.word, path: [a, ...r.path] };
-    }
-    return null;
-  }
-  // «двоюродная тётя по отцу» → «двоюродной тёти по отцу»; null, если слово незнакомое
-  const GEN = { брат: "брата", сын: "сына", внук: "внука", племянник: "племянника", дядя: "дяди", дедушка: "дедушки", отец: "отца", мать: "матери",
-    тётя: "тёти", сестра: "сестры", дочь: "дочери", внучка: "внучки", племянница: "племянницы", бабушка: "бабушки" };
-  function genitive(word) {
-    const out = [];
-    for (const [i, t] of word.split(" ").entries()) {
-      if (t === "по") { out.push(...word.split(" ").slice(i)); break; }
-      const m = t.match(/^((?:пра)*)(.*)$/), pre = m[1], base = m[2];
-      if (GEN[base]) out.push(pre + GEN[base]);
-      else if (/(ый|ой)$/.test(t)) out.push(t.slice(0, -2) + "ого");
-      else if (/ая$/.test(t)) out.push(t.slice(0, -2) + "ой");
-      else return null;
-    }
-    return out.join(" ");
-  }
-  function setMe(id) {
-    state.me = id;
-    try { if (id) localStorage.setItem("ft-me", id); else localStorage.removeItem("ft-me"); } catch (e) {}
-    render();
-  }
-
-  // ---------- canvas: предки, потомки, всё древо ----------
-  const CANVAS = new Set(["anc", "desc", "all"]);
-  const CW = 180, CH = 78, GX = 26, GSP = 30, ROWH = 150;
-  const cv = { root: null, world: null, svg: null, cards: new Map(), cam: { x: 0, y: 0, s: 1 }, pos: {}, anim: 0, view: null, moved: false };
-  const unitIds = (id) => {
-    const p = P(id), sp = spousesOf(p).map((s) => s.id);
-    if (!sp.length) return [id];
-    if (sp.length === 1) return p.gender === "f" && P(sp[0]).gender !== "f" ? [sp[0], id] : [id, sp[0]];
-    return [sp[0], id, ...sp.slice(1)];
-  };
-  const kidsOrdered = (id) => {
-    const others = unitIds(id).filter((x) => x !== id), kids = childrenOf(id), out = [];
-    for (const s of others) for (const c of kids) if ((c.fatherId === s || c.motherId === s) && !out.includes(c.id)) out.push(c.id);
-    for (const c of kids) if (!out.includes(c.id)) out.push(c.id);
-    return out;
-  };
-  function tidy(root, kidsOf, unitFn, dir, maxG) {
-    const pos = {}, placed = new Set([root]);
-    const build = (id, d) => {
-      const unit = unitFn(id).filter((x) => x === id || !placed.has(x)); unit.forEach((x) => placed.add(x));
-      const n = { unit, d, kids: [] };
-      if (d < maxG) for (const k of kidsOf(id)) if (k && !placed.has(k)) { placed.add(k); n.kids.push(build(k, d + 1)); }
-      n.uw = unit.length * CW + (unit.length - 1) * GSP;
-      n.kw = n.kids.reduce((s, c) => s + c.w, 0) + Math.max(0, n.kids.length - 1) * GX;
-      n.w = Math.max(n.uw, n.kw);
-      return n;
-    };
-    const place = (n, left) => {
-      const cx = left + n.w / 2;
-      n.unit.forEach((id, i) => (pos[id] = { x: cx - n.uw / 2 + i * (CW + GSP), y: dir * n.d * ROWH }));
-      let kl = cx - n.kw / 2; for (const c of n.kids) { place(c, kl); kl += c.w + GX; }
-    };
-    const r = build(root, 0); place(r, -r.w / 2);
-    return pos;
-  }
-  function generations() {
-    const g = new Map();
-    for (const start of state.people.keys()) {
-      if (g.has(start)) continue;
-      g.set(start, 0); const q = [start];
-      while (q.length) {
-        const x = q.shift(), p = P(x), nb = [];
-        for (const par of parentsOf(p)) nb.push([par.id, -1]);
-        for (const s of spousesOf(p)) nb.push([s.id, 0]);
-        for (const s of siblingsOf(p)) nb.push([s.id, 0]);
-        for (const c of childrenOf(x)) nb.push([c.id, 1]);
-        for (const [y, d] of nb) if (!g.has(y)) { g.set(y, g.get(x) + d); q.push(y); }
-      }
-    }
-    const min = Math.min(...g.values()); for (const [k, v] of g) g.set(k, v - min);
-    return g;
-  }
-  function layoutRows(g, prev) {
-    const rows = new Map(); for (const [id, r] of g) { if (!rows.has(r)) rows.set(r, []); rows.get(r).push(id); }
-    const pos = {}, uw = (u) => u.length * CW + (u.length - 1) * GSP;
-    for (const r of [...rows.keys()].sort((a, b) => a - b)) {
-      const list = rows.get(r).sort((a, b) => byBirth(P(a), P(b)));
-      const seen = new Set(), units = [];
-      for (const id of list) {
-        if (seen.has(id)) continue;
-        const comp = [], st = [id]; seen.add(id);
-        while (st.length) { const x = st.pop(); comp.push(x); for (const s of spousesOf(P(x))) if (!seen.has(s.id) && g.get(s.id) === r) { seen.add(s.id); st.push(s.id); } }
-        let chain = comp;
-        if (comp.length === 2) chain = unitIds(comp[0]).filter((x) => comp.includes(x));
-        else if (comp.length > 2) {
-          const inC = new Set(comp), nbs = (x) => spousesOf(P(x)).map((s) => s.id).filter((y) => inC.has(y));
-          chain = []; const vis = new Set(); let cur = comp.find((x) => nbs(x).length <= 1) ?? comp[0];
-          while (cur && !vis.has(cur)) { vis.add(cur); chain.push(cur); cur = nbs(cur).find((y) => !vis.has(y)); }
-          for (const x of comp) if (!vis.has(x)) chain.push(x);
-        }
-        units.push(chain);
-      }
-      units.forEach((u, i) => {
-        u.rank = i; let s = 0, n = 0;
-        for (const id of u) { const ps = parentsOf(P(id)).map((x) => pos[x.id]).filter(Boolean); if (ps.length) { s += ps.reduce((a, q) => a + q.x + CW / 2, 0) / ps.length; n++; } }
-        if (!n && prev) for (const id of u) for (const c of childrenOf(id)) if (prev[c.id]) { s += prev[c.id].x + CW / 2; n++; }
-        u.key = n ? s / n : null;
-      });
-      units.sort((a, b) => (a.key ?? 1e12) - (b.key ?? 1e12) || a.rank - b.rank);
-      let cursor = null, i = 0;
-      while (i < units.length) {
-        let j = i + 1;
-        if (units[i].key != null) while (j < units.length && units[j].key != null && Math.abs(units[j].key - units[i].key) < 1) j++;
-        const grp = units.slice(i, j), tw = grp.reduce((s, u) => s + uw(u), 0) + (grp.length - 1) * GX;
-        let x = units[i].key != null ? units[i].key - tw / 2 : cursor == null ? 0 : cursor + GX * 2;
-        if (cursor != null && x < cursor + GX * 2) x = cursor + GX * 2;
-        for (const u of grp) { u.forEach((id, k) => (pos[id] = { x: x + k * (CW + GSP), y: r * ROWH })); x += uw(u) + GX; }
-        cursor = x - GX; i = j;
-      }
-    }
-    return pos;
-  }
-  const layoutAll = () => { const g = generations(); return layoutRows(g, layoutRows(g, null)); };
-  function linksFor(pos) {
-    let d = "", dc = "", dh = ""; const done = new Set(), hl = state.hl;
-    const adj = (a, b) => a && b && Math.abs(a.y - b.y) < 1 && Math.abs(Math.abs(a.x - b.x) - (CW + GSP)) < 2;
-    for (const id in pos) for (const s of spousesOf(P(id))) {
-      const k = [id, s.id].sort().join("|"); if (done.has(k)) continue; done.add(k);
-      const a = pos[id], b = pos[s.id];
-      if (adj(a, b)) dc += `M${Math.min(a.x, b.x) + CW} ${a.y + CH / 2} h${GSP}`;
-    }
-    const groups = new Map();
-    for (const id in pos) {
-      const p = P(id), ps = [p.fatherId, p.motherId].filter((x) => x && pos[x]).sort();
-      if (!ps.length) continue;
-      const k = ps.join("|"); if (!groups.has(k)) groups.set(k, { ps, kids: [] }); groups.get(k).kids.push(id);
-    }
-    for (const { ps, kids } of groups.values()) {
-      const pr = ps.map((x) => pos[x]); let ox, oy;
-      if (pr.length === 2 && adj(pr[0], pr[1])) { ox = Math.min(pr[0].x, pr[1].x) + CW + GSP / 2; oy = pr[0].y + CH / 2; }
-      else { ox = pr.reduce((s, q) => s + q.x + CW / 2, 0) / pr.length; oy = Math.max(...pr.map((q) => q.y)) + CH; }
-      for (const k of kids) {
-        const c = pos[k]; if (c.y <= oy) continue;
-        const cx = c.x + CW / 2, my = (oy + c.y) / 2, seg = `M${ox} ${oy} C${ox} ${my} ${cx} ${my} ${cx} ${c.y}`;
-        if (hl && hl.has(k) && ps.some((x) => hl.has(x))) dh += seg; else d += seg;
-      }
-    }
-    return { d, dc, dh };
-  }
-  function applyCam() {
-    const { x, y, s } = cv.cam;
-    cv.world.style.transform = `translate(${x}px,${y}px) scale(${s})`;
-    cv.root.classList.toggle("far", s < 0.45);
-  }
-  function camTo(t, animate) {
-    cancelAnimationFrame(cv.anim);
-    let reduce = false; try { reduce = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-    if (!animate || reduce) { cv.cam = t; applyCam(); return; }
-    const f = { ...cv.cam }, t0 = performance.now();
-    const step = (now) => {
-      const k = Math.min(1, (now - t0) / 550), e = 1 - Math.pow(1 - k, 3);
-      cv.cam = { x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e, s: f.s + (t.s - f.s) * e };
-      applyCam(); if (k < 1) cv.anim = requestAnimationFrame(step);
-    };
-    cv.anim = requestAnimationFrame(step);
-  }
-  function bboxOf(list) {
-    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
-    for (const id of list) { const q = cv.pos[id]; if (!q) continue; a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x + CW); d = Math.max(d, q.y + CH); }
-    return { x: a, y: b, w: c - a, h: d - b };
-  }
-  function fitTarget(list = Object.keys(cv.pos)) {
-    const bb = bboxOf(list); if (!isFinite(bb.x)) return null;
-    const W = cv.root.clientWidth, H = cv.root.clientHeight, s = Math.min(1, (W - 60) / bb.w, (H - 80) / bb.h);
-    return { s, x: W / 2 - (bb.x + bb.w / 2) * s, y: H / 2 - (bb.y + bb.h / 2) * s };
-  }
-  function fitCam(animate, list) { const t = fitTarget(list); if (t) camTo(t, animate); }
-  function centerCam(id, animate, scale) {
-    const q = cv.pos[id]; if (!q) return;
-    const s = scale ?? Math.max(cv.cam.s, 0.7), W = cv.root.clientWidth, H = cv.root.clientHeight;
-    camTo({ s, x: W / 2 - (q.x + CW / 2) * s, y: H / 2 - (q.y + CH / 2) * s }, animate);
-  }
-  function zoomBy(f, cx, cy) {
-    cancelAnimationFrame(cv.anim);
-    const W = cv.root.clientWidth, H = cv.root.clientHeight; cx ??= W / 2; cy ??= H / 2;
-    const { x, y, s } = cv.cam, ns = Math.min(2, Math.max(0.05, s * f));
-    cv.cam = { s: ns, x: cx - ((cx - x) * ns) / s, y: cy - ((cy - y) * ns) / s }; applyCam();
-  }
-  function ensureCanvas() {
-    if (cv.root) return;
-    cv.root = el("div", { class: "cv" });
-    cv.world = el("div", { class: "cv-world" });
-    const NS = "http://www.w3.org/2000/svg";
-    cv.svg = document.createElementNS(NS, "svg"); cv.svg.setAttribute("class", "cv-lines"); cv.svg.setAttribute("aria-hidden", "true");
-    for (const c of ["", "couple", "hl"]) { const p = document.createElementNS(NS, "path"); if (c) p.setAttribute("class", c); cv.svg.append(p); }
-    cv.world.append(cv.svg); cv.root.append(cv.world);
-    cv.root.append(
-      el("div", { class: "cv-ctl" },
-        el("button", { type: "button", title: "Отдалить", "aria-label": "Отдалить", onclick: () => zoomBy(1 / 1.25) }, "−"),
-        el("button", { type: "button", title: "Приблизить", "aria-label": "Приблизить", onclick: () => zoomBy(1.25) }, "+"),
-        el("button", { type: "button", onclick: () => fitCam(true) }, "Вписать"),
-        el("button", { type: "button", onclick: () => centerCam(state.focus, true, Math.max(cv.cam.s, 0.85)) }, "К выбранному")),
-      el("div", { class: "cv-hint", text: "Тяните, чтобы двигать · щипок или Ctrl + колесо — масштаб" }));
-    // pan & pinch
-    const pts = new Map(); let start = null;
-    const snap = () => ({ cam: { ...cv.cam }, pts: new Map([...pts].map(([k, v]) => [k, { ...v }])) });
-    cv.root.addEventListener("pointerdown", (e) => {
-      if (e.target.closest(".cv-ctl") || (e.pointerType === "mouse" && e.button !== 0)) return;
-      cancelAnimationFrame(cv.anim); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.moved = false; start = snap();
-    });
-    cv.root.addEventListener("pointermove", (e) => {
-      if (!pts.has(e.pointerId) || !start) return;
-      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pts.size === 1) {
-        const a = start.pts.get(e.pointerId); if (!a) return;
-        const dx = e.clientX - a.x, dy = e.clientY - a.y;
-        if (!cv.moved && Math.hypot(dx, dy) < 5) return;
-        if (!cv.moved) { cv.moved = true; cv.root.classList.add("drag"); try { cv.root.setPointerCapture(e.pointerId); } catch (_) {} }
-        cv.cam = { ...start.cam, x: start.cam.x + dx, y: start.cam.y + dy }; applyCam();
-      } else if (pts.size === 2 && start.pts.size === 2) {
-        cv.moved = true;
-        const r = cv.root.getBoundingClientRect(), [a0, b0] = [...start.pts.values()], [a1, b1] = [...pts.values()];
-        const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y) || 1, d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y);
-        const m0 = { x: (a0.x + b0.x) / 2 - r.left, y: (a0.y + b0.y) / 2 - r.top }, m1 = { x: (a1.x + b1.x) / 2 - r.left, y: (a1.y + b1.y) / 2 - r.top };
-        const s0 = start.cam.s, ns = Math.min(2, Math.max(0.05, (s0 * d1) / d0));
-        cv.cam = { s: ns, x: m1.x - ((m0.x - start.cam.x) * ns) / s0, y: m1.y - ((m0.y - start.cam.y) * ns) / s0 }; applyCam();
-      }
-    });
-    const end = (e) => {
-      pts.delete(e.pointerId); start = snap();
-      if (!pts.size) { cv.root.classList.remove("drag"); setTimeout(() => (cv.moved = false), 0); }
-    };
-    cv.root.addEventListener("pointerup", end);
-    cv.root.addEventListener("pointercancel", end);
-    cv.root.addEventListener("wheel", (e) => {
-      const r = cv.root.getBoundingClientRect();
-      if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top); }
-      else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); cancelAnimationFrame(cv.anim); cv.cam.x -= e.deltaX; applyCam(); }
-    }, { passive: false });
-  }
-  function renderCanvas() {
-    ensureCanvas();
-    const f = P(state.focus), view = state.view;
-    const sel = el("select", { "aria-label": "Сколько поколений" }, [2, 3, 4, 5, 6, 99].map((n) => el("option", { value: n, text: n === 99 ? "все" : String(n) })));
-    sel.value = String(state.gens);
-    sel.addEventListener("change", () => { state.gens = +sel.value; try { localStorage.setItem("ft-gens", sel.value); } catch (e) {} render(); });
-    const title = view === "all" ? "Всё древо" : (view === "anc" ? "Предки: " : "Потомки: ") + shortName(f);
-    const extra = [];
-    if (view !== "all") extra.push(el("label", { class: "inline-sel" }, "Поколений", sel));
-    if (state.hl) extra.push(el("button", { type: "button", class: "chip", onclick: () => { state.hl = null; render(); } }, "Убрать подсветку"));
-    extra.push(el("span", { class: "meta", text: "Нажмите на человека, чтобы сделать его главным" }));
-    $("main").replaceChildren(el("div", { class: "tree-head" }, el("h2", { text: title }), el("div", { class: "toolbar" }, extra)), cv.root);
-
-    let pos;
-    if (view === "all") pos = layoutAll();
-    else if (view === "anc") pos = tidy(f.id, (id) => [P(id).fatherId, P(id).motherId].filter((x) => x && P(x)), (id) => [id], -1, state.gens);
-    else pos = tidy(f.id, kidsOrdered, unitIds, 1, state.gens);
-    cv.pos = pos;
-    const labels = state.people.size <= 400;
-    for (const [id, c] of cv.cards) if (!(id in pos)) { c.remove(); cv.cards.delete(id); }
-    for (const id in pos) {
-      const p = P(id), q = pos[id]; let c = cv.cards.get(id);
-      if (!c) {
-        c = el("button", { type: "button", "data-id": id });
-        c.addEventListener("click", () => { if (!cv.moved) setFocus(id); });
-        c.style.transition = "none"; c.style.transform = `translate(${q.x}px,${q.y}px)`;
-        cv.world.append(c); cv.cards.set(id, c); void c.offsetWidth; c.style.transition = "";
-        if (c.animate && cv.cards.size < 300) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
-      } else c.style.transform = `translate(${q.x}px,${q.y}px)`;
-      c.className = "pcard " + (p.gender || "") + (id === state.focus ? " focus" : "") + (state.hl && state.hl.has(id) ? " onpath" : "");
-      const rel = id !== state.focus && labels ? kinWord(state.focus, id)?.word || "" : "";
-      c.replaceChildren(el("span", { class: "nm", text: shortName(p) }), el("span", { class: "yrs", text: years(p) || " " }), rel ? el("span", { class: "rel", text: rel }) : "");
-      c.setAttribute("aria-label", fullName(p) + (rel ? ", " + rel : ""));
-    }
-    const { d, dc, dh } = linksFor(pos);
-    const fresh = cv.view !== view;
-    cv.svg.style.opacity = 0; clearTimeout(cv.lt);
-    cv.lt = setTimeout(() => { const [a, b, c] = cv.svg.children; a.setAttribute("d", d); b.setAttribute("d", dc); c.setAttribute("d", dh); cv.svg.style.opacity = 1; }, fresh ? 0 : 420);
-    clearTimeout(cv.fly);
-    if (state.fitHl && state.hl) { state.fitHl = false; fitCam(!fresh, [...state.hl]); }
-    else if (view === "all") {
-      if (fresh) {
-        fitCam(false);
-        if (cv.cam.s < 0.5) cv.fly = setTimeout(() => centerCam(state.focus, true, 0.8), 900);
-      } else centerCam(state.focus, true);
-    } else {
-      const fitted = fitTarget();
-      if (fitted && fitted.s < 0.5) centerCam(state.focus, !fresh, 0.62); else if (fitted) camTo(fitted, !fresh);
-    }
-    cv.view = view;
-  }
-
-  // ---------- search ----------
-  const qBox = $("q"), results = $("results");
-  const normq = (s) => String(s || "").toLowerCase().replace(/ё/g, "е");
-  qBox.addEventListener("input", () => {
-    const q = normq(qBox.value.trim());
-    if (!q) { results.hidden = true; return; }
-    const list = [...state.people.values()].filter((p) => normq([fullName(p), p.maidenName, p.birthPlace].join(" ")).includes(q)).sort(byBirth).slice(0, 12);
-    results.replaceChildren(...(list.length
-      ? list.map((p) => el("button", { type: "button", onclick: () => jump(p.id) }, fullName(p), el("small", { text: [years(p), p.birthPlace].filter(Boolean).join(" · ") || " " })))
-      : [el("div", { class: "meta", style: "padding:10px 14px", text: "Никого не нашлось" })]));
-    results.hidden = false;
-  });
-  const jump = (id) => { results.hidden = true; qBox.value = ""; qBox.blur(); if (state.view === "list") state.view = "tree"; setFocus(id); };
-  qBox.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const b = results.querySelector("button"); if (b) b.click(); }
-    if (e.key === "Escape") { results.hidden = true; qBox.blur(); }
-  });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".search")) results.hidden = true; });
-
-  // ---------- «Кем приходится?» ----------
-  function openRel(b, a) {
-    const opts = [...state.people.values()].sort((x, y) => fullName(x).localeCompare(fullName(y), "ru"));
-    for (const [sel, v] of [[$("r-b"), b], [$("r-a"), a]]) {
-      sel.replaceChildren(...opts.map((p) => el("option", { value: p.id, text: fullName(p) + (years(p) ? " (" + years(p) + ")" : "") })));
-      sel.value = v && P(v) ? v : opts[0].id;
-    }
-    showRel(); $("reldlg").showModal();
-  }
-  function showRel() {
-    const b = $("r-b").value, a = $("r-a").value, out = $("r-out");
-    const r = a && b ? kinWord(a, b) : null;
-    state.relPath = r && a !== b ? r.path : null;
-    $("r-show").disabled = !state.relPath;
-    const chain = el("div", { class: "chain" });
-    if (r && r.path.length > 1) r.path.forEach((id, i) => {
-      if (i) {
-        const x = P(r.path[i - 1]), y = P(id);
-        const arr = x.fatherId === id || x.motherId === id ? "↑" : y.fatherId === x.id || y.motherId === x.id ? "↓" : "⚭";
-        chain.append(el("span", { class: "arr", title: arr === "↑" ? "родитель" : arr === "↓" ? "ребёнок" : "брак или родные", text: arr }));
-      }
-      chain.append(el("button", { class: "chip", type: "button", onclick: () => { $("reldlg").close(); setFocus(id); }, text: shortName(P(id)) }));
-    });
-    out.replaceChildren(...[
-      el("b", { text: r ? r.word : "Связь пока не найдена" }),
-      r ? null : el("div", { class: "meta", text: "Возможно, в таблице не хватает родителей или супругов, через которых они связаны." }),
-      r && r.path.length > 1 ? chain : null].filter(Boolean));
-  }
-  $("r-a").addEventListener("change", showRel);
-  $("r-b").addEventListener("change", showRel);
-  $("r-show").addEventListener("click", () => {
-    if (!state.relPath) return;
-    state.hl = new Set(state.relPath); state.fitHl = true; state.view = "all";
-    const target = $("r-b").value; $("reldlg").close();
-    if (target !== state.focus) setFocus(target); else render();
-  });
-  $("btn-rel").addEventListener("click", () => openRel(state.focus, state.me && P(state.me) && state.me !== state.focus ? state.me : state.prevFocus));
 
   // ---------- form ----------
   function fillSelect(sel, value, excludeId, preferGender) {
@@ -1066,6 +683,12 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     $("dlg").showModal();
     setTimeout(() => $("f-first").focus(), 30);
   }
+  const noAccess = (err) => err && err.code === "no_access";
+  function lostAccess() {
+    SheetDB.auth.logout(); state.canWrite = false; state.myName = "";
+    for (const d of document.querySelectorAll("dialog[open]")) d.close();
+    setStatus("Код больше не действует. Войдите заново или попросите новый код у Влада.", true); render();
+  }
   $("form-cancel").addEventListener("click", () => $("dlg").close());
   $("pform").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1075,24 +698,23 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     const old = P(id) || {};
     const spouseIds = [...$("f-spouses").querySelectorAll("input:checked")].map((i) => i.value);
     const siblingIds = [...$("f-siblings").querySelectorAll("input:checked")].map((i) => i.value);
+    const now = new Date().toISOString();
     const doc = {
       firstName: first, lastName: $("f-last").value.trim(), middleName: $("f-middle").value.trim(), maidenName: $("f-maiden").value.trim(),
       gender: $("f-gender").value, birthDate: $("f-bdate").value.trim(), birthPlace: $("f-bplace").value.trim(),
       deathDate: $("f-ddate").value.trim(), deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
       fatherId: $("f-father").value || "", motherId: $("f-mother").value || "", spouseIds, siblingIds,
-      createdBy: old.createdBy || state.myId || "", createdAt: old.createdAt || new Date().toISOString(),
-      updatedBy: state.myId || "", updatedAt: new Date().toISOString(),
+      createdBy: old.createdBy || state.myName, createdAt: old.createdAt || now,
+      updatedBy: state.myName, updatedAt: now,
     };
-    $("form-save").disabled = true;
+    $("form-save").disabled = true; $("form-err").textContent = "Сохраняю…";
     try {
       await state.db.collection("people").doc(id).set(doc);
-      // prefill relations that point FROM another person to this one
       const pf = state.prefill || {};
       if (!state.editing && pf.childId) {
         const c = P(pf.childId);
-        if (c) await state.db.collection("people").doc(c.id).update({ [doc.gender === "f" ? "motherId" : "fatherId"]: id, updatedBy: state.myId || "", updatedAt: new Date().toISOString() });
+        if (c) await state.db.collection("people").doc(c.id).update({ [doc.gender === "f" ? "motherId" : "fatherId"]: id });
       }
-      // keep spouse and sibling links symmetric
       for (const [field, ids] of [["spouseIds", spouseIds], ["siblingIds", siblingIds]]) {
         for (const sid of ids) { const s = P(sid); if (s && !(s[field] || []).includes(id)) await state.db.collection("people").doc(sid).update({ [field]: [...(s[field] || []), id] }); }
         for (const o of state.people.values()) {
@@ -1104,13 +726,14 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       setFocus(state.focus);
     } catch (err) {
       $("form-save").disabled = false;
-      if (err && err.code === "invalid_argument" && !state.canWriteKnown) { state.canWrite = false; $("dlg").close(); setStatus("У вас доступ только для просмотра. Попросите владельца сделать вас участником.", true); render(); return; }
-      $("form-err").textContent = err && err.code === "quota_exceeded" ? "База заполнена: удалите лишние записи." : "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.";
+      if (noAccess(err)) return lostAccess();
+      $("form-err").textContent = "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.";
     }
   });
 
   async function removePerson(id) {
     try {
+      setStatus("Удаляю…");
       for (const o of state.people.values()) {
         if (o.id === id) continue;
         const patch = {};
@@ -1121,35 +744,138 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
         if (Object.keys(patch).length) await state.db.collection("people").doc(o.id).update(patch);
       }
       await state.db.collection("people").doc(id).delete();
+      setStatus(countText());
       state.focus = null; setFocus(null);
-    } catch (e) { setStatus("Не удалось удалить. Попробуйте ещё раз.", true); }
+    } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось удалить. Попробуйте ещё раз.", true); }
   }
 
-  // ---------- wiring ----------
-  for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => {
-    if (state.view === b.dataset.view) return;
-    state.view = b.dataset.view; state.hl = null; render();
-    try { localStorage.setItem("ft-view", state.view); } catch (e) {}
+  // ---------- photos ----------
+  // Фото хранятся на Google Диске (driveId) или по прямой ссылке (src).
+  const purl = (ph, big) => ph.driveId ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(ph.driveId) + "&sz=w" + (big ? 1600 : 400) : (ph.src || "");
+  const byYear = (a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")) || String(a.title || "").localeCompare(String(b.title || ""), "ru");
+  const photosOf = (id) => [...state.photos.values()].filter((ph) => (ph.people || []).includes(id) || (ph.guessPeople || []).includes(id)).sort(byYear);
+  function avatar(p) { const ph = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x)); return ph ? el("img", { class: "av", src: purl(ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : null; }
+  const photoThumb = (ph, pid) => {
+    const guess = pid && !(ph.people || []).includes(pid);
+    return el("button", { class: "thumb", type: "button", onclick: () => openPhoto(ph.id) },
+      el("img", { src: purl(ph), alt: ph.title || "Фото", loading: "lazy", referrerpolicy: "no-referrer" }),
+      el("span", { class: "cap", text: (ph.year ? ph.year + " · " : "") + (ph.title || "Без подписи") }),
+      guess ? el("span", { class: "q", text: "под вопросом" }) : null);
+  };
+  function uploadButton(personId) {
+    if (!state.assets || !state.canWrite) return null;
+    const inp = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+    inp.addEventListener("change", () => uploadPhotos([...inp.files], personId));
+    return el("label", { class: "btn" }, "+ Добавить фото", inp);
+  }
+  async function uploadPhotos(files, personId) {
+    let i = 0;
+    for (const f of files) {
+      i++;
+      try {
+        setStatus("Загружаю фото " + i + " из " + files.length + "…");
+        const a = await state.assets.upload(f);
+        const id = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const now = new Date().toISOString();
+        await state.db.collection("photos").doc(id).set({ driveId: a.id, title: f.name.replace(/\.[^.]+$/, ""), year: "", place: "", note: "", people: personId ? [personId] : [], guessPeople: [], source: "Загружено со страницы", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
+      } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось загрузить " + f.name + ". Попробуйте ещё раз.", true); return; }
+    }
+    setStatus("Фото добавлены.");
+  }
+  function photoBlock(p) {
+    const list = photosOf(p.id);
+    return el("div", { class: "pblock" },
+      el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
+      list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
+      uploadButton(p.id));
+  }
+  function renderPhotos() {
+    const main = $("main"); main.replaceChildren();
+    const all = [...state.photos.values()];
+    const f = state.pf;
+    const list = all.filter((ph) => f === "all" || (f === "noyear" && !ph.year) || (f === "nopeople" && !(ph.people || []).length)).sort(byYear);
+    const fb = (k, t) => el("button", { type: "button", "aria-pressed": String(f === k), onclick: () => { state.pf = k; render(); } }, t);
+    main.append(
+      el("div", { class: "tree-head" }, el("h2", { text: "Фотоархив" }), el("span", { class: "meta", text: state.canWrite ? "Нажмите на снимок, чтобы указать год, место и кто на нём" : "Нажмите на снимок, чтобы открыть его" })),
+      el("div", { class: "listbar" }, el("div", { class: "tabs" }, fb("all", "Все · " + all.length), fb("noyear", "Без года"), fb("nopeople", "Без людей")), uploadButton(null)),
+      list.length ? el("div", { class: "pgrid big" }, list.map((ph) => photoThumb(ph))) : el("p", { class: "meta", text: "Здесь пока пусто." }));
+  }
+  function openPhoto(id) {
+    const ph = state.photos.get(id); if (!ph) return;
+    state.editPhoto = id;
+    $("ph-img").src = purl(ph, true); $("ph-img").alt = ph.title || ""; $("ph-img").referrerPolicy = "no-referrer";
+    $("ph-title").value = ph.title || ""; $("ph-year").value = ph.year || ""; $("ph-place").value = ph.place || ""; $("ph-note").value = ph.note || "";
+    $("ph-src").textContent = ph.source ? "Источник: " + ph.source : "";
+    const ppl = [...state.people.values()].sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
+    const mk = (box, field) => $(box).replaceChildren(...ppl.map((o) => el("label", {}, el("input", { type: "checkbox", value: o.id, checked: (ph[field] || []).includes(o.id) }), shortName(o))));
+    mk("ph-people", "people"); mk("ph-guess", "guessPeople");
+    for (const i of $("phform").querySelectorAll("input,textarea")) i.disabled = !state.canWrite;
+    $("ph-save").hidden = !state.canWrite; $("ph-save").disabled = false; $("ph-err").textContent = "";
+    $("phdlg").showModal();
+  }
+  $("ph-cancel").addEventListener("click", () => $("phdlg").close());
+  $("phform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = state.editPhoto; if (!id || !state.db) return;
+    const ids = (box) => [...$(box).querySelectorAll("input:checked")].map((i) => i.value);
+    const people = ids("ph-people"); const guess = ids("ph-guess").filter((x) => !people.includes(x));
+    $("ph-save").disabled = true; $("ph-err").textContent = "Сохраняю…";
+    try {
+      await state.db.collection("photos").doc(id).update({ title: $("ph-title").value.trim(), year: $("ph-year").value.trim(), place: $("ph-place").value.trim(), note: $("ph-note").value.trim(), people, guessPeople: guess });
+      $("phdlg").close(); render();
+    } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось сохранить. Попробуйте ещё раз."; $("ph-save").disabled = false; }
   });
+
+  // ---------- login ----------
+  $("btn-login").addEventListener("click", () => { $("login-err").textContent = ""; $("login-code").value = ""; $("logindlg").showModal(); });
+  $("login-cancel").addEventListener("click", () => $("logindlg").close());
+  $("loginform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const c = $("login-code").value.trim();
+    if (!c) { $("login-err").textContent = "Введите код."; return; }
+    $("login-ok").disabled = true; $("login-err").textContent = "Проверяю…";
+    try {
+      const me = await SheetDB.auth.login(c);
+      if (!me) { $("login-err").textContent = "Такого кода нет. Проверьте и попробуйте ещё раз."; return; }
+      state.canWrite = true; state.myName = me.name;
+      $("logindlg").close(); setStatus(countText()); render();
+    } catch (err) { $("login-err").textContent = "Нет связи. Проверьте интернет."; }
+    finally { $("login-ok").disabled = false; }
+  });
+  $("btn-logout").addEventListener("click", () => { SheetDB.auth.logout(); state.canWrite = false; state.myName = ""; setStatus(countText()); render(); });
+
+  // ---------- wiring ----------
+  $("tab-photos").addEventListener("click", () => { state.view = "photos"; render(); });
+  $("tab-tree").addEventListener("click", () => { state.view = "tree"; render(); });
+  $("tab-list").addEventListener("click", () => { state.view = "list"; render(); });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["tree", "anc", "desc", "all", "list"].includes(v)) state.view = v; } catch (e) {}
+  for (const t of ["tab-tree", "tab-list", "tab-photos"]) $(t).addEventListener("click", () => { try { localStorage.setItem("ft-view", state.view); } catch (e) {} });
+  try { const v = localStorage.getItem("ft-view"); if (v === "list" || v === "photos") state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
 
-  (() => {
-    state.canWrite = false; state.loaded = true;
-    let data = { people: [], updated: "" };
-    try { data = JSON.parse(document.getElementById("tree-data").textContent); } catch (e) {}
-    state.people = new Map((data.people || []).map((p) => [p.id, p]));
-    if (!P(state.focus) && data.start && P(data.start)) state.focus = data.start;
-    const n = state.people.size;
-    const word = [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "человека" : "человек";
-    setStatus(n ? n + " " + word + " в древе" + (data.updated ? " · обновлено " + data.updated : "") : "");
-    render();
+  (async () => {
+    if (!SheetDB.configured) { setStatus("Сайт ещё не подключён к таблице с данными.", true); render(); return; }
+    state.db = SheetDB.db; state.assets = SheetDB.assets;
+    if (SheetDB.auth.code) {
+      try { const me = await SheetDB.auth.login(SheetDB.auth.code); if (me) { state.canWrite = true; state.myName = me.name; } else SheetDB.auth.logout(); } catch (e) {}
+    }
+    state.db.collection("photos").onSnapshot((snap) => {
+      state.photos = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
+      if (document.querySelector("dialog[open]")) return;
+      if (state.people.size) render();
+    }, () => {});
+    const timer = setTimeout(() => { if (!state.loaded) setStatus("Не получается связаться с базой. Данные могут быть неполными.", true); }, 15000);
+    state.db.collection("people").onSnapshot((snap) => {
+      state.people = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
+      clearTimeout(timer); state.loaded = true;
+      setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
+      if (document.querySelector("dialog[open]")) return;
+      render();
+    }, () => { clearTimeout(timer); state.loaded = true; setStatus("Не удалось загрузить данные. Обновите страницу позже.", true); render(); });
   })();
 })();
 </script>
-
 </body>
 </html>
