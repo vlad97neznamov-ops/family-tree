@@ -260,6 +260,8 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-svg { display: block; width: 100%; height: auto; position: relative; }
 .oak-photo { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1000 / 990; display: block; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
 .oak-photo.ready { opacity: 1; }
+.oak-soil { transition: filter 1.2s ease; }
+.oak-svg.gone .oak-soil { filter: grayscale(.9); }
 .oak-limb.crown .dk, .oak-limb.sib .dk { fill: #fff; fill-opacity: .62; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); }
 .oak-limb.crown .wt, .oak-limb.sib .wt { display: none; }
 .oak-limb.crown.dry .dk, .oak-limb.sib.dry .dk { fill: #f1e9da; fill-opacity: .5; }
@@ -272,7 +274,7 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-trunk .bark-body { opacity: .9; stroke: #9d968b; stroke-width: .8; stroke-opacity: .5; }
 .oak-grass { fill: none; stroke: #9cc28a; stroke-width: 3; stroke-linecap: round; opacity: .6; }
 .oak-limb .dk { fill: #4a413a; fill-opacity: .5; transition: fill .3s, fill-opacity .3s; }
-.oak-limb.root .dk { fill: #8b7a6a; fill-opacity: .42; }
+.oak-limb.root .dk { fill: #e6d6bb; fill-opacity: .62; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); }
 .oak-limb.hl .dk { fill: #e0b04a; fill-opacity: .8; }
 .oak-marry { fill: none; stroke: #c49a45; stroke-width: 2; stroke-dasharray: 3 6; stroke-linecap: round; }
 .oak-leafset { transform-box: fill-box; transform-origin: 50% 90%; animation: oakRustle 6s ease-in-out infinite alternate; }
@@ -1774,16 +1776,18 @@ const SheetDB = (() => {
     const svg = sv("svg", { class: "oak-svg", role: "img", viewBox: `0 ${OAK.PY0} ${W} 1400` });
     const defs = sv("defs", {},
       sv("linearGradient", { id: "oakSoil", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#cdbb9f", "stop-opacity": ".55" }), sv("stop", { offset: ".6", "stop-color": "#d8cbb8", "stop-opacity": ".3" }), sv("stop", { offset: "1", "stop-color": "#d8cbb8", "stop-opacity": "0" })),
-      sv("linearGradient", { id: "humus", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#5d4a35", "stop-opacity": ".8" }), sv("stop", { offset: ".35", "stop-color": "#8a7356", "stop-opacity": ".45" }), sv("stop", { offset: "1", "stop-color": "#b9a487", "stop-opacity": "0" })),
+      sv("linearGradient", { id: "humus", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#1f160e", "stop-opacity": ".85" }), sv("stop", { offset: ".45", "stop-color": "#2e2117", "stop-opacity": ".45" }), sv("stop", { offset: "1", "stop-color": "#2e2117", "stop-opacity": "0" })),
+      sv("linearGradient", { id: "soilShade", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#2a1d12", "stop-opacity": ".35" }), sv("stop", { offset: ".5", "stop-color": "#3a2a1c", "stop-opacity": ".12" }), sv("stop", { offset: "1", "stop-color": "#f3ece2", "stop-opacity": ".25" })),
       sv("linearGradient", { id: "duskG", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#f4a65a", "stop-opacity": ".45" }), sv("stop", { offset: ".6", "stop-color": "#f7c58a", "stop-opacity": ".2" }), sv("stop", { offset: "1", "stop-color": "#f7c58a", "stop-opacity": "0" })));
     svg.append(defs);
     const rnd = seeded(97);
     // срез земли: под газоном тёмный перегной, ниже светлые слои; корни видны сквозь
     const soil = sv("g", { class: "oak-soil" },
-      sv("rect", { x: -200, y: G + 4, width: W + 400, height: 1400, fill: "url(#oakSoil)" }),
-      sv("rect", { x: -200, y: G + 4, width: W + 400, height: 120, fill: "url(#humus)" }));
-    for (let i = 0; i < 6; i++) { const y = G + 70 + i * 95 + rnd() * 20; soil.append(sv("path", { class: "stratum", d: `M -20 ${f1(y)} Q 250 ${f1(y - 12 + rnd() * 24)} 500 ${f1(y)} T 1020 ${f1(y + rnd() * 10)}` })); }
-    for (let i = 0; i < 60; i++) soil.append(sv("ellipse", { cx: f1(rnd() * W), cy: f1(G + 20 + rnd() * 560), rx: f1(1.5 + rnd() * 3.5), ry: f1(1 + rnd() * 2), fill: "#a8957a", "fill-opacity": (.25 + rnd() * .3).toFixed(2) }));
+      sv("rect", { x: -200, y: G + 2, width: W + 400, height: 1400, fill: "#6b5845" }),
+      sv("image", { class: "soil-photo", href: "img/pochva.webp", x: -40, y: G + 2, width: W + 80, height: (W + 80) * 835 / 1600, preserveAspectRatio: "xMidYMin slice" }),
+      sv("image", { class: "soil-photo", href: "img/pochva.webp", x: -40, y: -(G + 2 + 2 * (W + 80) * 835 / 1600), width: W + 80, height: (W + 80) * 835 / 1600, preserveAspectRatio: "xMidYMin slice", transform: "scale(1 -1)" }),
+      sv("rect", { x: -200, y: G + 2, width: W + 400, height: 1400, fill: "url(#soilShade)" }),
+      sv("rect", { x: -200, y: G + 2, width: W + 400, height: 70, fill: "url(#humus)" }));
     const mk = (c) => sv("g", { class: c });
     const dusk = sv("rect", { class: "oak-dusk", x: -200, y: OAK.PY0 - 10, width: W + 400, height: OAK.PH + 10, fill: "url(#duskG)" });
     oak.L = { roots: mk("oak-roots"), branches: mk("oak-branches"), tl: mk("oak-tl"), leaves: mk("oak-leaves"), hit: mk("oak-hitg"), medals: mk("oak-medals") };
@@ -1793,16 +1797,22 @@ const SheetDB = (() => {
 
   // ---------- живая фотография: ветер качает крону (WebGL) ----------
   const WIND_FS = `precision mediump float;
-uniform sampler2D P, B; uniform float t, season, grey; varying vec2 v;
+uniform sampler2D P, G; uniform float t, season, grey, hasG; varying vec2 v;
 const float X0 = .2195, XW = .66;
 float leafy(vec3 c) { return clamp((c.g - c.b) * 3.5, 0., 1.) * clamp((c.g - c.r * .8) * 6., 0., 1.); }
-vec3 side(vec2 q) {
-  vec3 a = vec3(0.);
-  for (int j = -3; j <= 3; j++) a += texture2D(B, clamp(q + vec2(0., float(j) * .03), 0., 1.)).rgb;
-  return a / 7.;
+float hash(float n) { return fract(sin(n) * 43758.5453); }
+// роща по бокам: фото берёзовой рощи, горизонт совмещён с газоном берёзы
+vec3 grove(float x, float ys) {
+  float H = 760., top = 482. - .79 * H;
+  float bv = clamp((ys - top) / H, .002, .785);
+  float bu = x < 500. ? .27 + x / (H * 1.5) : .70 + (x - 879.5) / (H * 1.5);
+  bu += sin(t * .6 + bv * 9. + bu * 14.) * .0022 * (1. - bv / .785);
+  vec3 c = texture2D(G, vec2(bu, bv)).rgb;
+  c = mix(c, vec3(dot(c, vec3(.33))), .1);
+  return mix(c, vec3(.82, .9, .97), .12 + .1 * (1. - bv));
 }
 void main() {
-  float u = (v.x - X0) / XW, y = v.y;
+  float u = (v.x - X0) / XW, y = v.y, xs = v.x * 1000., ys = -333.5 + y * 990.;
   float h = clamp((.985 - y) / .9, 0., 1.), w = h * h * (1.5 - .5 * h);
   vec2 uv = vec2(u, y);
   float sway = sin(t * .55) * .55 + sin(t * 1.13 + 1.3) * .28 + sin(t * .27 + 2.) * .35;
@@ -1811,20 +1821,24 @@ void main() {
   float fl = sin(y * 61. + t * 2.2 + sin(u * 23. + t * .8) * 2.2) * sin(u * 53. - t * 1.6 + y * 9.);
   vec2 d = vec2(sway * .0065 * w + fl * .0018 * w * (.35 + l0), fl * .0011 * w * (.35 + l0) + abs(sway) * .0012 * w);
   vec3 c = texture2D(P, clamp(uv + d, 0., 1.)).rgb;
-  float l = leafy(c) * step(y, .86);
-  c *= 1. + .06 * l * w * sin(t * 1.7 + u * 29. + y * 19.);
-  vec3 gold = vec3(c.g * 1.12 + .1, c.g * .82 + .02, c.b * .45);
-  c = mix(c, gold, l * max(season, 0.) * .8);
-  c *= mix(vec3(1.), vec3(1.07, .96, .84), max(season, 0.) * .5);
-  c = mix(c, c * vec3(.94, 1.07, .9) + vec3(.05, .07, .02), l * max(-season, 0.));
-  float dist = u < 0. ? -u : max(u - 1., 0.);
-  vec3 s2 = side(vec2(u < .5 ? .04 : .96, y));
-  s2 = mix(s2, vec3(.93, .95, .92), clamp(.15 + dist * 2.2, 0., .9));
-  float e = smoothstep(-.02, .16, u) * smoothstep(1.02, .84, u);
+  c *= 1. + .06 * leafy(c) * step(y, .86) * w * sin(t * 1.7 + u * 29. + y * 19.);
+  // бока: вверху роща, у земли — продолжение газона (зеркально)
+  float um = u < .5 ? abs(u) : 2. - u;
+  vec3 lawn = texture2D(P, vec2(clamp(um, 0., 1.), y)).rgb;
+  vec3 s2 = hasG > .5 ? mix(grove(xs, ys), lawn, smoothstep(462., 512., ys)) : lawn;
+  float e = smoothstep(-.01, .14, u) * smoothstep(1.01, .88, u);
   vec3 col = mix(s2, c, e);
+  float l = leafy(col) * (1. - smoothstep(445., 505., ys));
+  vec3 gold = vec3(col.g * 1.12 + .1, col.g * .82 + .02, col.b * .45);
+  col = mix(col, gold, l * max(season, 0.) * .8);
+  col *= mix(vec3(1.), vec3(1.07, .96, .84), max(season, 0.) * .5);
+  col = mix(col, col * vec3(.94, 1.07, .9) + vec3(.05, .07, .02), l * max(-season, 0.));
   float L = dot(col, vec3(.299, .587, .114));
   col = mix(col, vec3(L * 1.03, L, L * .96) * .96 + .03, grey);
-  gl_FragColor = vec4(col, 1. - smoothstep(.986, 1., y));
+  // край газона: неровная кромка травинок над срезом земли
+  float bx = floor(xs * 1.4), blade = hash(bx) * .7 + hash(bx * .37 + 3.) * .3;
+  float edge = 645. + blade * 9.;
+  gl_FragColor = vec4(col, 1. - smoothstep(edge - .8, edge + .8, ys));
 }`;
   function oakWind(cv) {
     if (oak.wind && oak.wind.raf) cancelAnimationFrame(oak.wind.raf);
@@ -1856,9 +1870,11 @@ void main() {
       const tex = (unit, src) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
         for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
-      const small = document.createElement("canvas"); small.width = 48; small.height = 72; small.getContext("2d").drawImage(img, 0, 0, 48, 72);
-      tex(0, img); tex(1, small);
-      gl.uniform1i(gl.getUniformLocation(prog, "P"), 0); gl.uniform1i(gl.getUniformLocation(prog, "B"), 1);
+      tex(0, img);
+      gl.uniform1i(gl.getUniformLocation(prog, "P"), 0); gl.uniform1i(gl.getUniformLocation(prog, "G"), 1);
+      const uH = gl.getUniformLocation(prog, "hasG"); gl.uniform1f(uH, 0);
+      const grv = new Image(); grv.decoding = "async"; grv.src = "img/roshcha.webp";
+      grv.onload = () => { if (!cv.isConnected) return; tex(1, grv); gl.useProgram(prog); gl.uniform1f(uH, 1); st.dirty = true; };
       const uT = gl.getUniformLocation(prog, "t"), uS = gl.getUniformLocation(prog, "season"), uG = gl.getUniformLocation(prog, "grey");
       if ("IntersectionObserver" in window) new IntersectionObserver((es) => { st.vis = es[0].isIntersecting; }).observe(cv);
       const t0 = performance.now();
@@ -2004,6 +2020,7 @@ void main() {
   const ageSeason = (age) => age <= 15 ? -1 : age < 30 ? (age - 30) / 15 : age <= 55 ? 0 : age < 75 ? (age - 55) / 20 : 1;
   function oakSetBase(season, grey) {
     oak.base = { season, grey };
+    if (oak.svg) oak.svg.classList.toggle("gone", grey > .5);
     if (oak.wind) { oak.wind.season = season; oak.wind.grey = grey; }
   }
   function oakTimeline(f) {
@@ -2077,7 +2094,7 @@ void main() {
       main.replaceChildren(
         el("div", { class: "tree-head" }, oak.head, el("span", { class: "meta", text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Нажмите на любого, и он встанет к стволу." })),
         el("div", { class: "oak-wrap" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" }), oak.tip = el("div", { class: "life-tip oak-tip", hidden: true })), oak.empty,
-        el("p", { class: "meta oak-credit" }, "Фото берёзы: ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Silver_Birch_(Betula_pendula)_-_Oslo,_Norway_2020-08-04.jpg", target: "_blank", rel: "noopener", text: "Ryan Hodnett" }), ", лицензия CC BY-SA 4.0"));
+        el("p", { class: "meta oak-credit" }, "Фото: берёза — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Silver_Birch_(Betula_pendula)_-_Oslo,_Norway_2020-08-04.jpg", target: "_blank", rel: "noopener", text: "Ryan Hodnett" }), " (CC BY-SA 4.0), роща — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Efremov_-_2025_-_Betula_pendula_at_Kurgan.jpg", target: "_blank", rel: "noopener", text: "Юрий Д.К." }), " (CC BY 4.0), почва — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Earth_texture_01.jpg", target: "_blank", rel: "noopener", text: "Lionel Allorge" }), " (CC BY-SA 3.0). Wikimedia Commons."));
       oakWind(oak.cv);
       oakAmbient();
       oak.svg.addEventListener("mouseleave", () => oakHover(null));
