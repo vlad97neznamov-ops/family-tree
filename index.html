@@ -223,6 +223,49 @@ label.btn { flex-direction: row; color: var(--ink); font-size: 15px; align-self:
 .who { font-size: 13px; color: var(--muted); }
 dialog.small { width: min(420px, calc(100vw - 32px)); }
 button:disabled { opacity: .6; cursor: default; }
+/* Линии жизни */
+.life-wrap { position: relative; }
+body.view-life .wrap { max-width: 1680px; }
+body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
+.life-head { position: sticky; top: 0; height: 0; z-index: 4; }
+.life-head .life-side { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; width: auto !important; transform: translateX(-50%); white-space: nowrap; }
+.life { overflow: auto; height: min(78vh, 900px); border: 1px solid var(--line); border-radius: 10px; background: var(--bg); position: relative; overscroll-behavior: contain; }
+.life-inner { display: flex; width: max-content; }
+.life-axis { position: sticky; left: 0; z-index: 3; width: 58px; flex: none; background: var(--surface); border-right: 1px solid var(--line); }
+.life-axis .tick { position: absolute; left: 8px; font-family: var(--f-data); font-size: 12px; color: var(--muted); }
+.life-axis .ev { position: absolute; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: .75; }
+.life-canvas { position: relative; flex: none; }
+.life-svg { position: absolute; inset: 0; pointer-events: none; }
+.life-grid { stroke: var(--line); stroke-width: 1; }
+.life-sep { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 6; }
+.life-strand { fill: none; stroke-width: 2.2; opacity: .8; stroke-linecap: round; }
+.life-strand.m { stroke: var(--male); }
+.life-strand.f { stroke: var(--female); }
+.life-rung { stroke: var(--line-strong); stroke-width: 1.4; opacity: .8; }
+.life-marry { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 4; fill: none; opacity: .7; }
+.life-ring { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+.life-side { position: sticky; top: 0; z-index: 2; position: absolute; top: 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.life-bar { position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; padding: 6px 8px; text-align: left;
+  border-radius: 8px; border: 1px solid var(--line-strong); border-left-width: 4px; cursor: pointer; font: inherit; color: var(--ink); overflow: hidden;
+  background: linear-gradient(180deg, var(--surface) 0, var(--surface) 60px, color-mix(in srgb, var(--surface) 45%, transparent) 90px, color-mix(in srgb, var(--surface) 30%, transparent) 100%); }
+.life-bar.m { border-left-color: var(--male); }
+.life-bar.f { border-left-color: var(--female); }
+.life-bar.alive { border-bottom-style: none; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.life-bar.est-b { border-top-style: dashed; }
+.life-bar.est-d { border-bottom-style: dashed; background: linear-gradient(180deg, var(--surface) 0, var(--surface) 58px, transparent 100%); }
+.life-bar.me { box-shadow: 0 0 0 2px var(--accent-soft); }
+.life-bar.sel { box-shadow: 0 0 0 2px var(--accent); }
+.life-bar:hover { border-color: var(--accent); }
+.life-bar .nm { font-weight: 600; font-size: 12.5px; line-height: 1.2; }
+.life-bar .ln { font-size: 12px; color: var(--muted); line-height: 1.2; }
+.life-bar .yrs { font-family: var(--f-data); font-size: 11px; color: var(--muted); }
+.life-guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--accent); opacity: .5; pointer-events: none; z-index: 1; }
+.life-tip { position: absolute; z-index: 5; max-width: 280px; background: var(--ink); color: var(--surface); font-size: 13px; line-height: 1.35; padding: 8px 10px; border-radius: 8px; pointer-events: none; display: flex; flex-direction: column; gap: 2px; }
+.life-tip[hidden], .life-guide[hidden] { display: none; }
+.life-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; }
+.life-legend .lg { display: inline-block; width: 18px; height: 0; border-top: 2.5px solid; margin-right: 6px; vertical-align: middle; }
+.life-legend .lg.m { border-color: var(--male); } .life-legend .lg.f { border-color: var(--female); }
+.life-legend .lg.est { border-top: 1.5px dashed var(--line-strong); }
 /* Kinship */
 .kin { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .kin.muted { background: var(--bg); }
@@ -241,7 +284,8 @@ button:disabled { opacity: .6; cursor: default; }
     </div>
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="Вид">
-        <button data-view="tree" aria-pressed="true">Ветвь</button>
+        <button data-view="life" aria-pressed="true">Линии жизни</button>
+        <button data-view="tree" aria-pressed="false">Ветвь</button>
         <button data-view="anc" aria-pressed="false">Предки</button>
         <button data-view="desc" aria-pressed="false">Потомки</button>
         <button data-view="all" aria-pressed="false">Всё древо</button>
@@ -485,7 +529,7 @@ const SheetDB = (() => {
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "tree", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
+  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "life", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -760,6 +804,7 @@ const SheetDB = (() => {
 
   function render() {
     for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
+    document.body.classList.toggle("view-life", state.view === "life");
     $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
     $("btn-logout").hidden = !state.canWrite;
@@ -773,7 +818,7 @@ const SheetDB = (() => {
       state.focus = best.id;
     }
     if (!CANVAS.has(state.view)) cv.view = null;
-    if (state.view === "list") renderList(); else if (state.view === "photos") renderPhotos(); else if (state.view === "tree") renderTree(); else renderCanvas();
+    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "photos") renderPhotos(); else if (state.view === "tree") renderTree(); else renderCanvas();
     renderSide();
   }
 
@@ -1293,6 +1338,253 @@ const SheetDB = (() => {
     for (const d of document.querySelectorAll("dialog[open]")) d.close();
     setStatus("Код больше не действует. Войдите заново или попросите новый код у Влада.", true); render();
   }
+  // ---------- линии жизни ----------
+  // Вертикальная ось — годы. Каждый человек — полоса от рождения до смерти.
+  // Слева родня отца, справа родня матери, посередине «я» и мои братья и сёстры.
+  const NOW = new Date().getFullYear();
+  const EVENTS = [
+    [1891, "Голод в Черноземье и Поволжье, в том числе в Воронежской губернии"],
+    [1904, "Русско-японская война (1904–1905)"],
+    [1905, "Первая русская революция"],
+    [1906, "Столыпинская аграрная реформа: крестьяне могут выйти из общины"],
+    [1914, "Начало Первой мировой войны"],
+    [1917, "Февральская и Октябрьская революции"],
+    [1918, "Гражданская война (1918–1922). Ростов и Дон несколько раз переходят из рук в руки"],
+    [1921, "Голод в Поволжье и на юге (1921–1922)"],
+    [1922, "Образован СССР"],
+    [1929, "Начало сплошной коллективизации, раскулачивание"],
+    [1931, "Начало Карагандинского угольного бассейна и Карлага"],
+    [1932, "Голод 1932–1933 годов: Дон, Кубань, Украина, Поволжье, Казахстан"],
+    [1934, "Образована Воронежская область. Караганда получает статус города"],
+    [1937, "Образована Ростовская область. Большой террор (1937–1938)"],
+    [1941, "22 июня — начало Великой Отечественной войны. 29 ноября освобождён Ростов, бои под Ростовом зимой 1941-го"],
+    [1942, "Летом снова оккупированы Ростов и часть Воронежа. Сталинградская битва"],
+    [1943, "Освобождены Воронеж (25 января) и Ростов-на-Дону (14 февраля)"],
+    [1945, "9 мая — Победа"],
+    [1946, "Голод 1946–1947 годов"],
+    [1950, "Начато строительство Волго-Донского канала, рядом появляется посёлок — будущий Волгодонск"],
+    [1952, "Открыт Волго-Донской канал, создано Цимлянское водохранилище"],
+    [1953, "Смерть Сталина, амнистия"],
+    [1954, "Освоение целины: в Казахстан, в том числе в Карагандинскую область, едут сотни тысяч человек"],
+    [1956, "Волгодонск получает статус города"],
+    [1957, "Запущен первый искусственный спутник Земли"],
+    [1961, "Полёт Гагарина. Денежная реформа"],
+    [1962, "Новочеркасский расстрел (Ростовская область)"],
+    [1975, "Начало строительства завода «Атоммаш» в Волгодонске"],
+    [1980, "Олимпиада в Москве"],
+    [1985, "Начало перестройки"],
+    [1986, "Авария на Чернобыльской АЭС"],
+    [1989, "Вывод советских войск из Афганистана"],
+    [1991, "Распад СССР. Казахстан и Россия — разные государства"],
+    [1992, "Отпуск цен, гиперинфляция, приватизация"],
+    [1998, "Дефолт и обвал рубля"],
+    [2001, "Пущен первый блок Ростовской АЭС в Волгодонске"],
+    [2018, "Чемпионат мира по футболу, матчи и в Ростове-на-Дону"],
+    [2020, "Пандемия COVID-19"],
+  ];
+  const EV = new Map(EVENTS);
+  const life = { scroll: null, col: 128, yr: 8 };
+
+  // Годы жизни: свои, а если не указаны — прикидка по родным (≈).
+  function lifeYears() {
+    const ppl = [...state.people.values()];
+    const b = new Map(), known = new Map();
+    for (const p of ppl) { const y = +year(p.birthDate); if (y) { b.set(p.id, y); known.set(p.id, true); } }
+    for (let pass = 0; pass < 6; pass++) {
+      for (const p of ppl) {
+        if (known.get(p.id)) continue;
+        const c = [];
+        for (const k of childrenOf(p.id)) if (b.has(k.id)) c.push(b.get(k.id) - 27);
+        for (const par of parentsOf(p)) if (b.has(par.id)) c.push(b.get(par.id) + 27);
+        for (const s of spousesOf(p)) if (known.get(s.id)) c.push(b.get(s.id));
+        for (const s of siblingsOf(p)) if (known.get(s.id)) c.push(b.get(s.id));
+        if (c.length) b.set(p.id, Math.round(c.reduce((x, y) => x + y, 0) / c.length));
+      }
+    }
+    const out = new Map();
+    for (const p of ppl) {
+      const by = b.get(p.id) || null;
+      const dy = +year(p.deathDate) || null;
+      let end = dy, endKind = "known";
+      if (!dy) {
+        if (p.deathDate || (by && by < 1926)) { end = by ? Math.min(NOW, by + 70) : null; endKind = "unknown"; }
+        else { end = NOW; endKind = "alive"; }
+      }
+      out.set(p.id, { b: by, bKnown: !!known.get(p.id), d: end, endKind });
+    }
+    return out;
+  }
+
+  // Порядок колонок.
+  function lifeOrder(Y) {
+    const ppl = [...state.people.values()].filter((p) => Y.get(p.id).b);
+    const ids = new Set(ppl.map((p) => p.id));
+    const root = P(state.me) || P("p23ea6af0bb") || P(state.focus);
+    const side = new Map();
+    const nb = (p) => [...parentsOf(p), ...childrenOf(p.id), ...spousesOf(p)].filter((o) => ids.has(o.id));
+    if (root) {
+      const F = P(root.fatherId), M = P(root.motherId);
+      const center = new Set([root.id, ...siblingsOf(root).filter((s) => (root.fatherId && s.fatherId === root.fatherId) || (root.motherId && s.motherId === root.motherId)).map((s) => s.id)]);
+      for (const c of [...center]) { const q = [c]; while (q.length) { const x = P(q.shift()); for (const o of [...childrenOf(x.id), ...spousesOf(x)]) if (!center.has(o.id) && o.id !== root.fatherId && o.id !== root.motherId) { center.add(o.id); q.push(o.id); } } }
+      for (const id of center) side.set(id, 1);
+      const bfs = (start, tag, block) => {
+        if (!start || side.has(start.id)) return;
+        const q = [start.id]; side.set(start.id, tag);
+        while (q.length) { const x = P(q.shift()); for (const o of nb(x)) if (!side.has(o.id) && o.id !== block) { side.set(o.id, tag); q.push(o.id); } }
+      };
+      bfs(F, 0, M && M.id); bfs(M, 2, F && F.id);
+    }
+    for (const p of ppl) if (!side.has(p.id)) side.set(p.id, 3);
+    // Порядок: обход от самого старшего предка вниз; в каждой семье «прямая линия» идёт последней,
+    // жена с её роднёй — перед мужем, супруги «со стороны» — сразу после. Сторону матери зеркалим.
+    const anc = root ? ancestry(root.id).dist : new Map();
+    const onLine = (p) => anc.has(p.id) || side.get(p.id) === 1;
+    const topOf = (p) => { let x = p; for (let i = 0; i < 40; i++) { const f = P(x.fatherId) || P(x.motherId); if (!f || !ids.has(f.id)) break; x = f; } return x; };
+    const seen = new Set();
+    const lists = [[], [], [], []];
+    const visit = (p, t, stopId) => {
+      if (!p || seen.has(p.id) || !ids.has(p.id) || side.get(p.id) !== t) return;
+      for (const sp of spousesOf(p)) if (!seen.has(sp.id) && parentsOf(sp).some((x) => ids.has(x.id)) && side.get(sp.id) === t) { seen.add(p.id); visit(topOf(sp), t, sp.id); seen.delete(p.id); }
+      if (seen.has(p.id)) return;
+      seen.add(p.id); lists[t].push(p.id);
+      for (const sp of spousesOf(p)) if (!seen.has(sp.id) && ids.has(sp.id) && !parentsOf(sp).some((x) => ids.has(x.id)) && side.get(sp.id) === t) { seen.add(sp.id); lists[t].push(sp.id); }
+      if (p.id === stopId) return;
+      const kids = childrenOf(p.id).filter((c) => side.get(c.id) === t).sort((x, y) => (onLine(x) - onLine(y)) || (Y.get(x.id).b - Y.get(y.id).b));
+      for (const c of kids) visit(c, t, stopId);
+    };
+    if (root) {
+      const F = P(root.fatherId), M = P(root.motherId);
+      if (F) visit(topOf(F), 0);
+      if (M) visit(topOf(M), 2);
+      for (const c of ppl.filter((x) => side.get(x.id) === 1).sort((x, y) => Y.get(x.id).b - Y.get(y.id).b)) visit(c, 1);
+    }
+    for (let pass = 0; pass < 3; pass++) for (const p of ppl.sort((x, y) => Y.get(x.id).b - Y.get(y.id).b)) if (!seen.has(p.id)) visit(topOf(p), side.get(p.id));
+    for (const p of ppl) if (!seen.has(p.id)) { seen.add(p.id); lists[side.get(p.id)].push(p.id); }
+    lists[2].reverse();
+    const order = [...lists[0], ...lists[1], ...lists[2], ...lists[3]];
+    return { order, side, root };
+  }
+
+  function renderLife() {
+    const main = $("main");
+    const old = main.querySelector(".life");
+    if (old && old.dataset.ready) life.scroll = [old.scrollLeft, old.scrollTop];
+    const Y = lifeYears();
+    const { order, side, root } = lifeOrder(Y);
+    const COL = life.col, YR = life.yr, AX = 58, PADT = 30;
+    let y0 = Infinity, y1 = NOW + 4;
+    for (const id of order) y0 = Math.min(y0, Y.get(id).b);
+    y0 = Math.floor((y0 - 4) / 10) * 10;
+    const H = (y1 - y0) * YR + PADT + 20, W = order.length * COL + 20;
+    const yOf = (yr) => PADT + (yr - y0) * YR;
+    const xOf = (id) => 10 + order.indexOf(id) * COL;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("width", W); svg.setAttribute("height", H); svg.setAttribute("class", "life-svg");
+    const mk = (tag, a) => { const n = document.createElementNS(svgNS, tag); for (const k in a) n.setAttribute(k, a[k]); svg.append(n); return n; };
+    // сетка десятилетий
+    for (let yr = y0; yr <= y1; yr += 10) mk("line", { x1: 0, x2: W, y1: yOf(yr), y2: yOf(yr), class: "life-grid" });
+    // границы сторон
+    const sideLabel = [];
+    [0, 1, 2, 3].forEach((t) => {
+      const cols = order.filter((id) => side.get(id) === t); if (!cols.length) return;
+      const x = xOf(cols[0]);
+      if (t) mk("line", { x1: x - 5, x2: x - 5, y1: 0, y2: H, class: "life-sep" });
+      const name = t === 0 ? "Родня отца" : t === 1 ? "Наша семья" : t === 2 ? "Родня матери" : "Другие";
+      sideLabel.push(el("div", { class: "life-side", style: `left:${x + (cols.length * COL - 10) / 2}px`, text: name }));
+    });
+    // нити от родителей к детям (две нити, как у ДНК)
+    for (const id of order) {
+      const c = P(id), cy = yOf(Y.get(id).b), cx = xOf(id) + COL / 2 - 5;
+      const strands = [];
+      for (const [pid, cls] of [[c.fatherId, "m"], [c.motherId, "f"]]) {
+        if (!pid || !order.includes(pid)) continue;
+        const px = xOf(pid) + COL / 2 - 5, py = Math.max(yOf(Y.get(pid).b) + 54, cy - 60);
+        const sx = px + (cx > px ? 1 : -1) * (COL / 2 - 10);
+        const d = `M ${sx} ${py} C ${sx + (cx - sx) * 0.15} ${cy - 4}, ${cx + (sx - cx) * 0.1} ${py}, ${cx} ${cy}`;
+        mk("path", { d, class: "life-strand " + cls });
+        strands.push({ p0: [sx, py], p1: [sx + (cx - sx) * 0.15, cy - 4], p2: [cx + (sx - cx) * 0.1, py], p3: [cx, cy] });
+      }
+      if (strands.length === 2) {
+        const at = (s, t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * s.p0[k] + 3 * u * u * t * s.p1[k] + 3 * u * t * t * s.p2[k] + t * t * t * s.p3[k]); };
+        for (const t of [0.55, 0.68, 0.8, 0.9]) { const a = at(strands[0], t), b = at(strands[1], t); mk("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: "life-rung" }); }
+      }
+    }
+    // супруги
+    const done = new Set();
+    for (const id of order) for (const s of spousesOf(P(id))) {
+      if (!order.includes(s.id)) continue; const key = [id, s.id].sort().join();
+      if (done.has(key)) continue; done.add(key);
+      const kids = childrenOf(id).filter((k) => k.fatherId === s.id || k.motherId === s.id).map((k) => Y.get(k.id).b).filter(Boolean);
+      const yr = kids.length ? Math.min(...kids) - 1 : Math.max(Y.get(id).b, Y.get(s.id).b) + 22;
+      const xa = xOf(id) + COL / 2 - 5, xb = xOf(s.id) + COL / 2 - 5;
+      mk("path", { d: `M ${xa} ${yOf(yr)} L ${xb} ${yOf(yr)}`, class: "life-marry" });
+      mk("circle", { cx: (xa + xb) / 2, cy: yOf(yr), r: 3.5, class: "life-ring" });
+    }
+    const canvas = el("div", { class: "life-canvas", style: `width:${W}px;height:${H}px` }, el("div", { class: "life-head" }, sideLabel), svg);
+    // полосы
+    for (const id of order) {
+      const p = P(id), L = Y.get(id);
+      const top = yOf(L.b), bot = Math.max(top + 62, yOf(L.d || L.b + 1));
+      const g = p.gender === "m" ? "m" : p.gender === "f" ? "f" : "o";
+      const first = [p.firstName, p.middleName].filter(Boolean).join(" ") || "Без имени";
+      const last = (p.lastName || "") + (p.gender !== "m" && p.maidenName && p.maidenName !== p.lastName ? " (" + p.maidenName + ")" : "");
+      const by = year(p.birthDate), dy = year(p.deathDate);
+      let yrs = "";
+      if (by && dy) yrs = by + "–" + dy + " · " + (dy - by) + " " + plural(dy - by, "год", "года", "лет");
+      else if (by && L.endKind === "alive") yrs = "р. " + by;
+      else if (by) yrs = by + "–?";
+      else if (dy) yrs = "?–" + dy;
+      else if (L.endKind !== "alive") yrs = "≈" + L.b;
+      const cls = "life-bar " + g + (L.bKnown ? "" : " est-b") + (L.endKind === "unknown" ? " est-d" : "") + (L.endKind === "alive" ? " alive" : "") + (id === state.focus ? " sel" : "") + (root && id === root.id ? " me" : "");
+      canvas.append(el("button", { type: "button", class: cls, style: `left:${xOf(id)}px;top:${top}px;height:${bot - top}px;width:${COL - 10}px`, title: fullName(p) + (yrs ? ", " + yrs : ""), onclick: () => { state.focus = id; history.replaceState(null, "", "#" + id); for (const b of canvas.querySelectorAll(".life-bar.sel")) b.classList.remove("sel"); canvas.querySelector(`[data-id="${id}"]`).classList.add("sel"); renderSide(); }, "data-id": id },
+        el("span", { class: "nm", text: first }), last ? el("span", { class: "ln", text: last }) : null, yrs ? el("span", { class: "yrs", text: yrs }) : null));
+    }
+    // ось годов и события
+    const axis = el("div", { class: "life-axis", style: `height:${H}px` });
+    for (let yr = y0; yr <= y1; yr += 10) axis.append(el("span", { class: "tick", style: `top:${yOf(yr) - 8}px`, text: String(yr) }));
+    for (const [yr] of EVENTS) if (yr >= y0 && yr <= y1) axis.append(el("span", { class: "ev", style: `top:${yOf(yr) - 4}px` }));
+    const guide = el("div", { class: "life-guide", hidden: true });
+    const tip = el("div", { class: "life-tip", hidden: true });
+    canvas.append(guide);
+    const box = el("div", { class: "life" }, el("div", { class: "life-inner" }, axis, canvas));
+    const move = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const yr = Math.round(y0 + (e.clientY - r.top - PADT) / YR);
+      if (yr < y0 || yr > y1) { guide.hidden = tip.hidden = true; return; }
+      guide.hidden = false; guide.style.top = yOf(yr) + "px";
+      let ev = EV.get(yr), evYr = yr;
+      if (!ev) for (const d of [1, -1, 2, -2]) if (EV.has(yr + d)) { ev = EV.get(yr + d); evYr = yr + d; break; }
+      tip.replaceChildren(...[el("b", { text: String(yr) }), ev ? el("span", { text: (evYr !== yr ? evYr + ": " : "") + ev }) : null].filter(Boolean));
+      tip.hidden = false;
+      const br = box.getBoundingClientRect();
+      tip.style.top = Math.min(e.clientY - br.top + 14, br.height - 80) + "px";
+      tip.style.left = Math.min(e.clientX - br.left + 14, br.width - 290) + "px";
+    };
+    box.addEventListener("mousemove", move);
+    box.addEventListener("mouseleave", () => { guide.hidden = tip.hidden = true; });
+    const zoom = (k) => { life.col = Math.max(110, Math.min(200, Math.round(life.col * k))); life.yr = Math.max(5, Math.min(16, life.yr * k)); life.scroll = null; render(); };
+    main.replaceChildren(
+      el("div", { class: "tree-head" }, el("h2", { text: "Линии жизни" }),
+        el("div", { class: "toolbar" },
+          el("button", { type: "button", class: "chip", onclick: () => zoom(1 / 1.25), "aria-label": "Мельче" }, "−"),
+          el("button", { type: "button", class: "chip", onclick: () => zoom(1.25), "aria-label": "Крупнее" }, "+"),
+          el("span", { class: "meta", text: "Длина полосы — годы жизни. Наведите на год, чтобы увидеть событие" }))),
+      el("div", { class: "life-legend meta" },
+        el("span", {}, el("i", { class: "lg m" }), "нить от отца"), el("span", {}, el("i", { class: "lg f" }), "нить от матери"),
+        el("span", {}, el("i", { class: "lg est" }), "даты неизвестны, место примерное (≈)")),
+      el("div", { class: "life-wrap" }, box, tip));
+    requestAnimationFrame(() => {
+      box.dataset.ready = "1";
+      if (life.scroll) { box.scrollLeft = life.scroll[0]; box.scrollTop = life.scroll[1]; return; }
+      const fid = root && order.includes(root.id) ? root.id : order[0];
+      if (!fid) return;
+      box.scrollLeft = xOf(fid) + AX - box.clientWidth / 2 + COL / 2;
+      box.scrollTop = Math.max(0, yOf(Y.get(fid).b) - box.clientHeight * 0.75);
+    });
+  }
+  const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : [2, 3, 4].includes(m10) && ![12, 13, 14].includes(m100) ? b : c; };
+
   // ---------- photos ----------
   // Фото хранятся на Google Диске (driveId) или по прямой ссылке (src).
   const purl = (ph, big) => ph.driveId ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(ph.driveId) + "&sz=w" + (big ? 1600 : 400) : (ph.src || "");
@@ -1407,7 +1699,7 @@ const SheetDB = (() => {
     try { localStorage.setItem("ft-view", state.view); } catch (e) {}
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["tree", "anc", "desc", "all", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
+  try { const v = localStorage.getItem("ft-view"); if (["life", "tree", "anc", "desc", "all", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
