@@ -210,6 +210,19 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .inline-sel { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; }
 .inline-sel select { width: auto; padding: 4px 8px; font-size: 13px; }
 
+.pcard .av { width: 100%; height: 84px; object-fit: cover; object-position: 50% 25%; border-radius: 4px; margin-bottom: 4px; background: var(--bg); }
+.pblock { display: flex; flex-direction: column; gap: 8px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.pgrid.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.thumb { padding: 4px; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; border-radius: 6px; }
+.thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; background: var(--bg); }
+.thumb .cap { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+.thumb .q { font-size: 11px; color: var(--other); }
+.phbig { width: 100%; max-height: 52vh; object-fit: contain; background: var(--bg); border-radius: 8px; }
+label.btn { flex-direction: row; color: var(--ink); font-size: 15px; align-self: flex-start; }
+.who { font-size: 13px; color: var(--muted); }
+dialog.small { width: min(420px, calc(100vw - 32px)); }
+button:disabled { opacity: .6; cursor: default; }
 /* Kinship */
 .kin { background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .kin.muted { background: var(--bg); }
@@ -224,7 +237,7 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     <div>
       <div class="eyebrow">Общая семейная летопись</div>
       <h1>Семейное древо</h1>
-      <p>Чтобы добавить человека или исправить сведения, заполните семейную таблицу и отправьте её тому, кто ведёт древо. У живых родственников здесь показаны только имена.</p>
+      <p>Смотреть древо может каждый, у кого есть ссылка. Чтобы добавить родственника, исправить даты, загрузить фото и отметить, кто на нём, в каком году и где снято, нажмите «Войти» и введите свой код. У живых родственников без входа видны только имена.</p>
     </div>
     <div class="toolbar">
       <div class="tabs" role="group" aria-label="Вид">
@@ -233,6 +246,7 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
         <button data-view="desc" aria-pressed="false">Потомки</button>
         <button data-view="all" aria-pressed="false">Всё древо</button>
         <button data-view="list" aria-pressed="false">Список</button>
+        <button data-view="photos" aria-pressed="false">Фото</button>
       </div>
       <button id="btn-rel" type="button">Кем приходится?</button>
       <div class="search">
@@ -240,6 +254,9 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
         <div id="results" class="results" hidden></div>
       </div>
       <button id="btn-add" class="primary" hidden>+ Добавить человека</button>
+      <button id="btn-login" type="button" hidden>Войти</button>
+      <span id="who" class="who" hidden></span>
+      <button id="btn-logout" type="button" hidden>Выйти</button>
     </div>
   </header>
   <div id="status" class="status" role="status">Загружаю семью…</div>
@@ -310,6 +327,36 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   </form>
 </dialog>
 
+<dialog id="logindlg" class="small">
+  <form id="loginform" method="dialog" novalidate>
+    <h2>Вход для правки</h2>
+    <label>Ваш код<input id="login-code" type="password" autocomplete="current-password"><span class="hint">Код выдаёт Влад. Без кода древо можно только смотреть.</span></label>
+    <div class="formfoot">
+      <span class="formerr" id="login-err" role="alert"></span>
+      <div class="actions"><button type="button" id="login-cancel">Отмена</button><button type="submit" class="primary" id="login-ok">Войти</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="phdlg">
+  <form id="phform" method="dialog" novalidate>
+    <img id="ph-img" class="phbig" alt="">
+    <div class="grid2">
+      <label>Подпись<input id="ph-title" autocomplete="off"></label>
+      <label>Год съёмки<input id="ph-year" placeholder="1964 или около 1975" autocomplete="off"><span class="hint">Можно прикинуть по возрасту: «папе тут лет 7»</span></label>
+      <label>Место<input id="ph-place" autocomplete="off"></label>
+    </div>
+    <fieldset><legend>Кто на фото</legend><div class="spouse-list" id="ph-people"></div></fieldset>
+    <fieldset><legend>Возможно, на фото (под вопросом)</legend><div class="spouse-list" id="ph-guess"></div></fieldset>
+    <label>Заметки<textarea id="ph-note"></textarea></label>
+    <div class="meta" id="ph-src"></div>
+    <div class="formfoot">
+      <span class="formerr" id="ph-err" role="alert"></span>
+      <div class="actions"><button type="button" id="ph-cancel">Закрыть</button><button type="submit" class="primary" id="ph-save">Сохранить</button></div>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="reldlg">
   <form method="dialog">
     <h2>Кем приходится?</h2>
@@ -328,11 +375,117 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
   </form>
 </dialog>
 
-<script type="application/json" id="tree-data">{"people": [{"lastName": "Агарков", "firstName": "Владимир", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2a97bdf8c5", "fatherId": "", "motherId": "", "spouseIds": ["p335fe01c63"], "siblingIds": []}, {"lastName": "Лозовой", "firstName": "Анатолий", "middleName": "Петрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p204acf7b4e", "fatherId": "", "motherId": "", "spouseIds": ["p06360fa6f2"], "siblingIds": []}, {"lastName": "Незнамов", "firstName": "Андрей", "middleName": "Тимофеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pf6cfd020af", "fatherId": "", "motherId": "", "spouseIds": ["p156c6608a3"], "siblingIds": []}, {"lastName": "Незнамова", "firstName": "Мария", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p156c6608a3", "fatherId": "", "motherId": "", "spouseIds": ["pf6cfd020af"], "siblingIds": []}, {"lastName": "Саврасов", "firstName": "Николай", "middleName": "Александрович", "maidenName": "", "birthDate": "08.03.1928", "birthPlace": "", "deathDate": "23.11 (год не дописан)", "deathPlace": "", "notes": "Дата смерти в записи: «23.11.19…», год дописан не полностью.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "pcdcd6ce712", "fatherId": "", "motherId": "", "spouseIds": ["p3e6bd107ec"], "siblingIds": []}, {"lastName": "Саврасова", "firstName": "Ольга", "middleName": "Ивановна", "maidenName": "Манойло", "birthDate": "15.01.1930", "birthPlace": "", "deathDate": "08.10.2015", "deathPlace": "", "notes": "Фамилию семьи в разных документах писали по-разному: Манойло, Мануйло, Мануйлов.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "p3e6bd107ec", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": ["pcdcd6ce712"], "siblingIds": ["p03c55d759e", "p69bcda0c22", "p0d3bb306a7"]}, {"lastName": "Агаркова", "firstName": "Наталья", "middleName": "Андреевна", "maidenName": "Незнамова", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p335fe01c63", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": ["p2a97bdf8c5"], "siblingIds": ["pb9f54aa431", "pa972a84357"]}, {"lastName": "Лозовая", "firstName": "Татьяна", "middleName": "Николаевна", "maidenName": "Саврасова", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p06360fa6f2", "fatherId": "pcdcd6ce712", "motherId": "p3e6bd107ec", "spouseIds": ["p204acf7b4e"], "siblingIds": ["p8fcc160993"]}, {"lastName": "Незнамов", "firstName": "Александр", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pb9f54aa431", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": ["p50da27c7c0"], "siblingIds": ["p335fe01c63", "pa972a84357"]}, {"lastName": "Незнамов", "firstName": "Владимир", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "", "id": "pa972a84357", "fatherId": "pf6cfd020af", "motherId": "p156c6608a3", "spouseIds": [], "siblingIds": ["p335fe01c63", "pb9f54aa431"]}, {"lastName": "Саврасов", "firstName": "Владимир", "middleName": "Николаевич", "maidenName": "", "birthDate": "25.08.1957", "birthPlace": "", "deathDate": "04.08.2022", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "p8fcc160993", "fatherId": "pcdcd6ce712", "motherId": "p3e6bd107ec", "spouseIds": ["pb4d05e7818"], "siblingIds": ["p06360fa6f2"]}, {"lastName": "Агарков", "firstName": "Максим", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "", "id": "pf9d4aa69fc", "fatherId": "p2a97bdf8c5", "motherId": "p335fe01c63", "spouseIds": [], "siblingIds": []}, {"lastName": "Незнамова", "firstName": "Наталья", "middleName": "Анатольевна", "maidenName": "Лозовая", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p50da27c7c0", "fatherId": "p204acf7b4e", "motherId": "p06360fa6f2", "spouseIds": ["pb9f54aa431"], "siblingIds": []}, {"lastName": "Незнамов", "firstName": "Владислав", "middleName": "Александрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p23ea6af0bb", "fatherId": "pb9f54aa431", "motherId": "p50da27c7c0", "spouseIds": [], "siblingIds": ["pb6a71638f1"]}, {"lastName": "Незнамова", "firstName": "Татьяна", "middleName": "Александровна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pb6a71638f1", "fatherId": "pb9f54aa431", "motherId": "p50da27c7c0", "spouseIds": [], "siblingIds": ["p23ea6af0bb"]}, {"lastName": "Манойло", "firstName": "Иван", "middleName": "Афанасьевич", "maidenName": "", "birthDate": "1906", "birthPlace": "", "deathDate": "1980", "deathPlace": "", "notes": "Семья переехала в с. Берёзовка Сальского района Ростовской области из Орловского района Ростовской области. Вероятно, участник войны (не подтверждено: в документе место рождения скрыто). В базе «Память народа» есть Манойло Иван Афанасьевич 1906 г.р.: старший сержант технической службы, механик 518-го истребительного авиаполка (193 иад, 13 иак). В Красной армии с 1941 г., в ВВС с 1943 г.; русский, крестьянин, член ВКП(б) с 1942 г., образование 3 класса, в 1929 г. окончил школу авиамехаников (ШМАС). Награждён медалью «За боевые заслуги» (приказ от 20.06.1945). https://pamyat-naroda.ru/heroes/person-hero40266763/\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»; «Память народа»", "gender": "m", "id": "pe8acbc3219", "fatherId": "", "motherId": "", "spouseIds": ["p9a2d2fad04"], "siblingIds": []}, {"lastName": "Форост", "firstName": "Анастасия", "middleName": "Фёдоровна", "maidenName": "", "birthDate": "1903", "birthPlace": "", "deathDate": "1986", "deathPlace": "", "notes": "Семья переехала в с. Берёзовка Сальского района Ростовской области из Орловского района Ростовской области.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "p9a2d2fad04", "fatherId": "", "motherId": "", "spouseIds": ["pe8acbc3219"], "siblingIds": []}, {"lastName": "Манойло", "firstName": "Иван", "middleName": "Иванович", "maidenName": "", "birthDate": "05.09.1925", "birthPlace": "с. Ивановка, Сальский район, Ростовская обл.", "deathDate": "06.01.2001", "deathPlace": "", "notes": "Участник Великой Отечественной войны. По данным «Памяти народа», родился в с. Ивановка Сальского района Ростовской области. В 1985 г. награждён орденом Отечественной войны II степени (юбилейная картотека, документ № 87 от 06.04.1985). https://pamyat-naroda.ru/heroes/podvig-chelovek_yubileinaya_kartoteka1516375706/\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»; «Память народа»", "gender": "m", "id": "p03c55d759e", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": ["pca603ab960"], "siblingIds": ["p3e6bd107ec", "p69bcda0c22", "p0d3bb306a7"]}, {"lastName": "Мельник", "firstName": "Меланья", "middleName": "Владимировна", "maidenName": "", "birthDate": "01.04.1924", "birthPlace": "", "deathDate": "07.03.1995", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "pca603ab960", "fatherId": "", "motherId": "", "spouseIds": ["p03c55d759e"], "siblingIds": []}, {"lastName": "Мануйлов", "firstName": "Виктор", "middleName": "Иванович", "maidenName": "", "birthDate": "12.11.1936", "birthPlace": "", "deathDate": "1989", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "p69bcda0c22", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": ["p18de0ed49b"], "siblingIds": ["p3e6bd107ec", "p03c55d759e", "p0d3bb306a7"]}, {"lastName": "Мануйлов", "firstName": "Пётр", "middleName": "Иванович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "неизвестно", "deathPlace": "", "notes": "Дат нет. Погиб в Ростове: его убили, когда он ехал в отпуск из армии.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "p0d3bb306a7", "fatherId": "pe8acbc3219", "motherId": "p9a2d2fad04", "spouseIds": [], "siblingIds": ["p3e6bd107ec", "p03c55d759e", "p69bcda0c22"]}, {"lastName": "Рязанова", "firstName": "Юлия", "middleName": "Семёновна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p18de0ed49b", "fatherId": "", "motherId": "", "spouseIds": ["p69bcda0c22"], "siblingIds": []}, {"lastName": "Манойло", "firstName": "Ольга", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p0204981180", "fatherId": "p03c55d759e", "motherId": "pca603ab960", "spouseIds": ["p46dc86e677"], "siblingIds": ["p3a7ed57426", "pf3e647b63c"]}, {"lastName": "Манойло", "firstName": "Галина", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p3a7ed57426", "fatherId": "p03c55d759e", "motherId": "pca603ab960", "spouseIds": [], "siblingIds": ["p0204981180", "pf3e647b63c"]}, {"lastName": "Манойло", "firstName": "Татьяна", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pf3e647b63c", "fatherId": "p03c55d759e", "motherId": "pca603ab960", "spouseIds": ["p7d75b1a7bb"], "siblingIds": ["p0204981180", "p3a7ed57426"]}, {"lastName": "Мануйлов", "firstName": "Сергей", "middleName": "Викторович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2d3dd3fbb7", "fatherId": "p69bcda0c22", "motherId": "p18de0ed49b", "spouseIds": ["pc1bd38cdda"], "siblingIds": ["p0d96b65856"]}, {"lastName": "Мануйлов", "firstName": "Александр", "middleName": "Викторович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p0d96b65856", "fatherId": "p69bcda0c22", "motherId": "p18de0ed49b", "spouseIds": ["p563e7d2641"], "siblingIds": ["p2d3dd3fbb7"]}, {"lastName": "Кокора", "firstName": "Валентина", "middleName": "Григорьевна", "maidenName": "", "birthDate": "02.03.1964", "birthPlace": "", "deathDate": "16.04.2026", "deathPlace": "", "notes": "Источник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "f", "id": "pb4d05e7818", "fatherId": "", "motherId": "", "spouseIds": ["p8fcc160993"], "siblingIds": []}, {"lastName": "Саврасов", "firstName": "Руслан", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p0f2ed69aa2", "fatherId": "p8fcc160993", "motherId": "pb4d05e7818", "spouseIds": [], "siblingIds": ["pba3eb4d627", "paf08c4169b"]}, {"lastName": "Саврасова", "firstName": "Анастасия", "middleName": "Владимировна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pba3eb4d627", "fatherId": "p8fcc160993", "motherId": "pb4d05e7818", "spouseIds": ["p6d96e2c656"], "siblingIds": ["p0f2ed69aa2", "paf08c4169b"]}, {"lastName": "Гончаров", "firstName": "Алексей", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p6d96e2c656", "fatherId": "", "motherId": "", "spouseIds": ["pba3eb4d627"], "siblingIds": []}, {"lastName": "Гончаров", "firstName": "Роман", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p7fbcf8f7bc", "fatherId": "p6d96e2c656", "motherId": "pba3eb4d627", "spouseIds": [], "siblingIds": []}, {"lastName": "Саврасова", "firstName": "Ангелина", "middleName": "Владимировна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "paf08c4169b", "fatherId": "p8fcc160993", "motherId": "pb4d05e7818", "spouseIds": ["p2a1a2adcb5"], "siblingIds": ["p0f2ed69aa2", "pba3eb4d627"]}, {"lastName": "Петренко", "firstName": "Андрей", "middleName": "Викторович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p2a1a2adcb5", "fatherId": "", "motherId": "", "spouseIds": ["paf08c4169b"], "siblingIds": []}, {"lastName": "Петренко", "firstName": "Даниил", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p822d2646b7", "fatherId": "p2a1a2adcb5", "motherId": "paf08c4169b", "spouseIds": [], "siblingIds": []}, {"lastName": "Козуб", "firstName": "Валентина", "middleName": "Дмитриевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pc1bd38cdda", "fatherId": "", "motherId": "", "spouseIds": ["p2d3dd3fbb7"], "siblingIds": []}, {"lastName": "Мануйлов", "firstName": "Андрей", "middleName": "Сергеевич", "maidenName": "", "birthDate": "23.04.1985", "birthPlace": "", "deathDate": "18.07.2014", "deathPlace": "", "notes": "В записи год смерти написан «1914» — описка, по смыслу 2014.\nИсточник: Рукописная запись «По линии Мануйловых (Манойло)»", "gender": "m", "id": "pd125851c5f", "fatherId": "p2d3dd3fbb7", "motherId": "pc1bd38cdda", "spouseIds": ["p338f0f55f6"], "siblingIds": ["p870756df4d"]}, {"lastName": "Потапова", "firstName": "Виолетта", "middleName": "Валерьевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p338f0f55f6", "fatherId": "", "motherId": "", "spouseIds": ["pd125851c5f"], "siblingIds": []}, {"lastName": "Мануйлова", "firstName": "Ангелина", "middleName": "Андреевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "pfb0ab117ac", "fatherId": "pd125851c5f", "motherId": "p338f0f55f6", "spouseIds": [], "siblingIds": []}, {"lastName": "Мануйлова", "firstName": "Валерия", "middleName": "Сергеевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p870756df4d", "fatherId": "p2d3dd3fbb7", "motherId": "pc1bd38cdda", "spouseIds": ["pf62afcda45"], "siblingIds": ["pd125851c5f"]}, {"lastName": "Собкало", "firstName": "Николай", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pf62afcda45", "fatherId": "", "motherId": "", "spouseIds": ["p870756df4d"], "siblingIds": []}, {"lastName": "Собкало", "firstName": "Иван", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p9c4d3767b0", "fatherId": "pf62afcda45", "motherId": "p870756df4d", "spouseIds": [], "siblingIds": ["pec122071a1"]}, {"lastName": "Собкало", "firstName": "Илья", "middleName": "Николаевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pec122071a1", "fatherId": "pf62afcda45", "motherId": "p870756df4d", "spouseIds": [], "siblingIds": ["p9c4d3767b0"]}, {"lastName": "", "firstName": "Любовь", "middleName": "", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p563e7d2641", "fatherId": "", "motherId": "", "spouseIds": ["p0d96b65856"], "siblingIds": []}, {"lastName": "Мануйлов", "firstName": "Денис", "middleName": "Александрович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p7303a8e76c", "fatherId": "p0d96b65856", "motherId": "p563e7d2641", "spouseIds": [], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Алексей", "middleName": "Пантелеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p46dc86e677", "fatherId": "", "motherId": "", "spouseIds": ["p0204981180"], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Сергей", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p8dda7cd51f", "fatherId": "p46dc86e677", "motherId": "p0204981180", "spouseIds": ["p21fe1ad019"], "siblingIds": ["pce779036d1"]}, {"lastName": "Цветкова", "firstName": "Виктория", "middleName": "Васильевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p21fe1ad019", "fatherId": "", "motherId": "", "spouseIds": ["p8dda7cd51f"], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Юлия", "middleName": "Сергеевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p67a330cbe0", "fatherId": "p8dda7cd51f", "motherId": "p21fe1ad019", "spouseIds": [], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Юрий", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "pce779036d1", "fatherId": "p46dc86e677", "motherId": "p0204981180", "spouseIds": ["p3d25b9314a"], "siblingIds": ["p8dda7cd51f"]}, {"lastName": "Пащенко", "firstName": "Наталья", "middleName": "Ивановна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p3d25b9314a", "fatherId": "", "motherId": "", "spouseIds": ["pce779036d1"], "siblingIds": []}, {"lastName": "Бутенко", "firstName": "Анна", "middleName": "Юрьевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p08b577d6e8", "fatherId": "pce779036d1", "motherId": "p3d25b9314a", "spouseIds": [], "siblingIds": ["p27a83f2a7c"]}, {"lastName": "Бутенко", "firstName": "Данил", "middleName": "Юрьевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p27a83f2a7c", "fatherId": "pce779036d1", "motherId": "p3d25b9314a", "spouseIds": [], "siblingIds": ["p08b577d6e8"]}, {"lastName": "Манойло", "firstName": "Владимир", "middleName": "Владимирович", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p54eb8a8f49", "fatherId": "", "motherId": "p3a7ed57426", "spouseIds": [], "siblingIds": []}, {"lastName": "Степанов", "firstName": "Юрий", "middleName": "Алексеевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p7d75b1a7bb", "fatherId": "", "motherId": "", "spouseIds": ["pf3e647b63c"], "siblingIds": []}, {"lastName": "Степанов", "firstName": "Андрей", "middleName": "Юрьевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p49687164c5", "fatherId": "p7d75b1a7bb", "motherId": "pf3e647b63c", "spouseIds": ["p0bc428c4c1"], "siblingIds": []}, {"lastName": "Лапшина", "firstName": "Анна", "middleName": "Сергеевна", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "f", "id": "p0bc428c4c1", "fatherId": "", "motherId": "", "spouseIds": ["p49687164c5"], "siblingIds": []}, {"lastName": "Степанов", "firstName": "Кирилл", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p71ab4dd96b", "fatherId": "p49687164c5", "motherId": "p0bc428c4c1", "spouseIds": [], "siblingIds": ["p978203ea07"]}, {"lastName": "Степанов", "firstName": "Константин", "middleName": "Андреевич", "maidenName": "", "birthDate": "", "birthPlace": "", "deathDate": "", "deathPlace": "", "notes": "", "gender": "m", "id": "p978203ea07", "fatherId": "p49687164c5", "motherId": "p0bc428c4c1", "spouseIds": [], "siblingIds": ["p71ab4dd96b"]}], "updated": "09.12.2026"}</script>
+<script src="config.js"></script>
+<script>
+// ---------- база: Google Таблица через Apps Script ----------
+// Тот же интерфейс, что был у базы в Claude: collection(..).doc(..).set/update/delete и onSnapshot.
+const SheetDB = (() => {
+  const API = window.TREE_API;
+  const cache = { people: new Map(), photos: new Map() };
+  const listeners = { people: [], photos: [] };
+  const CODE_KEY = "ft-code";
+  let code = ""; try { code = localStorage.getItem(CODE_KEY) || ""; } catch (e) {}
+  let pollTimer = null;
+
+  const emit = (c, fromCache) => {
+    const snap = { docs: [...cache[c].values()].map((d) => ({ id: d.id, data: () => d.data })), metadata: { fromCache } };
+    for (const [ok] of listeners[c]) { try { ok(snap); } catch (e) {} }
+  };
+  const fail = (err) => { for (const c of ["people", "photos"]) for (const [, bad] of listeners[c]) { try { bad(err); } catch (e) {} } };
+
+  async function refresh() {
+    // С кодом редактора приходят все сведения, без кода у живых только имена.
+    const r = code
+      ? await fetch(API, { method: "POST", body: JSON.stringify({ action: "list", code }) })
+      : await fetch(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error);
+    for (const c of ["people", "photos"]) {
+      cache[c] = new Map((j[c] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
+      emit(c, false);
+    }
+  }
+  function startPolling() {
+    if (pollTimer) return;
+    const tick = async () => {
+      if (!document.hidden && !document.querySelector("dialog[open]")) { try { await refresh(); } catch (e) {} }
+    };
+    pollTimer = setInterval(tick, 30000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  }
+
+  async function post(body) {
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...body, code }) });
+    const j = await r.json();
+    if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
+    return j;
+  }
+
+  const db = {
+    collection(c) {
+      return {
+        onSnapshot(ok, bad) {
+          listeners[c].push([ok, bad]);
+          if (listeners.people.length && listeners.photos.length && !db._started) {
+            db._started = true;
+            refresh().then(startPolling, (e) => { fail(e); startPolling(); });
+          }
+        },
+        doc(id) {
+          return {
+            async set(doc) {
+              await post({ action: "set", collection: c, id, doc });
+              cache[c].set(id, { id, data: { ...doc } }); emit(c, false);
+            },
+            async update(patch) {
+              await post({ action: "update", collection: c, id, patch });
+              const cur = cache[c].get(id); if (cur) { cur.data = { ...cur.data, ...patch }; emit(c, false); }
+            },
+            async delete() {
+              await post({ action: "delete", collection: c, id });
+              cache[c].delete(id); emit(c, false);
+            },
+          };
+        },
+      };
+    },
+    refresh,
+  };
+
+  const auth = {
+    get code() { return code; },
+    async login(c) {
+      const r = await fetch(API, { method: "POST", body: JSON.stringify({ action: "whoami", code: c }) });
+      const j = await r.json();
+      if (!j.ok) return null;
+      code = c; try { localStorage.setItem(CODE_KEY, c); } catch (e) {}
+      return j;
+    },
+    logout() { code = ""; try { localStorage.removeItem(CODE_KEY); } catch (e) {} },
+  };
+
+  // Фото: сжимаем в браузере до 1600 px и отправляем на Google Диск владельца.
+  const assets = {
+    async upload(file) {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
+      const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
+      const j = await post({ action: "upload", name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", base64: b64 });
+      return { id: j.fileId };
+    },
+  };
+
+  return { db, auth, assets, configured: !!API };
+})();
+</script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { people: new Map(), focus: null, view: "tree", canWrite: true, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
+  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "tree", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -398,7 +551,7 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     const n = el("button", {
       class: "pcard " + (p.gender || "") + " " + extra, type: "button", "data-id": p.id,
       onclick: () => setFocus(p.id), "aria-label": fullName(p) + (rel ? ", " + rel : ""),
-    }, el("span", { class: "nm", text: shortName(p) }), el("span", { class: "yrs", text: years(p) || " " }), rel ? el("span", { class: "rel", text: rel }) : null);
+    }, avatar(p), el("span", { class: "nm", text: shortName(p) }), el("span", { class: "yrs", text: years(p) || " " }), rel ? el("span", { class: "rel", text: rel }) : null);
     const vt = "vt-" + String(p.id).replace(/[^A-Za-z0-9_-]/g, "_");
     if (!vtNames.has(vt)) { vtNames.add(vt); n.style.viewTransitionName = vt; }
     return n;
@@ -596,17 +749,21 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       kin,
       facts.children.length ? facts : null,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
+      p.private ? el("p", { class: "meta", text: "Даты и заметки о живых родственниках видны после входа с кодом." }) : null,
+      photoBlock(p),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
       state.canWrite ? el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), delBtn) : null,
       meta));
-    if (p.updatedBy && state.user) {
-      try { const ps = await state.user.profiles([p.updatedBy]); const n = ps[p.updatedBy]?.name; if (n && state.focus === p.id) meta.textContent = "Последнее изменение: " + n; } catch (e) {}
-    }
+    if (p.updatedBy && !/^u_/.test(p.updatedBy) && state.canWrite) meta.textContent = "Последнее изменение: " + p.updatedBy;
+
   }
 
   function render() {
     for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
     $("btn-add").hidden = !(state.loaded && state.canWrite && state.people.size);
+    $("btn-login").hidden = state.canWrite || !SheetDB.configured;
+    $("btn-logout").hidden = !state.canWrite;
+    $("who").hidden = !state.canWrite; $("who").textContent = state.myName ? "Вы: " + state.myName : "";
     $("btn-rel").hidden = state.people.size < 2;
     if (!state.people.size) return renderEmpty();
     if (!P(state.focus)) {
@@ -616,7 +773,7 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       state.focus = best.id;
     }
     if (!CANVAS.has(state.view)) cv.view = null;
-    if (state.view === "list") renderList(); else if (state.view === "tree") renderTree(); else renderCanvas();
+    if (state.view === "list") renderList(); else if (state.view === "photos") renderPhotos(); else if (state.view === "tree") renderTree(); else renderCanvas();
     renderSide();
   }
 
@@ -1080,10 +1237,10 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       gender: $("f-gender").value, birthDate: $("f-bdate").value.trim(), birthPlace: $("f-bplace").value.trim(),
       deathDate: $("f-ddate").value.trim(), deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
       fatherId: $("f-father").value || "", motherId: $("f-mother").value || "", spouseIds, siblingIds,
-      createdBy: old.createdBy || state.myId || "", createdAt: old.createdAt || new Date().toISOString(),
-      updatedBy: state.myId || "", updatedAt: new Date().toISOString(),
+      createdBy: old.createdBy || state.myName, createdAt: old.createdAt || new Date().toISOString(),
+      updatedBy: state.myName, updatedAt: new Date().toISOString(),
     };
-    $("form-save").disabled = true;
+    $("form-save").disabled = true; $("form-err").textContent = "Сохраняю…";
     try {
       await state.db.collection("people").doc(id).set(doc);
       // prefill relations that point FROM another person to this one
@@ -1104,6 +1261,7 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       setFocus(state.focus);
     } catch (err) {
       $("form-save").disabled = false;
+      if (noAccess(err)) return lostAccess();
       if (err && err.code === "invalid_argument" && !state.canWriteKnown) { state.canWrite = false; $("dlg").close(); setStatus("У вас доступ только для просмотра. Попросите владельца сделать вас участником.", true); render(); return; }
       $("form-err").textContent = err && err.code === "quota_exceeded" ? "База заполнена: удалите лишние записи." : "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.";
     }
@@ -1122,8 +1280,114 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
       }
       await state.db.collection("people").doc(id).delete();
       state.focus = null; setFocus(null);
-    } catch (e) { setStatus("Не удалось удалить. Попробуйте ещё раз.", true); }
+    } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось удалить. Попробуйте ещё раз.", true); }
   }
+
+  const countText = () => {
+    const n = state.people.size;
+    return n ? (n + " " + ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "человека" : "человек") + " в древе" + (state.canWrite ? "" : " · только просмотр")) : "";
+  };
+  const noAccess = (err) => err && err.code === "no_access";
+  function lostAccess() {
+    SheetDB.auth.logout(); state.canWrite = false; state.myName = "";
+    for (const d of document.querySelectorAll("dialog[open]")) d.close();
+    setStatus("Код больше не действует. Войдите заново или попросите новый код у Влада.", true); render();
+  }
+  // ---------- photos ----------
+  // Фото хранятся на Google Диске (driveId) или по прямой ссылке (src).
+  const purl = (ph, big) => ph.driveId ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(ph.driveId) + "&sz=w" + (big ? 1600 : 400) : (ph.src || "");
+  const byYear = (a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")) || String(a.title || "").localeCompare(String(b.title || ""), "ru");
+  const photosOf = (id) => [...state.photos.values()].filter((ph) => (ph.people || []).includes(id) || (ph.guessPeople || []).includes(id)).sort(byYear);
+  function avatar(p) { const ph = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x)); return ph ? el("img", { class: "av", src: purl(ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : null; }
+  const photoThumb = (ph, pid) => {
+    const guess = pid && !(ph.people || []).includes(pid);
+    return el("button", { class: "thumb", type: "button", onclick: () => openPhoto(ph.id) },
+      el("img", { src: purl(ph), alt: ph.title || "Фото", loading: "lazy", referrerpolicy: "no-referrer" }),
+      el("span", { class: "cap", text: (ph.year ? ph.year + " · " : "") + (ph.title || "Без подписи") }),
+      guess ? el("span", { class: "q", text: "под вопросом" }) : null);
+  };
+  function uploadButton(personId) {
+    if (!state.assets || !state.canWrite) return null;
+    const inp = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+    inp.addEventListener("change", () => uploadPhotos([...inp.files], personId));
+    return el("label", { class: "btn" }, "+ Добавить фото", inp);
+  }
+  async function uploadPhotos(files, personId) {
+    let i = 0;
+    for (const f of files) {
+      i++;
+      try {
+        setStatus("Загружаю фото " + i + " из " + files.length + "…");
+        const a = await state.assets.upload(f);
+        const id = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const now = new Date().toISOString();
+        await state.db.collection("photos").doc(id).set({ driveId: a.id, title: f.name.replace(/\.[^.]+$/, ""), year: "", place: "", note: "", people: personId ? [personId] : [], guessPeople: [], source: "Загружено со страницы", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
+      } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось загрузить " + f.name + ". Попробуйте ещё раз.", true); return; }
+    }
+    setStatus("Фото добавлены.");
+  }
+  function photoBlock(p) {
+    const list = photosOf(p.id);
+    return el("div", { class: "pblock" },
+      el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
+      list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
+      uploadButton(p.id));
+  }
+  function renderPhotos() {
+    const main = $("main"); main.replaceChildren();
+    const all = [...state.photos.values()];
+    const f = state.pf;
+    const list = all.filter((ph) => f === "all" || (f === "noyear" && !ph.year) || (f === "nopeople" && !(ph.people || []).length)).sort(byYear);
+    const fb = (k, t) => el("button", { type: "button", "aria-pressed": String(f === k), onclick: () => { state.pf = k; render(); } }, t);
+    main.append(
+      el("div", { class: "tree-head" }, el("h2", { text: "Фотоархив" }), el("span", { class: "meta", text: state.canWrite ? "Нажмите на снимок, чтобы указать год, место и кто на нём" : "Нажмите на снимок, чтобы открыть его" })),
+      el("div", { class: "listbar" }, el("div", { class: "tabs" }, fb("all", "Все · " + all.length), fb("noyear", "Без года"), fb("nopeople", "Без людей")), uploadButton(null)),
+      list.length ? el("div", { class: "pgrid big" }, list.map((ph) => photoThumb(ph))) : el("p", { class: "meta", text: "Здесь пока пусто." }));
+  }
+  function openPhoto(id) {
+    const ph = state.photos.get(id); if (!ph) return;
+    state.editPhoto = id;
+    $("ph-img").src = purl(ph, true); $("ph-img").alt = ph.title || ""; $("ph-img").referrerPolicy = "no-referrer";
+    $("ph-title").value = ph.title || ""; $("ph-year").value = ph.year || ""; $("ph-place").value = ph.place || ""; $("ph-note").value = ph.note || "";
+    $("ph-src").textContent = ph.source ? "Источник: " + ph.source : "";
+    const ppl = [...state.people.values()].sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
+    const mk = (box, field) => $(box).replaceChildren(...ppl.map((o) => el("label", {}, el("input", { type: "checkbox", value: o.id, checked: (ph[field] || []).includes(o.id) }), shortName(o))));
+    mk("ph-people", "people"); mk("ph-guess", "guessPeople");
+    for (const i of $("phform").querySelectorAll("input,textarea")) i.disabled = !state.canWrite;
+    $("ph-save").hidden = !state.canWrite; $("ph-save").disabled = false; $("ph-err").textContent = "";
+    $("phdlg").showModal();
+  }
+  $("ph-cancel").addEventListener("click", () => $("phdlg").close());
+  $("phform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = state.editPhoto; if (!id || !state.db) return;
+    const ids = (box) => [...$(box).querySelectorAll("input:checked")].map((i) => i.value);
+    const people = ids("ph-people"); const guess = ids("ph-guess").filter((x) => !people.includes(x));
+    $("ph-save").disabled = true; $("ph-err").textContent = "Сохраняю…";
+    try {
+      await state.db.collection("photos").doc(id).update({ title: $("ph-title").value.trim(), year: $("ph-year").value.trim(), place: $("ph-place").value.trim(), note: $("ph-note").value.trim(), people, guessPeople: guess });
+      $("phdlg").close(); render();
+    } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось сохранить. Попробуйте ещё раз."; $("ph-save").disabled = false; }
+  });
+
+  // ---------- login ----------
+  $("btn-login").addEventListener("click", () => { $("login-err").textContent = ""; $("login-code").value = ""; $("logindlg").showModal(); });
+  $("login-cancel").addEventListener("click", () => $("logindlg").close());
+  $("loginform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const c = $("login-code").value.trim();
+    if (!c) { $("login-err").textContent = "Введите код."; return; }
+    $("login-ok").disabled = true; $("login-err").textContent = "Проверяю…";
+    try {
+      const me = await SheetDB.auth.login(c);
+      if (!me) { $("login-err").textContent = "Такого кода нет. Проверьте и попробуйте ещё раз."; return; }
+      state.canWrite = true; state.myName = me.name;
+      $("logindlg").close(); setStatus(countText()); render();
+      SheetDB.db.refresh().catch(() => {});
+    } catch (err) { $("login-err").textContent = "Нет связи. Проверьте интернет."; }
+    finally { $("login-ok").disabled = false; }
+  });
+  $("btn-logout").addEventListener("click", () => { SheetDB.auth.logout(); state.canWrite = false; state.myName = ""; setStatus(countText()); render(); SheetDB.db.refresh().catch(() => {}); });
 
   // ---------- wiring ----------
   for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => {
@@ -1132,21 +1396,30 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
     try { localStorage.setItem("ft-view", state.view); } catch (e) {}
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["tree", "anc", "desc", "all", "list"].includes(v)) state.view = v; } catch (e) {}
+  try { const v = localStorage.getItem("ft-view"); if (["tree", "anc", "desc", "all", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
 
-  (() => {
-    state.canWrite = false; state.loaded = true;
-    let data = { people: [], updated: "" };
-    try { data = JSON.parse(document.getElementById("tree-data").textContent); } catch (e) {}
-    state.people = new Map((data.people || []).map((p) => [p.id, p]));
-    if (!P(state.focus) && data.start && P(data.start)) state.focus = data.start;
-    const n = state.people.size;
-    const word = [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "человека" : "человек";
-    setStatus(n ? n + " " + word + " в древе" + (data.updated ? " · обновлено " + data.updated : "") : "");
-    render();
+  (async () => {
+    if (!SheetDB.configured) { setStatus("Сайт ещё не подключён к таблице с данными.", true); render(); return; }
+    state.db = SheetDB.db; state.assets = SheetDB.assets;
+    if (SheetDB.auth.code) {
+      try { const me = await SheetDB.auth.login(SheetDB.auth.code); if (me) { state.canWrite = true; state.myName = me.name; } else SheetDB.auth.logout(); } catch (e) {}
+    }
+    state.db.collection("photos").onSnapshot((snap) => {
+      state.photos = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
+      if (document.querySelector("dialog[open]")) return;
+      if (state.people.size) render();
+    }, () => {});
+    const timer = setTimeout(() => { if (!state.loaded) setStatus("Не получается связаться с базой. Данные могут быть неполными.", true); }, 15000);
+    state.db.collection("people").onSnapshot((snap) => {
+      state.people = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
+      clearTimeout(timer); state.loaded = true;
+      setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
+      if (document.querySelector("dialog[open]")) return;
+      render();
+    }, () => { clearTimeout(timer); state.loaded = true; setStatus("Не удалось загрузить данные. Обновите страницу позже.", true); render(); });
   })();
 })();
 </script>
