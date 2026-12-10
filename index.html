@@ -1793,7 +1793,7 @@ const SheetDB = (() => {
 
   // ---------- живая фотография: ветер качает крону (WebGL) ----------
   const WIND_FS = `precision mediump float;
-uniform sampler2D P, B; uniform float t, season; varying vec2 v;
+uniform sampler2D P, B; uniform float t, season, grey; varying vec2 v;
 const float X0 = .2195, XW = .66;
 float leafy(vec3 c) { return clamp((c.g - c.b) * 3.5, 0., 1.) * clamp((c.g - c.r * .8) * 6., 0., 1.); }
 vec3 side(vec2 q) {
@@ -1822,11 +1822,13 @@ void main() {
   s2 = mix(s2, vec3(.93, .95, .92), clamp(.15 + dist * 2.2, 0., .9));
   float e = smoothstep(-.02, .16, u) * smoothstep(1.02, .84, u);
   vec3 col = mix(s2, c, e);
+  float L = dot(col, vec3(.299, .587, .114));
+  col = mix(col, vec3(L * 1.03, L, L * .96) * .96 + .03, grey);
   gl_FragColor = vec4(col, 1. - smoothstep(.986, 1., y));
 }`;
   function oakWind(cv) {
     if (oak.wind && oak.wind.raf) cancelAnimationFrame(oak.wind.raf);
-    const st = oak.wind = { season: 0, s: 0, vis: true, last: 0, dirty: true };
+    const base = oak.base || { season: 0, grey: 0 }, st = oak.wind = { season: base.season, s: base.season, grey: base.grey, g: base.grey, vis: true, last: 0, dirty: true };
     const img = new Image(); img.decoding = "async"; img.src = "img/bereza.webp";
     const coarse = matchMedia("(pointer: coarse)").matches;
     img.onload = () => {
@@ -1857,7 +1859,7 @@ void main() {
       const small = document.createElement("canvas"); small.width = 48; small.height = 72; small.getContext("2d").drawImage(img, 0, 0, 48, 72);
       tex(0, img); tex(1, small);
       gl.uniform1i(gl.getUniformLocation(prog, "P"), 0); gl.uniform1i(gl.getUniformLocation(prog, "B"), 1);
-      const uT = gl.getUniformLocation(prog, "t"), uS = gl.getUniformLocation(prog, "season");
+      const uT = gl.getUniformLocation(prog, "t"), uS = gl.getUniformLocation(prog, "season"), uG = gl.getUniformLocation(prog, "grey");
       if ("IntersectionObserver" in window) new IntersectionObserver((es) => { st.vis = es[0].isIntersecting; }).observe(cv);
       const t0 = performance.now();
       const frame = (now) => {
@@ -1869,10 +1871,11 @@ void main() {
         st.last = now;
         if (fit()) st.dirty = true;
         const ds = st.season - st.s; if (Math.abs(ds) > .002) { st.s += ds * .07; st.dirty = true; }
+        const dg = st.grey - st.g; if (Math.abs(dg) > .002) { st.g += dg * .06; st.dirty = true; }
         if (calm && !st.dirty) return;
         st.dirty = false;
         gl.viewport(0, 0, cv.width, cv.height);
-        gl.uniform1f(uT, calm ? 0 : (now - t0) / 1000); gl.uniform1f(uS, st.s);
+        gl.uniform1f(uT, calm ? 0 : (now - t0) / 1000); gl.uniform1f(uS, st.s); gl.uniform1f(uG, st.g);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
       st.raf = requestAnimationFrame(frame);
@@ -1948,7 +1951,7 @@ void main() {
     for (let i = 0; i < n; i++) {
       const p = oakToWrap(550 + (Math.random() - .5) * 480, -220 + Math.random() * 420); if (!p) return;
       const leaf = el("div", { class: "fx-leaf" }); leaf.style.left = p.x + "px"; leaf.style.top = p.y + "px";
-      leaf.style.background = ["#8fbb57", "#a5c96b", "#c9b85a", "#d9a441", "#77a548"][Math.floor(Math.random() * 5)];
+      leaf.style.background = (oak.wind && oak.wind.grey > .5 ? ["#9a9a96", "#b4b4b0", "#85857f"] : ["#8fbb57", "#a5c96b", "#c9b85a", "#d9a441", "#77a548"])[Math.floor(Math.random() * (oak.wind && oak.wind.grey > .5 ? 3 : 5))];
       oak.fx.append(leaf);
       const fall = (OAK.G - 60) * p.s * (.55 + Math.random() * .45), drift = (Math.random() - .3) * 120 * p.s, dur = 5000 + Math.random() * 3500;
       const a = leaf.animate([{ transform: "translate(0,0) rotate(0deg)", opacity: 0 }, { opacity: .95, offset: .1 }, { transform: `translate(${drift * .5}px, ${fall * .5}px) rotate(${200 + Math.random() * 200}deg)`, offset: .5 }, { transform: `translate(${drift}px, ${fall}px) rotate(${420 + Math.random() * 300}deg)`, opacity: 0 }], { duration: dur, delay: i * 120, easing: "ease-in", fill: "both" });
@@ -1997,6 +2000,12 @@ void main() {
     for (const p of childrenOf(f.id)) { push(year(p.birthDate), g(p, "Родился сын ", "Родилась дочь ") + nm(p), "birth"); push(year(p.deathDate), g(p, "Умер сын ", "Умерла дочь ") + nm(p), "death"); }
     return out.sort((a, c) => a.y - c.y);
   }
+  // цвет дерева по возрасту: юность — весна, зрелость — лето, старость — осень
+  const ageSeason = (age) => age <= 15 ? -1 : age < 30 ? (age - 30) / 15 : age <= 55 ? 0 : age < 75 ? (age - 55) / 20 : 1;
+  function oakSetBase(season, grey) {
+    oak.base = { season, grey };
+    if (oak.wind) { oak.wind.season = season; oak.wind.grey = grey; }
+  }
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
     const ly = lifeYears().get(f.id) || {};
@@ -2005,6 +2014,9 @@ void main() {
     oak.L.tl.replaceChildren(layer); oak.L.hit.replaceChildren(hitg);
     if (oak.tip) oak.tip.hidden = true;
     oak.tlHide = null;
+    // ушедший человек — дерево без красок; живой — цвет по нынешнему возрасту
+    const gone = ly.endKind ? ly.endKind !== "alive" : !!f.deathDate;
+    oakSetBase(ly.b ? ageSeason(Math.max(ly.d || NOW, ly.b) - ly.b) : 0, gone ? 1 : 0);
     if (!ly.b) return;
     const b = ly.b, e = Math.max(b + 1, ly.d || NOW), approx = !ly.bKnown;
     const tl = oak.tl = { b, e, approx, y: (Y) => BY - (Y - b) / (e - b) * (BY - TY), yr: (y) => b + (BY - y) / (BY - TY) * (e - b) };
@@ -2035,8 +2047,8 @@ void main() {
       const y = tl.y(Y), hw = birchHW(y);
       guide.setAttribute("x1", f1(xOf(y) - hw - 10)); guide.setAttribute("x2", f1(xOf(y) + hw + 10)); guide.setAttribute("y1", f1(y)); guide.setAttribute("y2", f1(y)); guide.setAttribute("visibility", "visible");
       // время года и свет — по возрасту: юность — весна, зрелость — лето, старость — осень и закат
-      const fr = (Y - b) / Math.max(1, e - b), season = fr < .22 ? "s-spring" : fr > .7 ? "s-autumn" : "s-summer";
-      oak.svg.classList.remove("s-spring", "s-summer", "s-autumn"); oak.svg.classList.add(season); if (oak.wind) oak.wind.season = fr < .22 ? -1 : fr > .7 ? 1 : 0;
+      const sa = ageSeason(Y - b), season = sa < -.5 ? "s-spring" : sa > .5 ? "s-autumn" : "s-summer";
+      oak.svg.classList.remove("s-spring", "s-summer", "s-autumn"); oak.svg.classList.add(season); if (oak.wind) { oak.wind.season = ageSeason(Y - b); oak.wind.grey = 0; }
       if (oak.lastY !== Y) { oak.lastY = Y; if (fam.some((x) => x.y === Y && x.kind === "death")) oakLeafFall(10); }
       const age = Y - b, rows = [el("b", { text: (approx ? "≈ " : "") + Y + (age > 0 ? " · " + f.firstName + ": " + age + " " + yearsWord(age) : "") })];
       for (const x of fam) if (x.y === Y) rows.push(el("span", { class: "tip-fam " + x.kind, text: x.text }));
@@ -2049,7 +2061,7 @@ void main() {
       if (left + tw > wrap.scrollLeft + wrap.clientWidth - 8) left = Math.max(8, c.x - wr.left + wrap.scrollLeft - tw - 2 * (hw + 14) * oak.svg.getScreenCTM().a);
       oak.tip.style.left = left + "px"; oak.tip.style.top = Math.max(6, c.y - wr.top - oak.tip.offsetHeight / 2) + "px";
     };
-    const hide = () => { oak.tip.hidden = true; guide.setAttribute("visibility", "hidden"); oak.svg.classList.remove("s-spring", "s-summer", "s-autumn"); oak.lastY = null; if (oak.wind) oak.wind.season = 0; };
+    const hide = () => { oak.tip.hidden = true; guide.setAttribute("visibility", "hidden"); oak.svg.classList.remove("s-spring", "s-summer", "s-autumn"); oak.lastY = null; if (oak.wind && oak.base) { oak.wind.season = oak.base.season; oak.wind.grey = oak.base.grey; } };
     hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show); hit.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") hide(); });
     oak.tlHide = hide;
   }
