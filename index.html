@@ -231,19 +231,35 @@ details.rel[open] > summary { margin-bottom: 10px; }
 details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .autofill { font-size: 12px; color: var(--accent); }
 .autofill:empty { display: none; }
-/* Древо: ствол — выбранный человек; полупрозрачное живое дерево */
-.oak-wrap { border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #f6faf6 0%, #ffffff 52%, #f7f4ef 100%); }
+/* Древо-берёза: ствол — жизнь выбранного человека */
+.oak-wrap { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #f7faf3 0%, #ffffff 52%, #f7f4ef 100%); }
 .oak-svg { display: block; width: 100%; height: auto; }
 .oak-canopy { transform-box: fill-box; transform-origin: 50% 100%; animation: oakSway 9s ease-in-out infinite alternate; }
-.oak-deco path { fill: #8a6a52; opacity: .2; }
-.oak-trunk > path:first-child { opacity: .62; }
-.oak-trunk .bark { fill: none; stroke: #fff; stroke-opacity: .16; stroke-width: 2; stroke-linecap: round; }
+.oak-deco .dk { fill: #4a413a; fill-opacity: .42; }
+.oak-deco .wt, .oak-limb .wt { fill: #f3f0ea; fill-opacity: .85; }
+.twig { fill: none; stroke: #5b4f46; stroke-width: .8; stroke-opacity: .5; stroke-linecap: round; }
+.oak-trunk .bark-body { opacity: .9; stroke: #9d968b; stroke-width: .8; stroke-opacity: .5; }
 .oak-grass { fill: none; stroke: #9cc28a; stroke-width: 3; stroke-linecap: round; opacity: .6; }
-.oak-limb { fill: #7d5d45; fill-opacity: .5; transition: fill .3s, fill-opacity .3s; }
-.oak-limb.root { fill: #8b6a4e; fill-opacity: .45; }
-.oak-limb.hl { fill: #e0b04a; fill-opacity: .7; }
+.oak-limb .dk { fill: #4a413a; fill-opacity: .5; transition: fill .3s, fill-opacity .3s; }
+.oak-limb.root .dk { fill: #8b7a6a; fill-opacity: .42; }
+.oak-limb.hl .dk { fill: #e0b04a; fill-opacity: .8; }
 .oak-marry { fill: none; stroke: #c49a45; stroke-width: 2; stroke-dasharray: 3 6; stroke-linecap: round; }
-.oak-leafset { transform-box: fill-box; transform-origin: 50% 80%; animation: oakRustle 6s ease-in-out infinite alternate; }
+.oak-leafset { transform-box: fill-box; transform-origin: 50% 0%; animation: oakRustle 6s ease-in-out infinite alternate; }
+.oak-tlset { animation: tlIn .7s ease .45s backwards; }
+.tl-mark { fill: #2c2723; fill-opacity: .55; }
+.tl-yr { font-family: var(--f-data); font-size: 10.5px; fill: #8a8a8f; font-weight: 500; paint-order: stroke; stroke: rgb(255 255 255 / .85); stroke-width: 3px; }
+.tl-end { fill: #1d1d1f; font-weight: 600; }
+.tl-ev { stroke: #c0883a; stroke-width: 1.4; stroke-opacity: .45; stroke-linecap: round; }
+.tl-dot { stroke: #fff; stroke-width: 1.5; }
+.tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
+.tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.oak-hit { cursor: ns-resize; }
+.oak-tip { max-width: 300px; z-index: 6; }
+.oak-tip b { font-size: 14px; }
+.oak-tip .tip-fam::before { content: "● "; }
+.oak-tip .tip-fam.birth::before, .oak-tip .tip-fam.self::before { color: #8fd07a; }
+.oak-tip .tip-fam.death::before { color: #b8b8bd; }
+.oak-tip .tip-ev { opacity: .8; margin-top: 2px; }
 .oak-medal { cursor: pointer; }
 .oak-medal:focus { outline: none; }
 .oak-medal .ring { fill: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / .18)); transition: filter .25s; }
@@ -255,9 +271,10 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-medal.me .ring { stroke: rgb(255 255 255 / .9); stroke-width: 3; filter: drop-shadow(0 6px 18px rgb(60 40 20 / .35)); }
 .oak-medal.me .lbl { stroke: rgb(255 255 255 / .95); }
 .oak-medal:hover .ring, .oak-medal.hl .ring, .oak-medal:focus-visible .ring { filter: drop-shadow(0 0 0 2px #e0a93b) drop-shadow(0 4px 12px rgb(224 169 59 / .55)); }
-@keyframes oakSway { from { transform: rotate(-.5deg); } to { transform: rotate(.5deg); } }
-@keyframes oakRustle { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
-@media (prefers-reduced-motion: reduce) { .oak-canopy, .oak-leafset { animation: none !important; } }
+@keyframes oakSway { from { transform: rotate(-.4deg); } to { transform: rotate(.4deg); } }
+@keyframes oakRustle { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes tlIn { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .oak-canopy, .oak-leafset, .oak-tlset { animation: none !important; } }
 
 /* Линии жизни */
 .life-wrap { position: relative; }
@@ -1572,15 +1589,18 @@ const SheetDB = (() => {
     for (const d of document.querySelectorAll("dialog[open]")) d.close();
     setStatus("Код больше не действует. Войдите заново или попросите новый код у Влада.", true); render();
   }
-  // ---------- древо-картинка ----------
-  // Ствол — выбранный человек. Корни — предки, боковые ветви — братья и сёстры, верхние ветви — дети, внуки, правнуки.
-  // При выборе другого человека медальоны плавно переезжают: новый встаёт в ствол, прежний уходит на свою ветвь.
+  // ---------- древо-картинка: берёза ----------
+  // У корня ствола — выбранный человек, сам ствол — его жизнь, от рождения внизу до сегодняшнего дня (или смерти) наверху.
+  // Корни — предки, боковые ветви — братья и сёстры, ветви кроны — дети (растут из ствола в год рождения), выше внуки и правнуки.
+  // При выборе другого человека медальоны плавно переезжают: новый встаёт к стволу, прежний уходит на свою ветвь.
   const oak = { svg: null, nodes: new Map(), edges: new Map(), anim: 0, vb: null, hover: null };
   const SVGNS = "http://www.w3.org/2000/svg";
   const sv = (tag, a = {}, ...kids) => { const n = document.createElementNS(SVGNS, tag); for (const k in a) if (a[k] != null) n.setAttribute(k, a[k]); for (const c of kids.flat()) if (c) n.append(c); return n; };
   const initials = (p) => (((p.firstName || "").match(/\p{L}/u) || ["?"])[0] + (((p.lastName || "").match(/\p{L}/u) || [""])[0])).toUpperCase();
-  const OAK = { W: 1000, G: 640, TOP: 420, CX: 500, CY: 540, R0: 40 };
-  const LEAF = ["#6fa57c", "#86b98f", "#9fcaa3", "#5e9a6e", "#b3d7b5", "#7bb084", "#a8c98a"];
+  const OAK = { W: 1000, G: 640, TOP: 262, CX: 500, CY: 598, R0: 40, BY: 538, TY: 290 };
+  // полуширина ствола берёзы на высоте y: тонкий вверху, расширяется к земле
+  const birchHW = (y) => { const { G, TOP } = OAK, t = Math.max(0, Math.min(1, (y - TOP) / (G - TOP))); return 15 + t * 17 + Math.pow(Math.max(0, (y - (G - 80)) / 80), 2) * 30; };
+  const LEAF = ["#93b957", "#a9c96a", "#7fa648", "#bcd47e", "#8cb35f", "#c6da8d", "#6f9a44"];
   const hashStr = (s) => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
   const seeded = (n) => { let s = n % 233280; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
   const easeIO = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1589,15 +1609,15 @@ const SheetDB = (() => {
   const leafPath = (len, w) => `M0 ${f1(-len)} Q ${f1(w)} 0 0 ${f1(len)} Q ${f1(-w)} 0 0 ${f1(-len)}Z`;
 
   // Ветка — сужающаяся кривая Безье, нарисованная заливкой: так она выглядит живой, а не линией.
-  function taper(x0, y0, c1x, c1y, c2x, c2y, x1, y1, w0, w1) {
+  function taper(x0, y0, c1x, c1y, c2x, c2y, x1, y1, w0, w1, tEnd = 1) {
     const N = 18, A = [], B = [];
     for (let i = 0; i <= N; i++) {
-      const t = i / N, m = 1 - t;
+      const t = i / N * tEnd, m = 1 - t;
       const x = m * m * m * x0 + 3 * m * m * t * c1x + 3 * m * t * t * c2x + t * t * t * x1;
       const y = m * m * m * y0 + 3 * m * m * t * c1y + 3 * m * t * t * c2y + t * t * t * y1;
       const dx = 3 * m * m * (c1x - x0) + 6 * m * t * (c2x - c1x) + 3 * t * t * (x1 - c2x);
       const dy = 3 * m * m * (c1y - y0) + 6 * m * t * (c2y - c1y) + 3 * t * t * (y1 - c2y);
-      const l = Math.hypot(dx, dy) || 1, w = lerp(w0, w1, Math.pow(t, .8)) / 2;
+      const l = Math.hypot(dx, dy) || 1, w = lerp(w0, w1, Math.pow(t / tEnd, .8)) / 2;
       A.push(f1(x - dy / l * w) + " " + f1(y + dx / l * w)); B.push(f1(x + dy / l * w) + " " + f1(y - dx / l * w));
     }
     return "M" + A.join(" L") + " L" + B.reverse().join(" L") + "Z";
@@ -1606,7 +1626,7 @@ const SheetDB = (() => {
   function oakLayout(f) {
     const { W, G, CX, CY } = OAK, L = new Map();
     const add = (p, x, y, r, kind, parent) => { if (!p || L.has(p.id)) return false; L.set(p.id, { p, x, y, r, kind, parent }); return true; };
-    add(f, CX, CY, 54, "me", null);
+    add(f, CX, CY, 50, "me", null);
     // корни: предки по нумерации Аненталя (отец 2k, мать 2k+1)
     const rootR = [0, 40, 34, 29, 25], anc = new Map([[1, f]]);
     for (let g = 1; g <= 4; g++) for (let k = 2 ** g; k < 2 ** (g + 1); k++) {
@@ -1619,7 +1639,7 @@ const SheetDB = (() => {
     const kids = childrenOf(f.id);
     const leaves = (p, d) => d >= 3 ? 1 : Math.max(1, childrenOf(p.id).reduce((s, c) => s + leaves(c, d + 1), 0));
     const total = kids.reduce((s, c) => s + leaves(c, 1), 0);
-    const span = Math.min(820, 170 + total * 125), ys = [0, 318, 200, 88], rs = [0, 38, 32, 27], cnt = [0, 0, 0, 0];
+    const span = Math.min(820, 170 + total * 125), ys = [0, 196, 86, -22], rs = [0, 38, 32, 27], cnt = [0, 0, 0, 0];
     const place = (p, a, b, d, parent) => {
       const crowd = (b - a) < 100 && cnt[d]++ % 2 ? -30 : 0;
       if (!add(p, (a + b) / 2, ys[d] + crowd, rs[d], "crown", parent) || d >= 3) return;
@@ -1627,13 +1647,13 @@ const SheetDB = (() => {
       for (const c of cs) { const w = (b - a) * leaves(c, d + 1) / tl; place(c, c0, c0 + w, d + 1, p.id); c0 += w; }
     };
     let c0 = CX - span / 2;
-    for (const k of kids) { const w = span * leaves(k, 1) / (total || 1); place(k, c0, c0 + w, 1, "@top"); c0 += w; }
+    for (const k of kids) { const w = span * leaves(k, 1) / (total || 1); const yb = +year(k.birthDate); place(k, c0, c0 + w, 1, "@trunk" + (yb || "")); c0 += w; }
     // боковые ветви: старшие братья и сёстры слева, младшие справа
     const sibs = siblingsOf(f).filter((s) => !L.has(s.id));
     // каждый следующий — на ветви повыше, чтобы ветви не перекрывали друг друга
     const side = (list, dir) => {
       const gx = Math.min(100, 330 / Math.max(1, list.length)), gy = Math.min(60, 190 / Math.max(1, list.length));
-      list.forEach((s, i) => add(s, CX + dir * (175 + i * gx), 470 - i * gy, 32, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
+      list.forEach((s, i) => add(s, CX + dir * (180 + i * gx), 452 - i * gy, 32, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
     };
     const fy = year(f.birthDate), left = [], right = [];
     for (const s of sibs) { const y = year(s.birthDate); (y && fy ? (y <= fy ? left : right) : (left.length <= right.length ? left : right)).push(s); }
@@ -1641,80 +1661,113 @@ const SheetDB = (() => {
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
     const spouse = spousesOf(f).find((s) => !L.has(s.id));
-    if (spouse) add(spouse, CX + 132, 604, 30, "spouse", f.id);
+    if (spouse) add(spouse, CX + 128, 612, 30, "spouse", f.id);
     return L;
   }
 
   function oakAnchor(ref, n) {
     const { CX, TOP, G } = OAK;
-    if (ref === "@top") return { x: CX + Math.max(-20, Math.min(20, (n.x - CX) / 9)), y: TOP + 8, r: 0 };
-    if (ref.startsWith("@side")) { const i = +ref.slice(6) || 0; return { x: CX + (ref[5] === "L" ? -1 : 1) * (40 - i * 3), y: 494 - i * 24, r: 0 }; }
-    if (ref === "@baseL") return { x: CX - 40, y: G + 6, r: 0 };
-    if (ref === "@baseR") return { x: CX + 40, y: G + 6, r: 0 };
+    if (ref.startsWith("@trunk")) {
+      // ребёнок растёт из ствола на высоте года своего рождения
+      const yb = +ref.slice(6), y = yb && oak.tl ? Math.max(TOP + 10, Math.min(OAK.BY - 40, oak.tl.y(yb))) : TOP + 8;
+      return { x: CX + Math.sign(n.x - CX || 1) * Math.min(birchHW(y) * .5, Math.abs(n.x - CX)), y, r: 0 };
+    }
+    if (ref.startsWith("@side")) { const i = +ref.slice(6) || 0, y = 500 - i * 26; return { x: CX + (ref[5] === "L" ? -1 : 1) * birchHW(y) * .7, y, r: 0 }; }
+    if (ref === "@baseL") return { x: CX - 44, y: G + 6, r: 0 };
+    if (ref === "@baseR") return { x: CX + 44, y: G + 6, r: 0 };
     const o = oak.nodes.get(ref); return o ? o.cur : null;
   }
 
-  function edgeD(kind, a, n) {
+  // форма ветви: [x0, y0, c1x, c1y, c2x, c2y, x1, y1, w0, w1]
+  function edgeG(kind, a, n) {
     if (kind === "root") {
       const dy = n.y - a.y, w0 = Math.max(5, n.r * .42);
-      return taper(a.x, a.y + a.r * .5, a.x, a.y + dy * .5, n.x, n.y - dy * .45, n.x, n.y - n.r * .4, a.r ? w0 * 1.25 : w0 * 1.6, w0 * .5);
+      return [a.x, a.y + a.r * .5, a.x, a.y + dy * .5, n.x, n.y - dy * .45, n.x, n.y - n.r * .4, a.r ? w0 * 1.25 : w0 * 1.6, w0 * .5];
     }
     if (kind === "sib") {
       const dx = n.x - a.x;
-      return taper(a.x, a.y, a.x + dx * .45, a.y - 6, n.x - dx * .35, n.y + 18, n.x, n.y, 15, 5);
+      return [a.x, a.y, a.x + dx * .45, a.y - 10, n.x - dx * .35, n.y + 18, n.x, n.y, 13, 4];
     }
-    const dy = a.y - n.y, w0 = a.r ? Math.max(6, a.r * .24) : 18;
-    return taper(a.x, a.y - a.r * .5, a.x, a.y - dy * .45, n.x, n.y + dy * .5, n.x, n.y + n.r * .4, w0, Math.max(3.5, n.r * .14));
+    const dy = a.y - n.y, dx = n.x - a.x, w0 = a.r ? Math.max(6, a.r * .24) : 13;
+    return [a.x, a.y - a.r * .5, a.x + dx * .2, a.y - dy * .5, n.x - dx * .05, n.y + dy * .45, n.x, n.y + n.r * .4, w0, Math.max(3, n.r * .12)];
   }
+  // у берёзы ветка у основания белая, к концу темнеет
+  function edgeD(kind, a, n) { return taper(...edgeG(kind, a, n)); }
+  function edgeWhite(kind, a, n) { const g = edgeG(kind, a, n); return taper(...g.slice(0, 8), g[8] * .88, g[8] * .5, .45); }
 
+  // крона у каждого человека: свисающие веточки берёзы с мелкими листьями
   function leafCluster(id) {
-    const rnd = seeded(hashStr(id)), g = sv("g", { class: "oak-leafset" });
+    const rnd = seeded(hashStr(id)), g = sv("g", { class: "oak-leafset" }), outer = sv("g", {}, g);
     g.style.animationDelay = (-rnd() * 6).toFixed(2) + "s"; g.style.animationDuration = (5 + rnd() * 3).toFixed(1) + "s";
-    for (let i = 0; i < 38; i++) {
-      const a = rnd() * Math.PI * 2, d = 34 + rnd() * 50;
-      let x = Math.cos(a) * d, y = Math.sin(a) * d * .85 - 12; if (y > 22) y = -y * .6;
-      const len = 8 + rnd() * 9, rot = a * 180 / Math.PI + 90 + (rnd() - .5) * 80;
-      g.append(sv("path", { d: leafPath(len, len * .48), transform: `translate(${f1(x)} ${f1(y)}) rotate(${rot.toFixed(0)})`, fill: LEAF[Math.floor(rnd() * LEAF.length)], "fill-opacity": (.22 + rnd() * .38).toFixed(2) }));
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1, x0 = side * (30 + rnd() * 50), y0 = -18 - rnd() * 40, h = 38 + rnd() * 58, dx = side * (6 + rnd() * 22);
+      const qx = x0 + dx * .6, qy = y0 - 16, x1 = x0 + dx, y1 = y0 + h;
+      g.append(sv("path", { class: "twig", d: `M ${f1(x0)} ${f1(y0)} Q ${f1(qx)} ${f1(qy)} ${f1(x1)} ${f1(y1)}` }));
+      for (let j = 1; j <= 7; j++) {
+        const t = j / 8, m = 1 - t, x = m * m * x0 + 2 * m * t * qx + t * t * x1, y = m * m * y0 + 2 * m * t * qy + t * t * y1, len = 3.5 + rnd() * 4;
+        g.append(sv("path", { d: leafPath(len, len * .62), transform: `translate(${f1(x + (rnd() - .5) * 6)} ${f1(y)}) rotate(${(180 + (rnd() - .5) * 90).toFixed(0)})`, fill: LEAF[Math.floor(rnd() * LEAF.length)], "fill-opacity": (.4 + rnd() * .4).toFixed(2) }));
+      }
     }
-    return g;
+    for (let i = 0; i < 22; i++) {
+      const a = rnd() * Math.PI * 2, d = 26 + rnd() * 52, len = 3.5 + rnd() * 4.5;
+      g.append(sv("path", { d: leafPath(len, len * .62), transform: `translate(${f1(Math.cos(a) * d)} ${f1(Math.sin(a) * d * .7 - 22)}) rotate(${(rnd() * 360).toFixed(0)})`, fill: LEAF[Math.floor(rnd() * LEAF.length)], "fill-opacity": (.3 + rnd() * .4).toFixed(2) }));
+    }
+    return outer;
   }
 
   function oakSkeleton() {
     const { W, G, TOP, CX } = OAK;
     const svg = sv("svg", { class: "oak-svg", role: "img", viewBox: `0 0 ${W} 1100` });
     svg.append(sv("defs", {},
-      sv("linearGradient", { id: "oakBark", x1: "0", x2: "1" }, sv("stop", { offset: "0", "stop-color": "#6d5240" }), sv("stop", { offset: ".5", "stop-color": "#a1826a" }), sv("stop", { offset: "1", "stop-color": "#5f4635" })),
+      sv("linearGradient", { id: "birchBark", x1: "0", x2: "1" }, ...[[0, "#aaa49a"], [.18, "#e4e0d8"], [.38, "#f8f6f1"], [.7, "#e9e5dd"], [1, "#b3ada3"]].map(([o, c]) => sv("stop", { offset: o, "stop-color": c }))),
+      sv("linearGradient", { id: "birchBase", x1: "0", y1: "1", x2: "0", y2: "0" }, sv("stop", { offset: "0", "stop-color": "#3f362f", "stop-opacity": ".85" }), sv("stop", { offset: "1", "stop-color": "#3f362f", "stop-opacity": "0" })),
       sv("linearGradient", { id: "oakSoil", x1: "0", y1: "0", x2: "0", y2: "1" }, sv("stop", { offset: "0", "stop-color": "#d8cbb8", "stop-opacity": ".38" }), sv("stop", { offset: "1", "stop-color": "#d8cbb8", "stop-opacity": "0" })),
-      sv("radialGradient", { id: "oakGlow", cx: "50%", cy: "50%", r: "50%" }, sv("stop", { offset: "0", "stop-color": "#dcefdc", "stop-opacity": ".9" }), sv("stop", { offset: "1", "stop-color": "#dcefdc", "stop-opacity": "0" }))));
+      sv("radialGradient", { id: "oakGlow", cx: "50%", cy: "50%", r: "50%" }, sv("stop", { offset: "0", "stop-color": "#e6f0d2", "stop-opacity": ".85" }), sv("stop", { offset: "1", "stop-color": "#e6f0d2", "stop-opacity": "0" }))));
     svg.append(sv("rect", { x: -200, y: G, width: W + 400, height: 1400, fill: "url(#oakSoil)" }));
-    // общая полупрозрачная крона
-    const canopy = sv("g", { class: "oak-canopy" }), rnd = seeded(97);
-    canopy.append(sv("ellipse", { cx: CX, cy: 245, rx: 470, ry: 235, fill: "url(#oakGlow)" }));
-    for (let i = 0; i < 340; i++) {
-      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()), x = CX + Math.cos(a) * rr * 440, y = 250 + Math.sin(a) * rr * 215;
-      if (y > TOP + 20 && Math.abs(x - CX) < 60) continue;
-      const len = 9 + rnd() * 12;
-      canopy.append(sv("path", { d: leafPath(len, len * .46), transform: `translate(${f1(x)} ${f1(y)}) rotate(${(rnd() * 360).toFixed(0)})`, fill: LEAF[Math.floor(rnd() * LEAF.length)], "fill-opacity": (.1 + rnd() * .2).toFixed(2) }));
+    const rnd = seeded(97), dark = "#3a332e";
+    // крона берёзы: лёгкое облако мелких листьев
+    const canopy = sv("g", { class: "oak-canopy" });
+    canopy.append(sv("ellipse", { cx: CX, cy: 130, rx: 420, ry: 250, fill: "url(#oakGlow)" }));
+    for (let i = 0; i < 620; i++) {
+      const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()), x = CX + Math.cos(a) * rr * 400, y = 140 + Math.sin(a) * rr * 225;
+      const len = 3.5 + rnd() * 5;
+      canopy.append(sv("path", { d: leafPath(len, len * .62), transform: `translate(${f1(x)} ${f1(y)}) rotate(${(rnd() * 360).toFixed(0)})`, fill: LEAF[Math.floor(rnd() * LEAF.length)], "fill-opacity": (.14 + rnd() * .26).toFixed(2) }));
     }
-    // сучья без людей, чтобы дерево было деревом и при пустой кроне
+    // свои ветви берёзы: поднимаются от ствола, концы свисают плакучими прядями
     const limbs = sv("g", { class: "oak-deco" });
-    for (const [x, y, w] of [[205, 255, 11], [795, 255, 11], [330, 140, 9], [670, 140, 9], [455, 60, 8], [560, 85, 8], [130, 360, 7], [870, 360, 7]]) {
-      const ax = CX + Math.sign(x - CX) * 14, ay = TOP + 14;
-      const c1x = ax + (x - CX) * .55, c1y = ay - 25, c2x = x - (x - CX) * .12, c2y = y + (ay - y) * .35;
-      limbs.append(sv("path", { d: taper(ax, ay, c1x, c1y, c2x, c2y, x, y, w, 1.2) }));
-      for (const [t, side] of [[.5, 1], [.72, -1]]) {
-        const m = 1 - t, px = m * m * m * ax + 3 * m * m * t * c1x + 3 * m * t * t * c2x + t * t * t * x, py = m * m * m * ay + 3 * m * m * t * c1y + 3 * m * t * t * c2y + t * t * t * y;
-        const ex = px + Math.sign(x - CX || 1) * side * 55, ey = py - 70;
-        limbs.append(sv("path", { d: taper(px, py, px + (ex - px) * .3, py - 30, ex, ey + 25, ex, ey, w * .45, .8) }));
+    const lead = [CX, TOP + 4, CX - 4, TOP - 120, CX + 6, -40, CX + 2, -105, 30, 2];
+    limbs.append(sv("path", { class: "dk", d: taper(...lead) }), sv("path", { class: "wt", d: taper(...lead.slice(0, 8), 29, 6, .7) }));
+    for (const [sy, x, y, w] of [[TOP + 150, 235, 130, 10], [TOP + 125, 770, 105, 10], [TOP + 80, 320, 10, 9], [TOP + 60, 690, -5, 9], [TOP + 10, 430, -80, 7], [TOP - 20, 585, -70, 7], [TOP + 195, 170, 270, 7], [TOP + 185, 835, 255, 7], [TOP + 30, 250, -30, 6], [TOP + 40, 760, -35, 6]]) {
+      const dir = Math.sign(x - CX), ax = CX + dir * birchHW(sy) * .55, ay = sy;
+      const g = [ax, ay, ax + (x - ax) * .35, ay - (ay - y) * .6, x - (x - ax) * .2, y - 20, x, y + 14, w, 1.2];
+      limbs.append(sv("path", { class: "dk", d: taper(...g) }), sv("path", { class: "wt", d: taper(...g.slice(0, 8), w * .9, w * .45, .4) }));
+      for (let k = 0; k < 7; k++) {
+        const t = .35 + k * .1, m = 1 - t;
+        const px = m * m * m * g[0] + 3 * m * m * t * g[2] + 3 * m * t * t * g[4] + t * t * t * g[6], py = m * m * m * g[1] + 3 * m * m * t * g[3] + 3 * m * t * t * g[5] + t * t * t * g[7];
+        const h = 45 + rnd() * 70, dx = dir * (8 + rnd() * 18);
+        limbs.append(sv("path", { class: "twig", d: `M ${f1(px)} ${f1(py)} Q ${f1(px + dx)} ${f1(py - 10)} ${f1(px + dx * 1.4)} ${f1(py + h)}` }));
+        for (let j = 1; j <= 6; j++) {
+          const tt = j / 7, mm = 1 - tt, lx = mm * mm * px + 2 * mm * tt * (px + dx) + tt * tt * (px + dx * 1.4), ly = mm * mm * py + 2 * mm * tt * (py - 10) + tt * tt * (py + h), len = 3.5 + rnd() * 4;
+          limbs.append(sv("path", { d: leafPath(len, len * .62), transform: `translate(${f1(lx + (rnd() - .5) * 7)} ${f1(ly)}) rotate(${(180 + (rnd() - .5) * 90).toFixed(0)})`, fill: LEAF[Math.floor(rnd() * LEAF.length)], "fill-opacity": (.3 + rnd() * .4).toFixed(2) }));
+        }
       }
     }
-    // ствол: широкий у земли, в нём — выбранный человек
-    const trunk = sv("g", { class: "oak-trunk" },
-      sv("path", { d: `M ${CX - 92} ${G + 12} C ${CX - 52} ${G - 18}, ${CX - 60} ${TOP + 110}, ${CX - 34} ${TOP} C ${CX - 14} ${TOP - 16}, ${CX + 14} ${TOP - 16}, ${CX + 34} ${TOP} C ${CX + 60} ${TOP + 110}, ${CX + 52} ${G - 18}, ${CX + 92} ${G + 12} Z`, fill: "url(#oakBark)" }),
-      ...[-30, -14, 4, 22, 36].map((dx, i) => sv("path", { class: "bark", d: `M ${CX + dx * .55} ${TOP + 10} C ${CX + dx * .8 + (i % 2 ? 6 : -6)} ${TOP + 90}, ${CX + dx * 1.1} ${G - 80}, ${CX + dx * 1.6} ${G + 4}` })));
+    // ствол: белая кора с чёрными чечевичками, у земли — тёмная потрескавшаяся
+    const wob = (y) => Math.sin(y / 63) * 2.5;
+    const outline = (y0, y1) => { const L = [], R = []; for (let y = y1; y >= y0; y -= 6) { L.push(f1(CX + wob(y) - birchHW(y)) + " " + y); R.push(f1(CX + wob(y) + birchHW(y)) + " " + y); } return "M" + L.join(" L") + " L" + R.reverse().join(" L") + "Z"; };
+    const trunk = sv("g", { class: "oak-trunk" }, sv("path", { class: "bark-body", d: outline(TOP, G + 12), fill: "url(#birchBark)" }));
+    for (let i = 0; i < 170; i++) {
+      const y = TOP + 6 + rnd() * (G - TOP - 70), hw = birchHW(y), x = CX + wob(y) + (rnd() - .5) * hw * 1.5, l = 3 + rnd() * hw * .7, th = .7 + rnd() * 1.8;
+      trunk.append(sv("path", { class: "lent", d: `M ${f1(x - l / 2)} ${f1(y)} Q ${f1(x)} ${f1(y - th)} ${f1(x + l / 2)} ${f1(y)} Q ${f1(x)} ${f1(y + th)} ${f1(x - l / 2)} ${f1(y)}Z`, "fill-opacity": (.3 + rnd() * .55).toFixed(2), fill: dark }));
+    }
+    trunk.append(sv("path", { d: outline(G - 95, G + 12), fill: "url(#birchBase)" }));
+    for (let i = 0; i < 34; i++) {
+      const x = CX + (rnd() - .5) * birchHW(G) * 1.7, h = 15 + rnd() * 60, w = 1.5 + rnd() * 3.5;
+      trunk.append(sv("path", { d: taper(x, G + 8, x + (rnd() - .5) * 6, G - h * .4, x + (rnd() - .5) * 8, G - h * .8, x + (rnd() - .5) * 6, G - h, w, .5), fill: dark, "fill-opacity": (.45 + rnd() * .4).toFixed(2) }));
+    }
     const mk = (c) => sv("g", { class: c });
-    oak.L = { canopy, limbs, roots: mk("oak-roots"), trunk, branches: mk("oak-branches"), leaves: mk("oak-leaves"), medals: mk("oak-medals") };
-    svg.append(canopy, oak.L.roots, limbs, trunk, oak.L.branches, sv("path", { class: "oak-grass", d: `M 20 ${G + 8} Q 250 ${G - 6} ${CX} ${G + 6} T ${W - 20} ${G + 4}` }), oak.L.leaves, oak.L.medals);
+    oak.L = { canopy, limbs, roots: mk("oak-roots"), trunk, branches: mk("oak-branches"), tl: mk("oak-tl"), leaves: mk("oak-leaves"), hit: mk("oak-hitg"), medals: mk("oak-medals") };
+    svg.append(canopy, oak.L.roots, limbs, oak.L.branches, trunk, oak.L.tl, sv("path", { class: "oak-grass", d: `M 20 ${G + 8} Q 250 ${G - 6} ${CX} ${G + 6} T ${W - 20} ${G + 4}` }), oak.L.leaves, oak.L.hit, oak.L.medals);
     return svg;
   }
 
@@ -1761,8 +1814,8 @@ const SheetDB = (() => {
       if (!n || !a) { e.el.style.opacity = 0; continue; }
       e.op = e.op1 ? lerp(e.op0, 1, Math.max(0, (t - .3) / .7)) : e.op0 * Math.max(0, 1 - t * 2.4);
       e.el.style.opacity = e.op.toFixed(3);
-      if (e.kind === "spouse") e.el.setAttribute("d", `M ${f1(a.x + a.r * .9)} ${f1(a.y + 12)} Q ${f1((a.x + n.cur.x) / 2)} ${f1(Math.max(a.y, n.cur.y) + 34)} ${f1(n.cur.x - n.cur.r)} ${f1(n.cur.y + 4)}`);
-      else e.el.setAttribute("d", edgeD(e.kind, a, n.cur));
+      if (e.kind === "spouse") e.p1.setAttribute("d", `M ${f1(a.x + a.r * .9)} ${f1(a.y + 12)} Q ${f1((a.x + n.cur.x) / 2)} ${f1(Math.max(a.y, n.cur.y) + 34)} ${f1(n.cur.x - n.cur.r)} ${f1(n.cur.y + 4)}`);
+      else { e.p1.setAttribute("d", edgeD(e.kind, a, n.cur)); if (e.p2) e.p2.setAttribute("d", edgeWhite(e.kind, a, n.cur)); }
     }
     const v = oak.vb, top = lerp(v.from[0], v.to[0], k), h = lerp(v.from[1], v.to[1], k);
     v.cur = [top, h]; oak.svg.setAttribute("viewBox", `0 ${f1(top)} ${OAK.W} ${f1(h)}`);
@@ -1780,6 +1833,73 @@ const SheetDB = (() => {
     render();
   }
 
+  // ---------- ствол как шкала жизни ----------
+  const yearsWord = (n) => n % 10 === 1 && n % 100 !== 11 ? "год" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "года" : "лет";
+  function oakFamilyEvents(f, b, e) {
+    const out = [], g = (p, m, w) => p.gender === "f" ? w : m;
+    const push = (y, text, kind) => { y = +y; if (y && y >= b && y <= e) out.push({ y, text, kind }); };
+    const nm = (p) => p.firstName || shortName(p);
+    push(year(f.birthDate), g(f, "Родился", "Родилась") + (f.birthPlace ? " — " + f.birthPlace : ""), "self");
+    push(year(f.deathDate), g(f, "Умер", "Умерла") + (f.deathPlace ? " — " + f.deathPlace : ""), "death");
+    for (const p of parentsOf(f)) push(year(p.deathDate), g(p, "Умер отец, ", "Умерла мать, ") + nm(p), "death");
+    for (const p of spousesOf(f)) { push(year(p.deathDate), g(p, "Умер муж, ", "Умерла жена, ") + nm(p), "death"); }
+    for (const p of siblingsOf(f)) { push(year(p.birthDate), g(p, "Родился брат ", "Родилась сестра ") + nm(p), "birth"); push(year(p.deathDate), g(p, "Умер брат ", "Умерла сестра ") + nm(p), "death"); }
+    for (const p of childrenOf(f.id)) { push(year(p.birthDate), g(p, "Родился сын ", "Родилась дочь ") + nm(p), "birth"); push(year(p.deathDate), g(p, "Умер сын ", "Умерла дочь ") + nm(p), "death"); }
+    return out.sort((a, c) => a.y - c.y);
+  }
+  function oakTimeline(f) {
+    const { CX, BY, TY } = OAK;
+    const ly = lifeYears().get(f.id) || {};
+    oak.tl = null;
+    const layer = sv("g", { class: "oak-tlset" }), hitg = sv("g", {});
+    oak.L.tl.replaceChildren(layer); oak.L.hit.replaceChildren(hitg);
+    if (oak.tip) oak.tip.hidden = true;
+    oak.tlHide = null;
+    if (!ly.b) return;
+    const b = ly.b, e = Math.max(b + 1, ly.d || NOW), approx = !ly.bKnown;
+    const tl = oak.tl = { b, e, approx, y: (Y) => BY - (Y - b) / (e - b) * (BY - TY), yr: (y) => b + (BY - y) / (BY - TY) * (e - b) };
+    const xOf = (y) => CX + Math.sin(y / 63) * 2.5;
+    const fam = tl.fam = oakFamilyEvents(f, b, e);
+    // десятилетия — как тёмные полоски на коре, с подписью года
+    const step = e - b > 70 ? 10 : 5;
+    for (let Y = Math.ceil((b + 1) / step) * step; Y < e; Y += step) {
+      const y = tl.y(Y), hw = birchHW(y);
+      layer.append(sv("path", { class: "tl-mark", d: `M ${f1(xOf(y) - hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y - 2.2)} ${f1(xOf(y) + hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y + 2.2)} ${f1(xOf(y) - hw * .62)} ${f1(y)}Z` }));
+      if (Y % 10 === 0) layer.append(sv("text", { class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, document.createTextNode(String(Y))));
+    }
+    layer.append(sv("text", { class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, document.createTextNode((approx ? "≈" : "") + b)));
+    layer.append(sv("text", { class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, document.createTextNode(ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e)));
+    // события страны — короткие насечки слева, семейные — точки на коре
+    for (const [Y] of EVENTS) if (Y > b && Y < e) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
+    for (const ev of fam) { const y = tl.y(ev.y); layer.append(sv("circle", { class: "tl-dot " + ev.kind, cx: f1(xOf(y) + (ev.kind === "death" ? 6 : -6)), cy: f1(y), r: 4.2 })); }
+    const guide = sv("line", { class: "tl-guide", visibility: "hidden" });
+    hitg.append(guide);
+    const hit = sv("rect", { class: "oak-hit", x: CX - 75, y: TY - 12, width: 150, height: BY - TY + 22, fill: "transparent" });
+    hitg.append(hit);
+    const show = (ev) => {
+      const pt = oak.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const sp = pt.matrixTransform(oak.svg.getScreenCTM().inverse());
+      let Y = Math.round(tl.yr(sp.y));
+      const near = fam.find((x) => Math.abs(tl.y(x.y) - sp.y) < 6); if (near) Y = near.y;
+      Y = Math.max(b, Math.min(e, Y));
+      const y = tl.y(Y), hw = birchHW(y);
+      guide.setAttribute("x1", f1(xOf(y) - hw - 10)); guide.setAttribute("x2", f1(xOf(y) + hw + 10)); guide.setAttribute("y1", f1(y)); guide.setAttribute("y2", f1(y)); guide.setAttribute("visibility", "visible");
+      const age = Y - b, rows = [el("b", { text: (approx ? "≈ " : "") + Y + (age > 0 ? " · " + f.firstName + ": " + age + " " + yearsWord(age) : "") })];
+      for (const x of fam) if (x.y === Y) rows.push(el("span", { class: "tip-fam " + x.kind, text: x.text }));
+      let best = null; for (const [Yy, t] of EVENTS) if (Math.abs(Yy - Y) <= 2 && (!best || Math.abs(Yy - Y) < Math.abs(best[0] - Y))) best = [Yy, t];
+      if (best) rows.push(el("span", { class: "tip-ev", text: (best[0] !== Y ? best[0] + ": " : "") + best[1] }));
+      oak.tip.replaceChildren(...rows); oak.tip.hidden = false;
+      const wrap = oak.tip.parentNode, wr = wrap.getBoundingClientRect(), p2 = oak.svg.createSVGPoint(); p2.x = xOf(y) + hw + 14; p2.y = y;
+      const c = p2.matrixTransform(oak.svg.getScreenCTM());
+      let left = c.x - wr.left + wrap.scrollLeft; const tw = oak.tip.offsetWidth;
+      if (left + tw > wrap.scrollLeft + wrap.clientWidth - 8) left = Math.max(8, c.x - wr.left + wrap.scrollLeft - tw - 2 * (hw + 14) * oak.svg.getScreenCTM().a);
+      oak.tip.style.left = left + "px"; oak.tip.style.top = Math.max(6, c.y - wr.top - oak.tip.offsetHeight / 2) + "px";
+    };
+    const hide = () => { oak.tip.hidden = true; guide.setAttribute("visibility", "hidden"); };
+    hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show); hit.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") hide(); });
+    oak.tlHide = hide;
+  }
+
   function renderOak() {
     const f = P(state.focus); if (!f) return;
     const main = $("main");
@@ -1789,9 +1909,10 @@ const SheetDB = (() => {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("span", { class: "meta", text: "Ствол — выбранный человек. Внизу корни — предки, по бокам — братья и сёстры, вверху — дети и внуки. Нажмите на любого, и он встанет в ствол." })),
-        el("div", { class: "oak-wrap" }, oak.svg), oak.empty);
+        el("div", { class: "tree-head" }, oak.head, el("span", { class: "meta", text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Нажмите на любого, и он встанет к стволу." })),
+        el("div", { class: "oak-wrap" }, oak.svg, oak.tip = el("div", { class: "life-tip oak-tip", hidden: true })), oak.empty);
       oak.svg.addEventListener("mouseleave", () => oakHover(null));
+      oak.svg.addEventListener("pointerdown", (ev) => { if (!ev.target.classList.contains("oak-hit") && oak.tlHide) oak.tlHide(); });
     }
     oak.head.textContent = "Древо: " + shortName(f);
     oak.svg.setAttribute("aria-label", "Семейное древо: " + fullName(f));
@@ -1799,6 +1920,7 @@ const SheetDB = (() => {
     const hasK = [...L.values()].some((t) => t.kind === "crown" || t.kind === "sib");
     oak.empty.textContent = hasK ? "" : "Крона пока пустая: здесь появятся дети, внуки, братья и сёстры.";
     oak.empty.hidden = hasK;
+    oakTimeline(f);
     // откуда растут новые медальоны: из текущего места родителя на дереве
     const startOf = (t, depth = 0) => {
       const o = t.parent && !t.parent.startsWith("@") && oak.nodes.get(t.parent);
@@ -1841,14 +1963,16 @@ const SheetDB = (() => {
       want.add(key);
       let e = oak.edges.get(key);
       if (!e) {
-        e = { id, parent: t.parent, kind, op: 0, el: sv("path", { class: kind === "spouse" ? "oak-marry" : "oak-limb " + kind }) };
+        e = { id, parent: t.parent, kind, op: 0 };
+        if (kind === "spouse") e.el = e.p1 = sv("path", { class: "oak-marry" });
+        else { e.p1 = sv("path", { class: "dk" }); e.el = sv("g", { class: "oak-limb " + kind }, e.p1); if (kind !== "root") { e.p2 = sv("path", { class: "wt" }); e.el.append(e.p2); } }
         (kind === "root" ? oak.L.roots : oak.L.branches).append(e.el); oak.edges.set(key, e);
       }
       e.op0 = e.op; e.op1 = 1;
     }
     for (const [key, e] of oak.edges) if (!want.has(key)) { e.op0 = e.op; e.op1 = 0; e.el.classList.remove("hl"); }
     // рамка: верх по самой высокой ветви, низ по самому глубокому корню
-    let top = 20, bot = OAK.G + 90;
+    let top = -150, bot = OAK.G + 90;
     for (const t of L.values()) { top = Math.min(top, t.y - t.r - 50); bot = Math.max(bot, t.y + t.r + 62); }
     const target = [top, bot - top];
     oak.vb = { from: oak.vb ? oak.vb.cur : target, to: target, cur: oak.vb ? oak.vb.cur : target };
