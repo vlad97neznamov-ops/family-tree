@@ -183,6 +183,29 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .spouse-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .spouse-list label { flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); }
 .spouse-list input { width: auto; }
+.picker { display: flex; flex-direction: column; gap: 6px; }
+.picker .pk-q { width: 100%; }
+.picker .pk-chips:empty::before { content: "Пока никто не выбран"; font-size: 13px; color: var(--muted, #6e6e73); }
+.picker .pk-res { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
+.picker .pk-res:not(:empty) { border: 1px solid var(--line); }
+.pk-item { all: unset; cursor: pointer; padding: 7px 10px; font-size: 14px; color: var(--ink); background: #fff; border-bottom: 1px solid var(--line); }
+.pk-item:last-child { border-bottom: 0; }
+.pk-item:hover, .pk-item:focus-visible { background: #f0f4ff; }
+.pk-item small, .pk-chips small { color: #6e6e73; font-size: 12px; }
+.dctl { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.dctl select { width: auto; flex: 0 0 auto; }
+.dctl input { flex: 1 1 120px; min-width: 0; }
+.dctl .draw { flex-basis: 100%; }
+.ph-del { color: #c0392b; }
+.ph-del-ask { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+.oak-medal > g { transition: transform .25s ease; }
+@media (hover: hover) { .oak-medal:hover > g { transform: scale(1.28); } }
+.oak-show { position: absolute; z-index: 7; width: 190px; padding: 6px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgb(0 0 0 / .25); pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.oak-show.on { opacity: 1; transform: none; }
+.oak-show .sh-box { position: relative; width: 100%; aspect-ratio: 1; border-radius: 9px; overflow: hidden; background: #eee; }
+.oak-show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+.oak-show img.cur { opacity: 1; }
+.oak-show .sh-cap { font-size: 12px; color: #4a4a4f; padding: 5px 2px 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .formfoot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
 .formerr { color: var(--danger); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -277,6 +300,16 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .tree-cut .pith { fill: #8a6a42; }
 .oak-wrap { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #eef3ea 0%, #f3efe6 50%, #f7f4ef 100%); }
 .oak-svg { display: block; width: 100%; height: auto; position: relative; }
+.oak-wrap { touch-action: pan-y; cursor: grab; }
+.oak-wrap.dragging { cursor: grabbing; }
+.oak-wrap.dragging .oak-medal { cursor: grabbing; }
+.oak-stage { position: relative; transform-origin: 0 0; will-change: transform; }
+.oak-stage.glide { transition: transform .45s ease; }
+.oak-zoom { position: absolute; right: 12px; top: 12px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+.oak-zoom button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; background: rgb(255 255 255 / .88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 8px rgb(0 0 0 / .2); font-size: 20px; line-height: 38px; color: #1d1d1f; cursor: pointer; }
+.oak-zoom button:hover { background: #fff; }
+.oak-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; background: rgb(0 0 0 / .55); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
+.oak-hint.off { opacity: 0; }
 .oak-photo { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1000 / 990; display: block; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
 .oak-photo.ready { opacity: 1; }
 .oak-soil { transition: filter 1.2s ease; }
@@ -511,8 +544,8 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
   .nav-in { gap: 10px; padding-block: 8px; }
   .brand { font-size: 0; gap: 0; }
   .brand svg { width: 26px; height: 26px; }
-  .oak-wrap { overflow-x: auto; scrollbar-width: none; }
-  .oak-svg, .oak-photo { width: 760px; max-width: none; }
+  .oak-stage { width: 760px; }
+  .oak-zoom button { width: 34px; height: 34px; line-height: 34px; }
   .hero .sub { display: none; }
   .nav .tabs { order: 3; width: 100%; display: flex; overflow-x: auto; scrollbar-width: none; }
   .nav .tabs::-webkit-scrollbar { display: none; }
@@ -597,9 +630,9 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
         <select id="f-gender"><option value="">не указан</option><option value="m">мужской</option><option value="f">женский</option><option value="o">другой / небинарный</option></select>
       </label>
       <span></span>
-      <label>Дата рождения<input id="f-bdate" placeholder="12.03.1931 или около 1900" autocomplete="off"><span class="hint">Можно только год или «около 1890»</span></label>
+      <label>Дата рождения<input id="f-bdate" type="hidden"><span class="dctl" id="d-bdate"></span><span class="hint">Если точной даты нет, выберите «Только год» или «Около года»</span></label>
       <label>Место рождения<input id="f-bplace" placeholder="с. Красное, Тамбовская губ." autocomplete="off"></label>
-      <label>Дата смерти<input id="f-ddate" placeholder="пусто, если жив(а)" autocomplete="off"></label>
+      <label>Дата смерти<input id="f-ddate" type="hidden"><span class="dctl" id="d-ddate"></span></label>
       <label>Место смерти / захоронения<input id="f-dplace" autocomplete="off"></label>
     </div>
     <details class="rel" id="f-rel">
@@ -611,11 +644,11 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
       </div>
       <div>
         <div class="hint" style="margin-bottom:6px">Супруг(а)</div>
-        <div class="spouse-list" id="f-spouses"></div>
+        <div class="picker" id="f-spouses"></div>
       </div>
       <div>
         <div class="hint" style="margin-bottom:6px">Братья и сёстры <span>(с общими родителями связываются сами)</span></div>
-        <div class="spouse-list" id="f-siblings"></div>
+        <div class="picker" id="f-siblings"></div>
       </div>
       </div>
     </details>
@@ -649,13 +682,13 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
       <label>Год съёмки<input id="ph-year" placeholder="1964 или около 1975" autocomplete="off"><span class="hint">Можно прикинуть по возрасту: «папе тут лет 7»</span></label>
       <label>Место<input id="ph-place" autocomplete="off"></label>
     </div>
-    <fieldset><legend>Кто на фото</legend><div class="spouse-list" id="ph-people"></div></fieldset>
-    <fieldset><legend>Возможно, на фото (под вопросом)</legend><div class="spouse-list" id="ph-guess"></div></fieldset>
+    <fieldset><legend>Кто на фото</legend><div class="picker" id="ph-people"></div></fieldset>
+    <fieldset><legend>Возможно, на фото (под вопросом)</legend><div class="picker" id="ph-guess"></div></fieldset>
     <label>Заметки<textarea id="ph-note"></textarea></label>
     <div class="meta" id="ph-src"></div>
     <div class="formfoot">
       <span class="formerr" id="ph-err" role="alert"></span>
-      <div class="actions"><button type="button" id="ph-cancel">Закрыть</button><button type="submit" class="primary" id="ph-save">Сохранить</button></div>
+      <div class="actions"><button type="button" id="ph-del" class="ph-del">Удалить фото</button><span class="ph-del-ask" id="ph-del-ask" hidden>Удалить этот снимок из архива? <button type="button" id="ph-del-yes" class="ph-del">Да, удалить</button><button type="button" id="ph-del-no">Нет</button></span><button type="button" id="ph-cancel">Закрыть</button><button type="submit" class="primary" id="ph-save">Сохранить</button></div>
     </div>
   </form>
 </dialog>
@@ -1512,6 +1545,83 @@ const SheetDB = (() => {
   });
   $("btn-rel").addEventListener("click", () => openRel(state.focus, state.me && P(state.me) && state.me !== state.focus ? state.me : state.prevFocus));
 
+  // ---------- выбор людей: поиск вместо стены галочек ----------
+  // Подпись человека: полное ФИО, девичья фамилия, годы, а если фамилии нет или ФИО повторяется — кем приходится.
+  const relTag = (o) => {
+    const f = o.gender === "f", kid = childrenOf(o.id)[0]; if (kid) return (f ? "мать" : "отец") + " — " + shortName(kid);
+    const sp = spousesOf(o)[0]; if (sp) return (f ? "жена" : "муж") + " — " + shortName(sp);
+    const par = parentsOf(o)[0]; if (par) return (f ? "дочь" : "сын") + " — " + shortName(par);
+    return "";
+  };
+  function personTag(o) {
+    const base = fullName(o) + (o.maidenName && o.maidenName !== o.lastName ? " (урожд. " + o.maidenName + ")" : "");
+    const dup = !o.lastName || [...state.people.values()].some((x) => x.id !== o.id && fullName(x) === fullName(o));
+    const extra = [years(o), dup ? relTag(o) : ""].filter(Boolean).join(" · ");
+    return [base, extra];
+  }
+  const tagNodes = (o) => { const [a, b] = personTag(o); return [a, b ? el("small", { text: " · " + b }) : null]; };
+  function picker(box, ids, exclude) {
+    const sel = new Set(ids.filter((x) => P(x) && x !== exclude));
+    const cands = [...state.people.values()].filter((o) => o.id !== exclude);
+    const chips = el("div", { class: "pk-chips spouse-list" }), res = el("div", { class: "pk-res" });
+    const q = el("input", { type: "search", class: "pk-q", placeholder: "Найти: начните вводить фамилию или имя", autocomplete: "off" });
+    const changed = () => box.dispatchEvent(new Event("change", { bubbles: true }));
+    const drawChips = () => chips.replaceChildren(...[...sel].map(P).filter(Boolean).sort(byBirth).map((o) => el("label", {},
+      el("input", { type: "checkbox", value: o.id, checked: true, onchange: (e) => { if (!e.target.checked) { sel.delete(o.id); drawChips(); drawRes(); } } }), ...tagNodes(o))));
+    const drawRes = () => {
+      const t = normq(q.value).split(/\s+/).filter(Boolean);
+      if (!t.length) return res.replaceChildren();
+      const m = cands.filter((o) => !sel.has(o.id) && t.every((w) => normq(fullName(o) + " " + (o.maidenName || "") + " " + years(o)).includes(w))).sort(byBirth).slice(0, 8);
+      res.replaceChildren(...(m.length ? m.map((o) => el("button", { type: "button", class: "pk-item", onclick: () => { sel.add(o.id); q.value = ""; drawChips(); drawRes(); changed(); q.focus(); } }, ...tagNodes(o)))
+        : [el("div", { class: "hint", text: "Никого не нашлось" })]));
+    };
+    q.addEventListener("input", drawRes);
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = res.querySelector(".pk-item"); if (b) b.click(); } });
+    box.replaceChildren(chips, q, res); drawChips();
+  }
+
+  // ---------- даты: календарь или год, один формат ----------
+  // Храним как «12.03.1931», «1931» или «около 1931». Непонятные старые записи не теряем.
+  const dateUI = {};
+  function dateCtl(id, death) {
+    const box = $("d-" + id.slice(2)), hid = $(id);
+    const mode = el("select", { "aria-label": "Как известна дата" },
+      el("option", { value: "d", text: "Точная дата" }), el("option", { value: "y", text: "Только год" }), el("option", { value: "a", text: "Около года" }),
+      el("option", { value: "", text: death ? "Жив(а) / не указано" : "Неизвестна" }), ...(death ? [el("option", { value: "q", text: "Умер(ла), дата неизвестна" })] : []),
+      el("option", { value: "raw", text: "Как было записано" }));
+    const today = new Date().toISOString().slice(0, 10);
+    const dd = el("input", { type: "date", min: "1600-01-01", max: today, "aria-label": "Дата" });
+    const yy = el("input", { type: "number", min: "1600", max: today.slice(0, 4), step: "1", inputmode: "numeric", placeholder: "например, 1890", "aria-label": "Год" });
+    const raw = el("span", { class: "hint draw" });
+    let rawText = "";
+    const show = () => { const m = mode.value; dd.hidden = m !== "d"; yy.hidden = m !== "y" && m !== "a"; raw.hidden = m !== "raw"; mode.querySelector('[value="raw"]').hidden = !rawText; };
+    const write = () => {
+      const m = mode.value, y = String(yy.value || "").trim();
+      if (m === "d") { const [Y, M, D] = (dd.value || "").split("-"); hid.value = dd.value ? D + "." + M + "." + Y : ""; }
+      else if (m === "y") hid.value = /^\d{4}$/.test(y) ? y : "";
+      else if (m === "a") hid.value = /^\d{4}$/.test(y) ? "около " + y : "";
+      else if (m === "q") hid.value = "?";
+      else if (m === "raw") hid.value = rawText;
+      else hid.value = "";
+    };
+    mode.addEventListener("change", () => { show(); write(); (mode.value === "d" ? dd : yy).focus(); });
+    dd.addEventListener("input", write); yy.addEventListener("input", write);
+    box.replaceChildren(mode, dd, yy, raw);
+    dateUI[id] = { load(v) {
+      v = String(v || "").trim(); rawText = ""; dd.value = ""; yy.value = ""; raw.textContent = "";
+      let m;
+      if (!v) mode.value = "";
+      else if ((m = v.match(/^(\d{1,2})[.\/,\s-]+(\d{1,2})[.\/,\s-]+(\d{4})$/))) { mode.value = "d"; dd.value = m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); }
+      else if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/))) { mode.value = "d"; dd.value = v; }
+      else if ((m = v.match(/^(\d{4})\s*(г\.?|год)?$/i))) { mode.value = "y"; yy.value = m[1]; }
+      else if ((m = v.match(/^(около|ок\.?|примерно|приблизительно|~|≈|после|до)\s*(\d{4})/i))) { mode.value = "a"; yy.value = m[2]; }
+      else if (death && /^(\?|†\s*\??|умер.*)$/i.test(v)) mode.value = "q";
+      else { mode.value = "raw"; rawText = v; raw.textContent = "Записано: «" + v + "». Можно выбрать точную дату или год."; }
+      show(); write();
+    } };
+  }
+  dateCtl("f-bdate", false); dateCtl("f-ddate", true);
+
   // ---------- form ----------
   function fillSelect(sel, value, excludeId, preferGender) {
     const opts = [...state.people.values()].filter((p) => p.id !== excludeId).sort((a, b) => (a.gender === preferGender ? 0 : 1) - (b.gender === preferGender ? 0 : 1) || fullName(a).localeCompare(fullName(b), "ru"));
@@ -1526,17 +1636,14 @@ const SheetDB = (() => {
     $("f-last").value = p.lastName ?? prefill.lastName ?? "";
     $("f-first").value = p.firstName || ""; $("f-middle").value = p.middleName || ""; $("f-maiden").value = p.maidenName || "";
     $("f-gender").value = p.gender ?? prefill.gender ?? "";
-    $("f-bdate").value = p.birthDate || ""; $("f-bplace").value = p.birthPlace || "";
-    $("f-ddate").value = p.deathDate || ""; $("f-dplace").value = p.deathPlace || ""; $("f-notes").value = p.notes || "";
+    dateUI["f-bdate"].load(p.birthDate); $("f-bplace").value = p.birthPlace || "";
+    dateUI["f-ddate"].load(p.deathDate); $("f-dplace").value = p.deathPlace || ""; $("f-notes").value = p.notes || "";
     fillSelect($("f-father"), p.fatherId ?? prefill.fatherId, id, "m");
     fillSelect($("f-mother"), p.motherId ?? prefill.motherId, id, "f");
     const current = new Set(id ? spousesOf(p).map((s) => s.id) : (prefill.spouseId ? [prefill.spouseId] : []));
-    const box = $("f-spouses");
-    const cands = [...state.people.values()].filter((o) => o.id !== id).sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
-    const checks = (set) => cands.length ? cands.map((o) => el("label", {}, el("input", { type: "checkbox", value: o.id, checked: set.has(o.id) }), shortName(o))) : [el("span", { class: "hint", text: "Пока некого выбрать" })];
-    box.replaceChildren(...checks(current));
+    picker($("f-spouses"), [...current], id);
     const sibSet = new Set(id ? explicitSiblings(p) : (prefill.siblingId ? [prefill.siblingId] : []));
-    $("f-siblings").replaceChildren(...checks(sibSet));
+    picker($("f-siblings"), [...sibSet], id);
     $("f-rel").open = false; relSummary(); autoFill.reset(!id);
     $("form-err").textContent = "";
     $("form-save").disabled = false;
@@ -1575,24 +1682,27 @@ const SheetDB = (() => {
     if (/ой$/.test(last)) return last.slice(0, -2) + "ая";
     return last;
   }
+  // пол по имени — только чтобы подобрать окончание отчества, если пол не указан
+  const guessGender = (name) => { name = String(name || "").trim(); if (!name) return ""; if (PATRO[name]) return "m"; if (/[ая]$/i.test(name)) return "f"; if (/ь$/.test(name)) return ""; return "m"; };
   const autoFill = (() => {
-    let filled = { last: "", middle: "" }, on = false;
+    let filled = { last: "", middle: "", maiden: "" };
     function run() {
-      if (!on) return;
-      const dad = P($("f-father").value); const g = $("f-gender").value; const female = g === "f";
+      const dad = P($("f-father").value); const g = $("f-gender").value || guessGender($("f-first").value); const female = g === "f";
       const notes = [];
       if (dad) {
-        const want = { last: surnameFor(dad.lastName, female), middle: g ? patronymic(dad.firstName, female) : "" };
-        for (const [k, id] of [["last", "f-last"], ["middle", "f-middle"]]) {
+        const fam = surnameFor(dad.lastName, female), curLast = $("f-last").value.trim();
+        const want = { last: fam, middle: g ? patronymic(dad.firstName, female) : "", maiden: female && fam && curLast && curLast !== fam ? fam : "" };
+        for (const [k, id, word] of [["last", "f-last", "фамилия"], ["middle", "f-middle", "отчество"], ["maiden", "f-maiden", "девичья фамилия"]]) {
           const cur = $(id).value.trim();
-          if (want[k] && (!cur || cur === filled[k])) { $(id).value = want[k]; filled[k] = want[k]; notes.push(k === "last" ? "фамилия" : "отчество"); }
+          if (want[k] && (!cur || cur === filled[k]) && cur !== want[k]) { $(id).value = want[k]; filled[k] = want[k]; notes.push(word); }
         }
       }
-      $("f-auto").textContent = notes.length ? "Подставлено по отцу: " + notes.join(" и ") + ". Можно исправить." : (dad && !g ? "Укажите пол — подставлю отчество." : "");
+      $("f-auto").textContent = notes.length ? "Подставлено по отцу: " + notes.join(", ") + ". Можно исправить." : (dad && !g ? "Укажите пол — подставлю отчество." : "");
     }
-    return { reset(isNew) { filled = { last: "", middle: "" }; on = isNew; $("f-auto").textContent = ""; run(); }, run };
+    return { reset() { filled = { last: "", middle: "", maiden: "" }; $("f-auto").textContent = ""; run(); }, run };
   })();
   for (const id of ["f-father", "f-gender"]) $(id).addEventListener("change", () => { autoFill.run(); relSummary(); });
+  $("f-first").addEventListener("change", () => autoFill.run());
   for (const id of ["f-mother"]) $(id).addEventListener("change", relSummary);
   for (const id of ["f-spouses", "f-siblings"]) $(id).addEventListener("change", relSummary);
   $("pform").addEventListener("submit", async (e) => {
@@ -1727,7 +1837,7 @@ const SheetDB = (() => {
       const child = anc.get(k >> 1); if (!child) continue;
       const par = P(k % 2 ? child.motherId : child.fatherId); if (!par) continue;
       const x = 40 + ((k - 2 ** g + .5) / 2 ** g) * (W - 80);
-      if (add(par, x, G + 20 + g * 100 + (g === 4 && k % 2 ? 44 : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.set(k, par);
+      if (add(par, x, G + [0, 124, 234, 362, 500][g] + (g === 4 && k % 2 ? 76 : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.set(k, par);
     }
     // верхние ветви: дети, внуки, правнуки
     const kids = childrenOf(f.id);
@@ -2000,8 +2110,9 @@ void main() {
       if (!cv.isConnected) return;
       const gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: false, powerPreference: "low-power" });
       const fit = () => {
-        let dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth * dpr, h = cv.clientHeight * dpr;
-        if (w * h > 3.2e6) { const k = Math.sqrt(3.2e6 / (w * h)); w *= k; h *= k; }
+        let dpr = Math.min(window.devicePixelRatio || 1, 2) * Math.max(1, Math.min(oak.zk || 1, 3)), w = cv.clientWidth * dpr, h = cv.clientHeight * dpr;
+        const cap = (oak.zk || 1) > 1.05 ? 6e6 : 3.2e6;
+        if (w * h > cap) { const k = Math.sqrt(cap / (w * h)); w *= k; h *= k; }
         w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
         if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; return true; }
         return false;
@@ -2062,7 +2173,9 @@ void main() {
     const me = n.kind === "me";
     const label = sv("text", { class: "lbl", "text-anchor": "middle", y: 15, "font-size": me ? 21 : (n.lr || 40) >= 36 ? 18 : (n.lr || 40) >= 31 ? 16.5 : (n.lr || 40) >= 27 ? 14.5 : 13 });
     label.append(sv("tspan", { x: 0 }, document.createTextNode([p.firstName, me ? p.middleName : ""].filter(Boolean).join(" "))));
-    label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode((p.lastName || "") + (p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? " (" + p.maidenName + ")" : ""))));
+    const mdn = p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? "(" + p.maidenName + ")" : "";
+    label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode((p.lastName || "") + (mdn && me ? " " + mdn : ""))));
+    if (mdn && !me) label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode(mdn)));
     if (years(p)) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(years(p))));
     n.disk = disk; n.lbl = sv("g", {}, label);
     n.inner.replaceChildren(disk, n.lbl);
@@ -2078,6 +2191,30 @@ void main() {
       const n = oak.nodes.get(k); if (n) n.g.classList.add("hl");
       for (const e of oak.edges.values()) if (e.id === k && e.op1) e.el.classList.add("hl");
     }
+  }
+
+  // При наведении на медальон: через полсекунды — карточка-слайдшоу со снимками человека.
+  function oakShow(id, n) {
+    clearTimeout(oak.showT); clearInterval(oak.showI);
+    const box = oak.show; if (!box) return;
+    if (!id || !matchMedia("(hover: hover)").matches) { box.classList.remove("on"); return; }
+    oak.showT = setTimeout(() => {
+      const list = photosOf(id).filter((ph) => purl(ph)).slice(0, 12); if (!list.length || !n.g.isConnected) return;
+      const pic = box.querySelector(".sh-box"), cap = box.querySelector(".sh-cap");
+      pic.replaceChildren(...list.map((ph, i) => el("img", { src: purl(ph), alt: "", referrerpolicy: "no-referrer", class: i ? "" : "cur" })));
+      const capOf = (ph) => [ph.year, ph.place].filter(Boolean).join(" · ") || shortName(P(id));
+      cap.textContent = capOf(list[0]) + (list.length > 1 ? "  1/" + list.length : "");
+      const wr = box.parentNode.getBoundingClientRect(), r = n.g.getBoundingClientRect();
+      let left = r.left + r.width / 2 - wr.left - 101, top = r.top - wr.top - 236;
+      if (top < 6) top = r.bottom - wr.top + 10;
+      box.style.left = Math.max(6, Math.min(wr.width - 208, left)) + "px"; box.style.top = top + "px";
+      box.classList.add("on");
+      let k = 0;
+      if (list.length > 1) oak.showI = setInterval(() => {
+        const imgs = pic.children; imgs[k].classList.remove("cur"); k = (k + 1) % imgs.length; imgs[k].classList.add("cur");
+        cap.textContent = capOf(list[k]) + "  " + (k + 1) + "/" + list.length;
+      }, 1800);
+    }, 450);
   }
 
   function oakFrame(t) {
@@ -2150,7 +2287,76 @@ void main() {
   function oakGo(id) {
     if (id === state.focus) return;
     state.focus = id; history.replaceState(null, "", "#" + id);
-    render();
+    render(); oakZoomReset(true);
+  }
+
+  // ---------- древо как карта: тянуть, колёсико, щипок ----------
+  // Сцена (фото + SVG) двигается и масштабируется целиком; рамка остаётся на месте.
+  function oakZ() {
+    const W = oak.wrap.clientWidth, sw = oak.stage.offsetWidth || W;
+    const min = Math.min(1, W / sw), def = Math.max(min, Math.min(1, sw > W ? 1 : 1));
+    return { W, H: oak.wrap.clientHeight, sw, sh: oak.stage.offsetHeight, min, def };
+  }
+  function oakApply(glide) {
+    const z = oak.z, g = oakZ();
+    z.s = Math.max(g.min, Math.min(4, z.s));
+    const w = g.sw * z.s, h = g.sh * z.s;
+    z.x = w <= g.W ? (g.W - w) / 2 : Math.min(0, Math.max(g.W - w, z.x));
+    z.y = h <= g.H ? (g.H - h) / 2 : Math.min(0, Math.max(g.H - h, z.y));
+    oak.stage.classList.toggle("glide", !!glide);
+    oak.stage.style.transform = `translate(${z.x.toFixed(1)}px, ${z.y.toFixed(1)}px) scale(${z.s.toFixed(4)})`;
+    clearTimeout(oak.zkT); oak.zkT = setTimeout(() => { oak.zk = z.s; if (oak.wind) oak.wind.dirty = true; }, 250);
+  }
+  function oakZoomAt(f, cx, cy, glide) {
+    if (!oak.z) return; const z = oak.z, s1 = Math.max(oakZ().min, Math.min(4, z.s * f)), k = s1 / z.s;
+    z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s = s1; oakApply(glide);
+    if (oak.hint) oak.hint.classList.add("off");
+  }
+  function oakZoomBy(f) { if (!oak.wrap) return; oakZoomAt(f, oak.wrap.clientWidth / 2, oak.wrap.clientHeight / 2, true); }
+  function oakZoomReset(glide) {
+    if (!oak.wrap || !oak.wrap.isConnected) return;
+    const g = oakZ(); oak.z = { s: g.def, x: (g.W - g.sw * g.def) / 2, y: 0 }; oakApply(glide);
+  }
+  function oakPanZoom(wrap) {
+    const pts = new Map(); let start = null, moved = false;
+    const local = (e) => { const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const snap = () => {
+      const v = [...pts.values()], c = v.reduce((a, p) => [a[0] + p[0] / v.length, a[1] + p[1] / v.length], [0, 0]);
+      const d = v.length > 1 ? Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) : 0;
+      return { c, d, x: oak.z.x, y: oak.z.y, s: oak.z.s, n: v.length };
+    };
+    wrap.addEventListener("wheel", (e) => {
+      if (!oak.z) return; e.preventDefault();
+      const [x, y] = local(e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      oakZoomAt(Math.exp(-dy * (e.ctrlKey ? .01 : .0018)), x, y, false);
+    }, { passive: false });
+    wrap.addEventListener("pointerdown", (e) => {
+      if (!oak.z || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".oak-zoom")) return;
+      pts.set(e.pointerId, local(e)); start = snap(); if (pts.size === 1) moved = false;
+    });
+    wrap.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId) || !start) return;
+      pts.set(e.pointerId, local(e)); const now = snap();
+      if (now.n !== start.n) { start = now; return; }
+      const dx = now.c[0] - start.c[0], dy = now.c[1] - start.c[1];
+      if (!moved && Math.hypot(dx, dy) < 5 && !(now.n > 1 && Math.abs(now.d - start.d) > 5)) return;
+      if (!moved) { moved = true; wrap.classList.add("dragging"); try { wrap.setPointerCapture(e.pointerId); } catch (_) {} if (oak.hint) oak.hint.classList.add("off"); if (oak.tlHide) oak.tlHide(); oakShow(null); }
+      const z = oak.z;
+      if (now.n > 1 && start.d > 0) {
+        const s1 = Math.max(oakZ().min, Math.min(4, start.s * now.d / start.d)), k = s1 / start.s;
+        z.s = s1; z.x = now.c[0] - (start.c[0] - start.x) * k; z.y = now.c[1] - (start.c[1] - start.y) * k;
+      } else { z.x = start.x + dx; z.y = start.y + (e.pointerType === "touch" ? 0 : dy); }
+      oakApply(false);
+    });
+    const end = (e) => {
+      if (!pts.delete(e.pointerId)) return;
+      start = pts.size ? snap() : null;
+      if (!pts.size) { wrap.classList.remove("dragging"); if (moved) setTimeout(() => (moved = false), 0); }
+    };
+    wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
+    // после перетаскивания не считаем это нажатием на человека
+    wrap.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+    addEventListener("resize", () => { if (wrap.isConnected && oak.z) oakApply(false); });
   }
 
   // сколько потомков у человека (для толщины ветви)
@@ -2246,10 +2452,15 @@ void main() {
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
         el("div", { class: "tree-head" }, oak.head, el("span", { class: "meta", text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Нажмите на любого, и он встанет к стволу." })),
-        el("div", { class: "oak-wrap" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" }), oak.tip = el("div", { class: "life-tip oak-tip", hidden: true })), oak.empty,
+        oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
+          el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, "+"), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, "−"), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, "⤢")),
+          oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
+          oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))), oak.empty,
         el("p", { class: "meta oak-credit" }, "Фото: берёза — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Silver_Birch_(Betula_pendula)_-_Oslo,_Norway_2020-08-04.jpg", target: "_blank", rel: "noopener", text: "Ryan Hodnett" }), " (CC BY-SA 4.0), роща — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Efremov_-_2025_-_Betula_pendula_at_Kurgan.jpg", target: "_blank", rel: "noopener", text: "Юрий Д.К." }), " (CC BY 4.0), почва — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Earth_texture_01.jpg", target: "_blank", rel: "noopener", text: "Lionel Allorge" }), " (CC BY-SA 3.0). Wikimedia Commons."));
       oakWind(oak.cv);
       oakAmbient();
+      oakPanZoom(oak.wrap);
+      setTimeout(() => oak.hint && oak.hint.classList.add("off"), 4500);
       oak.svg.addEventListener("mouseleave", () => oakHover(null));
       oak.svg.addEventListener("pointerdown", (ev) => { if (!ev.target.classList.contains("oak-hit") && oak.tlHide) oak.tlHide(); });
     }
@@ -2277,7 +2488,8 @@ void main() {
         n.g = sv("g", { class: "oak-medal", tabindex: 0, role: "button" }); n.inner = sv("g", {}); n.g.append(n.inner);
         n.g.addEventListener("click", () => oakGo(id));
         n.g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); oakGo(id); } });
-        n.g.addEventListener("mouseenter", () => oakHover(id));
+        n.g.addEventListener("mouseenter", () => { oakHover(id); oakShow(id, n); });
+        n.g.addEventListener("mouseleave", () => oakShow(null));
         n.from = { ...n.cur };
         oak.nodes.set(id, n);
       }
@@ -2318,7 +2530,7 @@ void main() {
     for (const [key, e] of oak.edges) if (!want.has(key)) { e.op0 = e.op; e.op1 = 0; e.el.classList.remove("hl"); }
     // рамка: верх по самой высокой ветви, низ по самому глубокому корню
     const top = OAK.PY0; let bot = OAK.G + 90;
-    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + 62);
+    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + 80);
     const target = [top, bot - top];
     oak.vb = { from: oak.vb ? oak.vb.cur : target, to: target, cur: oak.vb ? oak.vb.cur : target };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2332,10 +2544,7 @@ void main() {
     };
     oakFrame(0);
     oak.anim = requestAnimationFrame(step);
-    if (fresh) {
-      const wrap = main.querySelector(".oak-wrap");
-      requestAnimationFrame(() => { if (wrap.scrollWidth > wrap.clientWidth) wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2; });
-    }
+    if (fresh) requestAnimationFrame(() => oakZoomReset(false));
   }
 
   // ---------- линии жизни ----------
@@ -2709,14 +2918,26 @@ void main() {
     $("ph-img").src = purl(ph, true); $("ph-img").alt = ph.title || ""; $("ph-img").referrerPolicy = "no-referrer";
     $("ph-title").value = ph.title || ""; $("ph-year").value = ph.year || ""; $("ph-place").value = ph.place || ""; $("ph-note").value = ph.note || "";
     $("ph-src").textContent = ph.source ? "Источник: " + ph.source : "";
-    const ppl = [...state.people.values()].sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
-    const mk = (box, field) => $(box).replaceChildren(...ppl.map((o) => el("label", {}, el("input", { type: "checkbox", value: o.id, checked: (ph[field] || []).includes(o.id) }), shortName(o))));
-    mk("ph-people", "people"); mk("ph-guess", "guessPeople");
+    picker($("ph-people"), ph.people || []); picker($("ph-guess"), ph.guessPeople || []);
+    $("ph-del").hidden = !state.canWrite; $("ph-del-ask").hidden = true;
     for (const i of $("phform").querySelectorAll("input,textarea")) i.disabled = !state.canWrite;
     $("ph-save").textContent = state.canWrite ? "Сохранить" : "Изменить"; $("ph-save").disabled = false; $("ph-err").textContent = "";
     $("phdlg").showModal();
   }
   $("ph-cancel").addEventListener("click", () => $("phdlg").close());
+  // удаление снимка: сначала переспрашиваем прямо в окне. Файл на Google Диске остаётся, убирается только запись в архиве.
+  $("ph-del").addEventListener("click", () => { $("ph-del").hidden = true; $("ph-del-ask").hidden = false; });
+  $("ph-del-no").addEventListener("click", () => { $("ph-del").hidden = false; $("ph-del-ask").hidden = true; });
+  $("ph-del-yes").addEventListener("click", async () => {
+    const id = state.editPhoto; if (!id || !state.db || !state.canWrite) return;
+    $("ph-del-yes").disabled = true; $("ph-err").textContent = "Удаляю…";
+    try {
+      for (const o of state.people.values()) if (o.avPhoto === id) await state.db.collection("people").doc(o.id).update({ avPhoto: "", avX: "", avY: "", avZ: "", avA: "" });
+      await state.db.collection("photos").doc(id).delete();
+      $("phdlg").close(); setStatus("Фото удалено."); render();
+    } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось удалить. Попробуйте ещё раз."; }
+    $("ph-del-yes").disabled = false;
+  });
   $("phform").addEventListener("submit", async (e) => {
     e.preventDefault();
     const id = state.editPhoto; if (!id || !state.db) return;
