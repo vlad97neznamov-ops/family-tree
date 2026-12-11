@@ -1835,14 +1835,21 @@ const float X0 = .2195, XW = .66;
 float leafy(vec3 c) { return clamp((c.g - c.b) * 3.5, 0., 1.) * clamp((c.g - c.r * .8) * 6., 0., 1.); }
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 // роща по бокам: фото берёзовой рощи, горизонт совмещён с газоном берёзы
+float skyness(vec3 c) {
+  float blue = clamp((c.b - max(c.r, c.g)) * 4., 0., 1.) * smoothstep(.45, .7, c.b);
+  float cloud = smoothstep(.72, .88, min(c.r, min(c.g, c.b)));
+  return max(blue, cloud);
+}
 vec3 grove(float x, float ys) {
-  float H = 760., top = 482. - .79 * H;
+  float H = 1000., top = 482. - .79 * H;
   float bv = clamp((ys - top) / H, .002, .785);
-  float bu = x < 500. ? .27 + x / (H * 1.5) : .70 + (x - 879.5) / (H * 1.5);
-  bu += sin(t * .6 + bv * 9. + bu * 14.) * .0022 * (1. - bv / .785);
+  float bu = .3 + x / (H * 1.5);
+  bu += sin(t * .6 + bv * 9. + bu * 14.) * .002 * (1. - bv / .785);
   vec3 c = texture2D(G, vec2(bu, bv)).rgb;
-  c = mix(c, vec3(dot(c, vec3(.33))), .1);
-  return mix(c, vec3(.82, .9, .97), .12 + .1 * (1. - bv));
+  float sk = skyness(c);
+  c = mix(c, vec3(.5, .67, .93), sk * .6);
+  c = mix(c, vec3(dot(c, vec3(.33))), .12 * (1. - sk));
+  return mix(c, vec3(.8, .87, .95), .1 * (1. - sk));
 }
 void main() {
   float u = (v.x - X0) / XW, y = v.y, xs = v.x * 1000., ys = -333.5 + y * 990.;
@@ -1855,11 +1862,14 @@ void main() {
   vec2 d = vec2(sway * .0065 * w + fl * .0018 * w * (.35 + l0), fl * .0011 * w * (.35 + l0) + abs(sway) * .0012 * w);
   vec3 c = texture2D(P, clamp(uv + d, 0., 1.)).rgb;
   c *= 1. + .06 * leafy(c) * step(y, .86) * w * sin(t * 1.7 + u * 29. + y * 19.);
+  // у краёв снимка небо берёзы заменяем рощей: дальние деревья встают позади, шва нет
+  float edgeW = (1. - smoothstep(.06, .34, u)) + smoothstep(.72, .96, u);
+  if (hasG > .5) c = mix(c, grove(xs, ys), clamp(skyness(c) * edgeW * 1.15, 0., 1.) * (1. - smoothstep(440., 500., ys)));
   // бока: вверху роща, у земли — продолжение газона (зеркально)
   float um = u < .5 ? abs(u) : 2. - u;
   vec3 lawn = texture2D(P, vec2(clamp(um, 0., 1.), y)).rgb;
   vec3 s2 = hasG > .5 ? mix(grove(xs, ys), lawn, smoothstep(462., 512., ys)) : lawn;
-  float e = smoothstep(-.01, .14, u) * smoothstep(1.01, .88, u);
+  float e = smoothstep(-.01, .09, u) * smoothstep(1.01, .92, u);
   vec3 col = mix(s2, c, e);
   float l = leafy(col) * (1. - smoothstep(445., 505., ys));
   vec3 gold = vec3(col.g * 1.12 + .1, col.g * .82 + .02, col.b * .45);
