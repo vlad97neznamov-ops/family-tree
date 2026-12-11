@@ -74,6 +74,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .tabs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .status { font-size: 13px; color: var(--muted); }
 .status.warn { color: var(--danger); }
+.up-status { text-align: left !important; margin: 6px 2px 0; min-height: 1em; }
 
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
@@ -740,14 +741,27 @@ const SheetDB = (() => {
   // Фото: сжимаем в браузере до 1600 px и отправляем на Google Диск владельца.
   const assets = {
     async upload(file) {
-      const bmp = await createImageBitmap(file);
-      const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-      const cv = document.createElement("canvas");
-      cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-      cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-      const blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
-      const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
-      const j = await post({ action: "upload", name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", base64: b64 });
+      const toB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+      // открываем снимок: сначала быстрым способом, потом через <img> (так Safari читает HEIC с iPhone)
+      let pic = null;
+      try { pic = await createImageBitmap(file); } catch (e) {
+        try { const img = new Image(), url = URL.createObjectURL(file); img.src = url; await img.decode(); pic = img; setTimeout(() => URL.revokeObjectURL(url), 1000); } catch (e2) { pic = null; }
+      }
+      let blob = null;
+      if (pic) {
+        const w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = Math.min(1, 1600 / Math.max(w, h));
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext("2d").drawImage(pic, 0, 0, cv.width, cv.height);
+        blob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.85));
+      }
+      if (blob && blob.size > 1000) {
+        const j = await post({ action: "upload", name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", base64: await toB64(blob) });
+        return { id: j.fileId };
+      }
+      // браузер не умеет открыть этот формат (например, HEIC в Chrome) — отправляем как есть, Google Диск сам сделает превью
+      if (file.size > 14 * 1024 * 1024) { const e = new Error("too_big"); e.code = "too_big"; throw e; }
+      const j = await post({ action: "upload", name: file.name, mime: file.type || "image/heic", base64: await toB64(file) });
       return { id: j.fileId };
     },
   };
@@ -2444,24 +2458,35 @@ void main() {
   };
   function uploadButton(personId) {
     if (!state.assets) return null;
-    if (!state.canWrite) return el("button", { type: "button", onclick: () => askLogin(() => {}) }, "+ Добавить фото");
+    if (!state.canWrite) return el("button", { type: "button", onclick: () => askLogin(() => upMsg("Вы вошли. Теперь нажмите «+ Добавить фото» и выберите снимок.")) }, "+ Добавить фото");
     const inp = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
     inp.addEventListener("change", () => uploadPhotos([...inp.files], personId));
-    return el("label", { class: "btn" }, "+ Добавить фото", inp);
+    return el("div", { class: "upwrap" }, el("label", { class: "btn" }, "+ Добавить фото", inp), el("p", { class: "status up-status" + (state.upWarn ? " warn" : ""), role: "status", text: state.upMsg || "" }));
+  }
+  // сообщение о загрузке видно и наверху, и прямо под кнопкой «Добавить фото»
+  function upMsg(t, warn) {
+    state.upMsg = t; state.upWarn = !!warn; setStatus(t, warn);
+    for (const e of document.querySelectorAll(".up-status")) { e.textContent = t; e.classList.toggle("warn", !!warn); }
   }
   async function uploadPhotos(files, personId) {
     let i = 0;
     for (const f of files) {
       i++;
       try {
-        setStatus("Загружаю фото " + i + " из " + files.length + "…");
+        upMsg("Загружаю фото " + i + " из " + files.length + "…");
         const a = await state.assets.upload(f);
         const id = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const now = new Date().toISOString();
         await state.db.collection("photos").doc(id).set({ driveId: a.id, title: f.name.replace(/\.[^.]+$/, ""), year: "", place: "", note: "", people: personId ? [personId] : [], guessPeople: [], source: "Загружено со страницы", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
-      } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось загрузить " + f.name + ". Попробуйте ещё раз.", true); return; }
+      } catch (e) {
+        if (noAccess(e)) return lostAccess();
+        console.warn("upload", e);
+        const why = e && e.code === "too_big" ? " Файл больше 14 МБ." : String(e && e.message || "").includes("Failed to fetch") ? " Нет связи с сервером." : "";
+        upMsg("Не удалось загрузить «" + f.name + "»." + why + " Попробуйте ещё раз или сохраните снимок как JPG.", true); return;
+      }
     }
-    setStatus("Фото добавлены.");
+    upMsg(files.length > 1 ? "Фото добавлены: " + files.length + "." : "Фото добавлено.");
+    setTimeout(() => { if (!state.upWarn) { state.upMsg = ""; for (const e of document.querySelectorAll(".up-status")) e.textContent = ""; } }, 8000);
   }
   function photoBlock(p) {
     const list = photosOf(p.id);
