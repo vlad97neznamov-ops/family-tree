@@ -343,7 +343,8 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-leafset { transform-box: fill-box; transform-origin: 50% 90%; animation: oakRustle 6s ease-in-out infinite alternate; }
 .oak-tlset { animation: tlIn .7s ease .45s backwards; }
 .tl-mark { fill: #2c2723; fill-opacity: .35; }
-.tl-yr { font-family: var(--f-data); font-size: 11px; fill: #4a4a4f; font-weight: 500; paint-order: stroke; stroke: rgb(255 255 255 / .85); stroke-width: 3px; }
+.tl-yr { font-family: var(--f-data); font-size: 11px; fill: #4a4a4f; font-weight: 500; }
+.tl-yr.halo { fill: rgb(255 255 255 / .85); stroke: rgb(255 255 255 / .85); stroke-width: 3px; stroke-linejoin: round; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
 .tl-ev { stroke: #c0883a; stroke-width: 1.4; stroke-opacity: .45; stroke-linecap: round; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
@@ -355,17 +356,22 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-tip .tip-fam::before { content: "● "; }
 .oak-tip .tip-fam.birth::before, .oak-tip .tip-fam.self::before { color: #8fd07a; }
 .oak-tip .tip-fam.death::before { color: #b8b8bd; }
-.oak-tip .tip-ev { opacity: .8; margin-top: 2px; }
+.oak-tip .tip-ev { opacity: .85; margin-top: 2px; }
+.oak-tip .tip-ev.good::before { content: "▲ "; color: #8fd07a; font-size: .8em; }
+.oak-tip .tip-ev.bad::before { content: "▼ "; color: #f08a7a; font-size: .8em; }
+.tl-ev.good { stroke: #4f9a3c; stroke-opacity: .8; }
+.tl-ev.bad { stroke: #c2412f; stroke-opacity: .75; }
 .oak-medal { cursor: pointer; }
 .oak-medal:focus { outline: none; }
 .oak-medal .ring { fill: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / .18)); transition: filter .25s; }
 .oak-medal .face { fill: #f2f2f4; }
 .oak-medal.m .face { fill: #eef2f8; } .oak-medal.f .face { fill: #f8eef2; }
 .oak-medal .ini { fill: #8a8a8f; font-family: var(--f-display); font-weight: 600; letter-spacing: -0.02em; }
-.oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; paint-order: stroke; stroke: rgb(255 255 255 / .94); stroke-width: 6px; stroke-linejoin: round; letter-spacing: -0.01em; }
+.oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; letter-spacing: 0; }
+.oak-medal .lbl.halo, .oak-medal .lbl.halo .yr { fill: rgb(255 255 255 / .94); stroke: rgb(255 255 255 / .94); stroke-width: .34em; stroke-linejoin: round; }
 .oak-medal .lbl .yr { font-family: var(--f-data); fill: #6e6e73; font-weight: 500; font-size: .9em; }
 .oak-medal.me .ring { stroke: rgb(255 255 255 / .9); stroke-width: 3; filter: drop-shadow(0 6px 18px rgb(60 40 20 / .35)); }
-.oak-medal.me .lbl { stroke: rgb(255 255 255 / .95); }
+
 .oak-medal:hover .ring, .oak-medal.hl .ring, .oak-medal:focus-visible .ring { filter: drop-shadow(0 0 0 2px #e0a93b) drop-shadow(0 4px 12px rgb(224 169 59 / .55)); }
 @keyframes oakSway { from { transform: rotate(-.4deg); } to { transform: rotate(.4deg); } }
 @keyframes oakRustle { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
@@ -604,6 +610,47 @@ dialog.fdlg { width: min(980px, calc(100vw - 24px)); }
 .listbar .xbtn { white-space: nowrap; }
 .restore-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; font-size: 14px; }
 .search-m input { border-radius: 999px; background: #fff; }
+/* просмотр фото: как в «Фото» на iPhone */
+html.pv-open, html.pv-open body { overflow: hidden; overscroll-behavior: none; }
+.pv { --bg: 1; position: fixed; inset: 0; z-index: 1000; background: rgb(0 0 0 / var(--bg)); color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 0; transition: opacity .2s ease; outline: none; }
+.pv.on { opacity: 1; }
+.pv-track { position: absolute; inset: 0; display: flex; will-change: transform; }
+.pv-slide { flex: 0 0 100%; height: 100%; box-sizing: border-box; padding: 0 7px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pv-slide img.ok { background-image: none !important; }
+.pv-slide img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; background: center / contain no-repeat; transform-origin: 50% 50%; -webkit-user-drag: none; pointer-events: none; }
+.pv-top, .pv-bottom { position: absolute; left: 0; right: 0; transition: opacity .2s ease, transform .2s ease; }
+.pv-top { top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 12px 22px; background: linear-gradient(rgb(0 0 0 / .55), transparent); }
+.pv-bottom { bottom: 0; padding: 30px 0 max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(0 0 0 / .7) 40%); }
+.pv.bare .pv-top, .pv.bare .pv-bottom, .pv.bare .pv-nav, .pv.zoomed .pv-nav { opacity: 0; pointer-events: none; }
+.pv.bare .pv-top { transform: translateY(-8px); } .pv.bare .pv-bottom { transform: translateY(8px); }
+.pv-top button, .pv-nav { background: rgb(255 255 255 / .16); color: #fff; border: 0; border-radius: 999px; width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; font-size: 18px; line-height: 1; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); cursor: pointer; }
+.pv-top button:hover, .pv-nav:hover { background: rgb(255 255 255 / .28); }
+.pv-count { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.pv-nav { position: absolute; top: 50%; margin-top: -24px; width: 48px; height: 48px; font-size: 30px; transition: opacity .2s ease; }
+.pv-nav.prev { left: 16px; } .pv-nav.next { right: 16px; }
+@media (pointer: coarse) { .pv-nav { display: none; } }
+.pv-cap { padding: 0 16px 10px; text-align: center; }
+.pv-t { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.pv-m { font-size: 13px; opacity: .8; margin-top: 1px; }
+.pv-t:empty, .pv-m:empty { display: none; }
+.pv-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.pv-p { background: rgb(255 255 255 / .16); color: #fff; border: 0; border-radius: 999px; padding: 4px 11px; min-height: 0; font-size: 13px; cursor: pointer; }
+.pv-p.q { opacity: .7; font-style: italic; }
+.pv-strip { display: flex; gap: 2px; overflow-x: auto; padding: 4px calc(50% - 22px); scrollbar-width: none; scroll-snap-type: x proximity; }
+.pv-strip::-webkit-scrollbar { display: none; }
+.pv-th { flex: 0 0 34px; height: 46px; padding: 0; border: 0; border-radius: 3px; overflow: hidden; background: #222; opacity: .6; transition: flex-basis .2s ease, opacity .2s ease; scroll-snap-align: center; min-height: 0; cursor: pointer; }
+.pv-th.cur { flex-basis: 46px; opacity: 1; margin: 0 4px; }
+.pv-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* сетка фото во вкладке «Фото»: квадраты по годам, как в «Фото» на iPhone */
+.pyear { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 22px 2px 8px; }
+.pyear .meta { font-size: 14px; font-weight: 500; margin-left: 6px; }
+.igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 3px; }
+@media (max-width: 560px) { .igrid { grid-template-columns: repeat(3, 1fr); gap: 2px; } }
+.itile { position: relative; padding: 0; border: 0; border-radius: 0; aspect-ratio: 1; overflow: hidden; background: #e8e8ed; min-height: 0; cursor: pointer; display: block; }
+.itile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+@media (hover: hover) { .itile:hover img { transform: scale(1.04); } }
+.itile .q { position: absolute; left: 4px; bottom: 4px; font-size: 11px; background: rgb(0 0 0 / .55); color: #fff; padding: 1px 6px; border-radius: 999px; }
+.itile .n { position: absolute; right: 4px; bottom: 4px; font-size: 11px; background: rgb(0 0 0 / .5); color: #fff; padding: 1px 6px; border-radius: 999px; }
 </style>
 <header class="nav">
   <div class="nav-in">
@@ -2159,6 +2206,22 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     return "M" + A.join(" L") + " L" + B.reverse().join(" L") + "Z";
   }
 
+  // размер подписи под медальоном (в единицах рисунка): строки как в oakMedalContent
+  const oakMeasure = document.createElement("canvas").getContext("2d");
+  function oakLabelFont(r, kind) { return kind === "me" ? 21 : kind === "crown" ? Math.max(6.5, r * .5) : r >= 36 ? 18 : r >= 31 ? 16.5 : r >= 27 ? 14.5 : 13; }
+  function oakLabelLines(p, me) {
+    const mdn = p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? "(" + p.maidenName + ")" : "";
+    const lines = [[p.firstName, me ? p.middleName : ""].filter(Boolean).join(" "), (p.lastName || "") + (mdn && me ? " " + mdn : "")];
+    if (mdn && !me) lines.push(mdn);
+    return { lines, yr: years(p) };
+  }
+  function oakLabelBox(p, r, kind) {
+    const fs = oakLabelFont(r, kind), L = oakLabelLines(p, kind === "me");
+    oakMeasure.font = `600 ${fs}px Inter, system-ui, sans-serif`;
+    let w = 0; for (const t of L.lines) w = Math.max(w, oakMeasure.measureText(t).width);
+    if (L.yr) { oakMeasure.font = `500 ${fs * .9}px "PT Mono", monospace`; w = Math.max(w, oakMeasure.measureText(L.yr).width); }
+    return { w: w + 8, h: (L.lines.length + (L.yr ? 1 : 0)) * fs * 1.15 + 6, fs };
+  }
   function oakLayout(f) {
     const { W, G, CX, CY } = OAK, L = new Map();
     const add = (p, x, y, r, kind, parent) => { if (!p || L.has(p.id)) return false; L.set(p.id, { p, x, y, r, kind, parent }); return true; };
@@ -2171,25 +2234,56 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       const x = 40 + ((k - 2 ** g + .5) / 2 ** g) * (W - 80);
       if (add(par, x, G + [0, 124, 234, 362, 500][g] + (g === 4 && k % 2 ? 76 : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.set(k, par);
     }
-    // верхние ветви: дети, внуки, правнуки
-    const kids = childrenOf(f.id);
-    const leaves = (p, d) => d >= 3 ? 1 : Math.max(1, childrenOf(p.id).reduce((s, c) => s + leaves(c, d + 1), 0));
-    const total = kids.reduce((s, c) => s + leaves(c, 1), 0);
-    const span = Math.min(660, 150 + total * 135), ys = [0, 196, 40, -125], rs = [0, 36, 31, 27], cnt = [0, 0, 0, 0];
-    const place = (p, a, b, d, parent) => {
-      const crowd = (b - a) < 150 && cnt[d]++ % 2 ? -34 : 0;
-      if (!add(p, (a + b) / 2, ys[d] + crowd, rs[d], "crown", parent) || d >= 3) return;
-      const cs = childrenOf(p.id), tl = cs.reduce((s, c) => s + leaves(c, d + 1), 0) || 1; let c0 = a;
-      for (const c of cs) { const w = (b - a) * leaves(c, d + 1) / tl; place(c, c0, c0 + w, d + 1, p.id); c0 += w; }
+    // верхние ветви: все потомки, сколько бы ни было поколений.
+    // Ширина каждой ветви — по ширине подписей её потомков, чтобы имена не налезали друг на друга;
+    // если не помещается, вся крона равномерно уменьшается. Подписи нижнего ряда не заходят на годы ствола.
+    const seen = new Set(L.keys());
+    const build = (p, d) => {
+      const n = { p, d, kids: [] };
+      if (d < 9) for (const c of childrenOf(p.id)) if (!seen.has(c.id)) { seen.add(c.id); n.kids.push(build(c, d + 1)); }
+      return n;
     };
-    let c0 = 550 - span / 2;
-    for (const k of kids) { const w = span * leaves(k, 1) / (total || 1); const yb = +year(k.birthDate); place(k, c0, c0 + w, 1, "@trunk" + (yb || "")); c0 += w; }
+    const top = [];
+    for (const k of childrenOf(f.id)) if (!seen.has(k.id)) { seen.add(k.id); top.push(build(k, 1)); }
+    if (top.length) {
+      let maxD = 1; const walk = (n, fn) => { fn(n); n.kids.forEach((c) => walk(c, fn)); };
+      top.forEach((n) => walk(n, (x) => { maxD = Math.max(maxD, x.d); }));
+      const baseR = (d) => [0, 36, 31, 27, 24, 22, 21, 20, 20, 20][d] || 20;
+      top.forEach((n) => walk(n, (x) => { x.r = baseR(x.d); const m = oakLabelBox(x.p, x.r, "crown"); x.w = Math.max(2 * x.r + 6, m.w) + 8; x.h = m.h; }));
+      const span = (n) => (n.span = Math.max(n.w, n.kids.reduce((a, c) => a + span(c), 0)));
+      const total = top.reduce((a, n) => a + span(n), 0);
+      const rowH = []; top.forEach((n) => walk(n, (x) => { rowH[x.d] = Math.max(rowH[x.d] || 0, 2 * x.r + x.h + 18); }));
+      const ROWH = (d) => rowH[d] || 0;
+      const AW = W - 60, YTOP = -333.5 + 34, TLTOP = OAK.TY - 16;
+      // масштаб: по ширине и по высоте (все ряды между верхом снимка и началом шкалы на стволе)
+      let need = 0; for (let d = 2; d <= maxD; d++) need += ROWH(d);
+      const row1 = ROWH(1), sW = AW / total;
+      const sH = (TLTOP - YTOP) / (need + row1 - 14);
+      const k = Math.max(.42, Math.min(1, sW, sH));
+      // ряды: нижний ряд — так, чтобы подписи кончались над шкалой; выше — с запасом, если есть место
+      const ys = [0], extra = Math.max(0, (TLTOP - YTOP) - k * (need + row1 - 14));
+      const spare = maxD > 1 ? Math.min(60, extra / (maxD - 1)) : 0;
+      ys[1] = TLTOP - k * (row1 - 18) + k * baseR(1) - 15;
+      for (let d = 2; d <= maxD; d++) ys[d] = ys[d - 1] - k * ROWH(d) - spare;
+      const used = Math.min(AW, total * k), x0 = Math.max(30, Math.min(W - 30 - used, CX - used / 2 + (total * k < AW ? 40 : 0)));
+      const place = (n, a, parent) => {
+        const b = a + n.span * k;
+        let x = (a + b) / 2;
+        add(n.p, x, ys[n.d], n.r * k, "crown", parent);
+        // дети — под серединой своей ветви
+        const inner = n.kids.reduce((s, c) => s + c.span, 0) * k; let c0 = (a + b) / 2 - inner / 2;
+        for (const c of n.kids) { place(c, c0, n.p.id); c0 += c.span * k; }
+      };
+      let c0 = x0;
+      for (const n of top) { const yb = +year(n.p.birthDate); place(n, c0, "@trunk" + (yb || "")); c0 += n.span * k; }
+    }
     // боковые ветви: старшие братья и сёстры слева, младшие справа
     const sibs = siblingsOf(f).filter((s) => !L.has(s.id));
     // каждый следующий — на ветви повыше, чтобы ветви не перекрывали друг друга
     const side = (list, dir) => {
-      const gx = Math.min(80, 220 / Math.max(1, list.length)), gy = Math.min(60, 190 / Math.max(1, list.length));
-      list.forEach((s, i) => add(s, CX + dir * (175 + i * gx), 452 - i * gy, 32, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
+      // два яруса вперемешку: соседние подписи не налезают друг на друга
+      const n = list.length, gx = n > 1 ? Math.min(130, 290 / (n - 1)) : 0, k = n > 4 ? Math.max(.7, 4 / n) : 1;
+      list.forEach((s, i) => add(s, CX + dir * (170 + i * gx), 470 - (i % 2) * 112 * k, 32 * k, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
     };
     const fy = year(f.birthDate), left = [], right = [];
     for (const s of sibs) { const y = year(s.birthDate); (y && fy ? (y <= fy ? left : right) : (left.length <= right.length ? left : right)).push(s); }
@@ -2503,13 +2597,14 @@ void main() {
         : sv("image", { href: purl(ph), x: -R, y: -R, width: R * 2, height: R * 2, "clip-path": `url(#${cid})`, preserveAspectRatio: "xMidYMid slice", referrerpolicy: "no-referrer" }))
         : sv("text", { class: "ini", "text-anchor": "middle", dy: "0.35em", "font-size": R * .7 }, document.createTextNode(initials(p))));
     const me = n.kind === "me";
-    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: 15, "font-size": me ? 21 : (n.lr || 40) >= 36 ? 18 : (n.lr || 40) >= 31 ? 16.5 : (n.lr || 40) >= 27 ? 14.5 : 13 });
-    label.append(sv("tspan", { x: 0 }, document.createTextNode([p.firstName, me ? p.middleName : ""].filter(Boolean).join(" "))));
-    const mdn = p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? "(" + p.maidenName + ")" : "";
-    label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode((p.lastName || "") + (mdn && me ? " " + mdn : ""))));
-    if (mdn && !me) label.append(sv("tspan", { x: 0, dy: "1.15em" }, document.createTextNode(mdn)));
-    if (years(p)) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(years(p))));
-    n.disk = disk; n.lbl = sv("g", {}, label);
+    // подпись: белая «подложка» отдельным текстом под буквами — в Safari обводка у paint-order
+    // рисуется по буквам и налезает на соседние, поэтому обводку и заливку разносим по двум слоям
+    const fs = oakLabelFont(n.lr || 40, n.kind), L = oakLabelLines(p, me);
+    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(15 * Math.min(1, fs / 13)), "font-size": f1(fs) });
+    L.lines.forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
+    if (L.yr) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(L.yr)));
+    const halo = label.cloneNode(true); halo.setAttribute("class", "lbl halo"); halo.setAttribute("aria-hidden", "true");
+    n.disk = disk; n.lbl = sv("g", {}, halo, label);
     n.inner.replaceChildren(disk, n.lbl);
     n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), avKey(p), n.kind, n.lr].join("|");
   }
@@ -2705,7 +2800,26 @@ void main() {
     for (const p of spousesOf(f)) { push(year(p.deathDate), g(p, "Умер муж, ", "Умерла жена, ") + nm(p), "death"); }
     for (const p of siblingsOf(f)) { push(year(p.birthDate), g(p, "Родился брат ", "Родилась сестра ") + nm(p), "birth"); push(year(p.deathDate), g(p, "Умер брат ", "Умерла сестра ") + nm(p), "death"); }
     for (const p of childrenOf(f.id)) { push(year(p.birthDate), g(p, "Родился сын ", "Родилась дочь ") + nm(p), "birth"); push(year(p.deathDate), g(p, "Умер сын ", "Умерла дочь ") + nm(p), "death"); }
-    return out.sort((a, c) => a.y - c.y);
+    // внуки, правнуки и дальше; бабушки и дедушки; племянники; будущие муж или жена
+    const seen = new Set([f.id]);
+    const down = (id, d) => {
+      for (const c of childrenOf(id)) {
+        if (seen.has(c.id) || d > 6) continue; seen.add(c.id);
+        if (d >= 2) {
+          const w = d === 2 ? g(c, "внук ", "внучка ") : d === 3 ? g(c, "правнук ", "правнучка ") : g(c, "праправнук ", "праправнучка ");
+          push(year(c.birthDate), g(c, "Родился ", "Родилась ") + w + nm(c), "birth");
+          push(year(c.deathDate), g(c, "Умер ", "Умерла ") + w + nm(c), "death");
+        }
+        down(c.id, d + 1);
+      }
+    };
+    down(f.id, 1);
+    for (const p of parentsOf(f)) for (const gp of parentsOf(p)) push(year(gp.deathDate), g(gp, "Умер дедушка ", "Умерла бабушка ") + nm(gp), "death");
+    for (const s of siblingsOf(f)) for (const c of childrenOf(s.id)) { push(year(c.birthDate), g(c, "Родился племянник ", "Родилась племянница ") + nm(c), "birth"); push(year(c.deathDate), g(c, "Умер племянник ", "Умерла племянница ") + nm(c), "death"); }
+    for (const p of spousesOf(f)) push(year(p.birthDate), g(p, "Родился будущий муж ", "Родилась будущая жена ") + nm(p), "birth");
+    // одно событие — одна строка (человек мог попасть в список дважды разными путями)
+    const uniq = new Map(); for (const x of out) uniq.set(x.y + "|" + x.text, x);
+    return [...uniq.values()].sort((a, c) => a.y - c.y);
   }
   // цвет дерева по возрасту: юность — весна, зрелость — лето, старость — осень
   const ageSeason = (age) => age <= 15 ? -1 : age < 30 ? (age - 30) / 15 : age <= 55 ? 0 : age < 75 ? (age - 55) / 20 : 1;
@@ -2714,6 +2828,8 @@ void main() {
     if (oak.svg) oak.svg.classList.toggle("gone", grey > .5);
     if (oak.wind) { oak.wind.season = season; oak.wind.grey = grey; }
   }
+  // текст с белой подложкой: подложка — отдельный элемент под буквами (в Safari обводка налезает на соседние буквы)
+  const haloText = (attrs, t) => [sv("text", { ...attrs, class: attrs.class + " halo", "aria-hidden": "true" }, document.createTextNode(t)), sv("text", attrs, document.createTextNode(t))];
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
     const ly = lifeYears().get(f.id) || {};
@@ -2735,12 +2851,12 @@ void main() {
     for (let Y = Math.ceil((b + 1) / step) * step; Y < e; Y += step) {
       const y = tl.y(Y), hw = birchHW(y);
       layer.append(sv("path", { class: "tl-mark", d: `M ${f1(xOf(y) - hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y - 2.2)} ${f1(xOf(y) + hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y + 2.2)} ${f1(xOf(y) - hw * .62)} ${f1(y)}Z` }));
-      if (Y % 10 === 0) layer.append(sv("text", { class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, document.createTextNode(String(Y))));
+      if (Y % 10 === 0) layer.append(...haloText({ class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, String(Y)));
     }
-    layer.append(sv("text", { class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, document.createTextNode((approx ? "≈" : "") + b)));
-    layer.append(sv("text", { class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, document.createTextNode(ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e)));
+    layer.append(...haloText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
+    layer.append(...haloText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e));
     // события страны — короткие насечки слева, семейные — точки на коре
-    for (const [Y] of EVENTS) if (Y > b && Y < e) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
+    for (const [Y, , mood] of EVENTS) if (Y > b && Y < e) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev" + (mood === "+" ? " good" : mood === "-" ? " bad" : ""), x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
     for (const ev of fam) { const y = tl.y(ev.y); layer.append(sv("circle", { class: "tl-dot " + ev.kind, cx: f1(xOf(y) + (ev.kind === "death" ? 6 : -6)), cy: f1(y), r: 4.2 })); }
     const guide = sv("line", { class: "tl-guide", visibility: "hidden" });
     hitg.append(guide);
@@ -2760,8 +2876,9 @@ void main() {
       if (oak.lastY !== Y) { oak.lastY = Y; if (fam.some((x) => x.y === Y && x.kind === "death")) oakLeafFall(10); }
       const age = Y - b, rows = [el("b", { text: (approx ? "≈ " : "") + Y + (age > 0 ? " · " + f.firstName + ": " + age + " " + yearsWord(age) : "") })];
       for (const x of fam) if (x.y === Y) rows.push(el("span", { class: "tip-fam " + x.kind, text: x.text }));
-      let best = null; for (const [Yy, t] of EVENTS) if (Math.abs(Yy - Y) <= 2 && (!best || Math.abs(Yy - Y) < Math.abs(best[0] - Y))) best = [Yy, t];
-      if (best) rows.push(el("span", { class: "tip-ev", text: (best[0] !== Y ? best[0] + ": " : "") + best[1] }));
+      // события страны: в этот год, а если нет — ближайшие (±2 года)
+      let bestY = null; for (const [Yy] of EVENTS) if (Math.abs(Yy - Y) <= 2 && (bestY === null || Math.abs(Yy - Y) < Math.abs(bestY - Y))) bestY = Yy;
+      for (const [Yy, t, mood] of EVENTS) if (Yy === bestY) rows.push(el("span", { class: "tip-ev" + (mood === "+" ? " good" : mood === "-" ? " bad" : ""), text: (Yy !== Y ? Yy + ": " : "") + t }));
       oak.tip.replaceChildren(...rows); oak.tip.hidden = false;
       const wrap = oak.tip.parentNode, wr = wrap.getBoundingClientRect(), p2 = oak.svg.createSVGPoint(); p2.x = xOf(y) + hw + 14; p2.y = y;
       const c = p2.matrixTransform(oak.svg.getScreenCTM());
@@ -2883,47 +3000,73 @@ void main() {
   // Вертикальная ось — годы. Каждый человек — полоса от рождения до смерти.
   // Слева родня отца, справа родня матери, посередине «я» и мои братья и сёстры.
   const NOW = new Date().getFullYear();
+  // События страны и края: [год, что было, "+" радостное / "-" тяжёлое / "" просто важное]
   const EVENTS = [
-    [1891, "Голод в Черноземье и Поволжье, в том числе в Воронежской губернии"],
-    [1904, "Русско-японская война (1904–1905)"],
-    [1905, "Первая русская революция"],
-    [1906, "Столыпинская аграрная реформа: крестьяне могут выйти из общины"],
-    [1914, "Начало Первой мировой войны"],
-    [1917, "Февральская и Октябрьская революции"],
-    [1918, "Гражданская война (1918–1922). Ростов и Дон несколько раз переходят из рук в руки"],
-    [1921, "Голод в Поволжье и на юге (1921–1922)"],
-    [1922, "Образован СССР"],
-    [1929, "Начало сплошной коллективизации, раскулачивание"],
-    [1931, "Начало Карагандинского угольного бассейна и Карлага"],
-    [1932, "Голод 1932–1933 годов: Дон, Кубань, Украина, Поволжье, Казахстан"],
-    [1934, "Образована Воронежская область. Караганда получает статус города"],
-    [1937, "Образована Ростовская область. Большой террор (1937–1938)"],
-    [1941, "22 июня — начало Великой Отечественной войны. 29 ноября освобождён Ростов, бои под Ростовом зимой 1941-го"],
-    [1942, "Летом снова оккупированы Ростов и часть Воронежа. Сталинградская битва"],
-    [1943, "Освобождены Воронеж (25 января) и Ростов-на-Дону (14 февраля)"],
-    [1945, "9 мая — Победа"],
-    [1946, "Голод 1946–1947 годов"],
-    [1950, "Начато строительство Волго-Донского канала, рядом появляется посёлок — будущий Волгодонск"],
-    [1952, "Открыт Волго-Донской канал, создано Цимлянское водохранилище"],
-    [1953, "Смерть Сталина, амнистия"],
-    [1954, "Освоение целины: в Казахстан, в том числе в Карагандинскую область, едут сотни тысяч человек"],
-    [1956, "Волгодонск получает статус города"],
-    [1957, "Запущен первый искусственный спутник Земли"],
-    [1961, "Полёт Гагарина. Денежная реформа"],
-    [1962, "Новочеркасский расстрел (Ростовская область)"],
-    [1975, "Начало строительства завода «Атоммаш» в Волгодонске"],
-    [1980, "Олимпиада в Москве"],
-    [1985, "Начало перестройки"],
-    [1986, "Авария на Чернобыльской АЭС"],
-    [1989, "Вывод советских войск из Афганистана"],
-    [1991, "Распад СССР. Казахстан и Россия — разные государства"],
-    [1992, "Отпуск цен, гиперинфляция, приватизация"],
-    [1998, "Дефолт и обвал рубля"],
-    [2001, "Пущен первый блок Ростовской АЭС в Волгодонске"],
-    [2018, "Чемпионат мира по футболу, матчи и в Ростове-на-Дону"],
-    [2020, "Пандемия COVID-19"],
+    [1891, "Голод в Черноземье и Поволжье, в том числе в Воронежской губернии", "-"],
+    [1904, "Русско-японская война (1904–1905)", "-"],
+    [1905, "Первая русская революция", ""],
+    [1906, "Столыпинская аграрная реформа: крестьяне могут выйти из общины и получить свой надел", ""],
+    [1913, "Последний мирный год перед войной: с ним потом долго сравнивали урожаи и заводы", ""],
+    [1914, "Начало Первой мировой войны", "-"],
+    [1917, "Февральская и Октябрьская революции", ""],
+    [1918, "Гражданская война (1918–1922). Ростов и Дон несколько раз переходят из рук в руки", "-"],
+    [1920, "План ГОЭЛРО: в города и сёла начинают проводить электричество", "+"],
+    [1921, "Голод в Поволжье и на юге (1921–1922)", "-"],
+    [1921, "НЭП: снова разрешены торговля и своё небольшое дело", "+"],
+    [1922, "Образован СССР", ""],
+    [1924, "Смерть Ленина", ""],
+    [1928, "Первая пятилетка: строят заводы, электростанции, города", ""],
+    [1929, "Начало сплошной коллективизации, раскулачивание", "-"],
+    [1931, "Начало Карагандинского угольного бассейна и Карлага", ""],
+    [1932, "Голод 1932–1933 годов: Дон, Кубань, Украина, Поволжье, Казахстан", "-"],
+    [1934, "Образована Воронежская область. Караганда получает статус города", ""],
+    [1935, "Отменены хлебные карточки. В Москве открыто метро", "+"],
+    [1937, "Образована Ростовская область. Большой террор (1937–1938)", "-"],
+    [1939, "Начало Второй мировой войны. Советско-финская война (1939–1940)", "-"],
+    [1941, "22 июня — начало Великой Отечественной войны. 29 ноября освобождён Ростов, бои под Ростовом зимой 1941-го", "-"],
+    [1942, "Летом снова оккупированы Ростов и часть Воронежа. В Змиёвской балке в Ростове расстреляны тысячи мирных жителей. Сталинградская битва", "-"],
+    [1943, "Освобождены Воронеж (25 января) и Ростов-на-Дону (14 февраля)", "+"],
+    [1945, "9 мая — Победа", "+"],
+    [1946, "Голод 1946–1947 годов", "-"],
+    [1947, "Отменены продуктовые карточки, денежная реформа", "+"],
+    [1950, "Начато строительство Волго-Донского канала, рядом появляется посёлок — будущий Волгодонск", ""],
+    [1952, "Открыт Волго-Донской канал, создано Цимлянское водохранилище", "+"],
+    [1953, "Смерть Сталина, амнистия", ""],
+    [1954, "Освоение целины: в Казахстан, в том числе в Карагандинскую область, едут сотни тысяч человек. В Обнинске пущена первая в мире АЭС", "+"],
+    [1956, "XX съезд: осуждён культ личности, начинается «оттепель», репрессированных реабилитируют. Волгодонск получает статус города", "+"],
+    [1957, "Запущен первый искусственный спутник Земли. В Москве — Всемирный фестиваль молодёжи", "+"],
+    [1961, "Полёт Гагарина. Денежная реформа", "+"],
+    [1962, "Новочеркасский расстрел (Ростовская область). Карибский кризис", "-"],
+    [1963, "Валентина Терешкова — первая женщина в космосе", "+"],
+    [1965, "Алексей Леонов первым вышел в открытый космос. 9 Мая снова выходной день", "+"],
+    [1967, "Пятидневная рабочая неделя: два выходных", "+"],
+    [1970, "С конвейера ВАЗа сходят первые «Жигули»", "+"],
+    [1975, "Полёт «Союз — Аполлон». Начало строительства завода «Атоммаш» в Волгодонске", "+"],
+    [1979, "Ввод советских войск в Афганистан", "-"],
+    [1980, "Олимпиада в Москве", "+"],
+    [1985, "Начало перестройки", ""],
+    [1986, "Авария на Чернобыльской АЭС", "-"],
+    [1988, "Землетрясение в Спитаке (Армения)", "-"],
+    [1989, "Вывод советских войск из Афганистана", "+"],
+    [1991, "Распад СССР. Казахстан и Россия — разные государства", ""],
+    [1992, "Отпуск цен, гиперинфляция, приватизация", "-"],
+    [1993, "Октябрьский кризис в Москве. Принята Конституция России", ""],
+    [1994, "Начало первой чеченской войны", "-"],
+    [1998, "Деноминация рубля, в августе — дефолт и обвал рубля", "-"],
+    [1999, "16 сентября — теракт в Волгодонске: взрыв жилого дома на Октябрьском шоссе", "-"],
+    [2001, "Пущен первый блок Ростовской АЭС в Волгодонске", "+"],
+    [2002, "Теракт в театральном центре на Дубровке («Норд-Ост»)", "-"],
+    [2004, "Теракт в школе Беслана", "-"],
+    [2007, "Появился материнский капитал за второго ребёнка", "+"],
+    [2008, "Мировой финансовый кризис. Война в Южной Осетии", "-"],
+    [2010, "Аномальная жара и лесные пожары", "-"],
+    [2014, "Олимпиада в Сочи", "+"],
+    [2014, "Обвал рубля в декабре", "-"],
+    [2018, "Чемпионат мира по футболу, матчи и в Ростове-на-Дону", "+"],
+    [2020, "Пандемия COVID-19", "-"],
+    [2022, "Начало военных действий на Украине, осенью — частичная мобилизация", "-"],
   ];
-  const EV = new Map(EVENTS);
+  const EV = new Map(); for (const [y, t] of EVENTS) EV.set(y, EV.has(y) ? EV.get(y) + ". " + t : t);
   const life = { scroll: null, col: 128, yr: 8 };
 
   // Годы жизни: свои, а если не указаны — прикидка по родным (≈).
@@ -3187,9 +3330,9 @@ void main() {
         el("button", { type: "button", onclick: () => d.close() }, "Отмена"), el("button", { type: "submit", class: "primary" }, "Сохранить")))));
     load(); d.showModal();
   }
-  const photoThumb = (ph, pid) => {
+  const photoThumb = (ph, pid, list) => {
     const guess = pid && !(ph.people || []).includes(pid);
-    return el("button", { class: "thumb", type: "button", onclick: () => openPhoto(ph.id) },
+    return el("button", { class: "thumb", type: "button", onclick: () => list && purl(ph) ? openViewer(list, ph.id) : openPhoto(ph.id) },
       el("img", { src: purl(ph), alt: ph.title || "Фото", loading: "lazy", referrerpolicy: "no-referrer" }),
       el("span", { class: "cap", text: (ph.year ? ph.year + " · " : "") + (ph.title || "Без подписи") }),
       guess ? el("span", { class: "q", text: "под вопросом" }) : null);
@@ -3230,7 +3373,7 @@ void main() {
     const list = photosOf(p.id);
     return el("div", { class: "pblock" },
       el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
-      list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
+      list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id, list))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
       el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать миниатюру") : null, uploadButton(p.id)));
   }
   function renderPhotos() {
@@ -3242,7 +3385,20 @@ void main() {
     main.append(
       el("div", { class: "tree-head" }, el("h2", { text: "Фотоархив" }), el("span", { class: "meta", text: state.canWrite ? "Нажмите на снимок, чтобы указать год, место и кто на нём" : "Нажмите на снимок, чтобы открыть его" })),
       el("div", { class: "listbar" }, el("div", { class: "tabs" }, fb("all", "Все · " + all.length), fb("noyear", "Без года"), fb("nopeople", "Без людей")), uploadButton(null)),
-      list.length ? el("div", { class: "pgrid big" }, list.map((ph) => photoThumb(ph))) : el("p", { class: "meta", text: "Здесь пока пусто." }));
+      list.length ? photoYears(list) : el("p", { class: "meta", text: "Здесь пока пусто." }));
+  }
+  // квадратная сетка по годам; нажмёшь — откроется просмотр со свайпами по всем снимкам подряд
+  function photoYears(list) {
+    const groups = new Map();
+    for (const ph of list) { const y = year(ph.year) || ""; if (!groups.has(y)) groups.set(y, []); groups.get(y).push(ph); }
+    const out = [];
+    for (const [y, g] of groups) {
+      out.push(el("h3", { class: "pyear" }, y || "Год не указан", el("span", { class: "meta", text: g.length + " " + plural(g.length, "фото", "фото", "фото") })));
+      out.push(el("div", { class: "igrid" }, g.map((ph) => el("button", { type: "button", class: "itile", "aria-label": (ph.title || "Фото") + (ph.year ? ", " + ph.year : ""), onclick: () => purl(ph) ? openViewer(list, ph.id) : openPhoto(ph.id) },
+        purl(ph) ? el("img", { src: purl(ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }) : null,
+        !(ph.people || []).length ? el("span", { class: "q", text: "кто?" }) : null))));
+    }
+    return el("div", { class: "pyears" }, out);
   }
   function openPhoto(id) {
     const ph = state.photos.get(id); if (!ph) return;
@@ -3282,6 +3438,168 @@ void main() {
       $("phdlg").close(); render();
     } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось сохранить. Попробуйте ещё раз."; $("ph-save").disabled = false; }
   });
+
+  // ---------- просмотр фото как в «Фото» на iPhone ----------
+  // Листать свайпом влево-вправо, щипком приближать, двойной тап — приблизить/отдалить,
+  // смахнуть вниз — закрыть, тап — спрятать/показать подписи. На компьютере — стрелки, колёсико, Esc.
+  const PV = { list: [], i: 0, root: null };
+  function openViewer(list, id) {
+    list = list.filter((ph) => purl(ph)); if (!list.length) return;
+    PV.list = list; PV.i = Math.max(0, list.findIndex((ph) => ph.id === id));
+    if (!PV.root) pvBuild();
+    PV.root.hidden = false; PV.root.classList.remove("bare"); document.documentElement.classList.add("pv-open");
+    requestAnimationFrame(() => PV.root.classList.add("on"));
+    pvStrip(); pvShow(0);
+    PV.prevFocus = document.activeElement; PV.root.focus();
+  }
+  function pvClose() {
+    if (!PV.root || PV.root.hidden) return;
+    PV.root.classList.remove("on"); document.documentElement.classList.remove("pv-open");
+    setTimeout(() => { PV.root.hidden = true; PV.track.style.transform = ""; PV.root.style.removeProperty("--bg"); }, 220);
+    if (PV.prevFocus && PV.prevFocus.focus) try { PV.prevFocus.focus(); } catch (e) {}
+  }
+  function pvBuild() {
+    const btn = (cls, label, text, fn) => el("button", { type: "button", class: cls, "aria-label": label, title: label, onclick: (e) => { e.stopPropagation(); fn(); } }, text);
+    PV.slides = [0, 1, 2].map(() => { const img = el("img", { alt: "", draggable: "false", referrerpolicy: "no-referrer", decoding: "async" }); return { box: el("div", { class: "pv-slide" }, img), img }; });
+    PV.track = el("div", { class: "pv-track" }, PV.slides.map((s) => s.box));
+    PV.count = el("div", { class: "pv-count" });
+    PV.cap = el("div", { class: "pv-cap" });
+    PV.strip = el("div", { class: "pv-strip" });
+    PV.root = el("div", { class: "pv", hidden: true, tabindex: "-1", role: "dialog", "aria-modal": "true", "aria-label": "Просмотр фото" },
+      PV.track,
+      el("div", { class: "pv-top" }, btn("pv-x", "Закрыть", "✕", pvClose), PV.count, btn("pv-info", "Подробнее и изменить", "ⓘ", () => { const ph = PV.list[PV.i]; pvClose(); setTimeout(() => openPhoto(ph.id), 230); })),
+      btn("pv-nav prev", "Предыдущее фото", "‹", () => PV.busy || pvGo(-1)), btn("pv-nav next", "Следующее фото", "›", () => PV.busy || pvGo(1)),
+      el("div", { class: "pv-bottom" }, PV.cap, PV.strip));
+    document.body.append(PV.root);
+    PV.root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); pvClose(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); if (!PV.busy) pvGo(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); if (!PV.busy) pvGo(1); }
+    });
+    pvGestures();
+  }
+  const pvW = () => PV.root.clientWidth;
+  function pvShow(dir) {
+    const n = PV.list.length, at = (k) => PV.list[(PV.i + k + n) % n];
+    PV.slides.forEach((s, k) => {
+      const ph = n > 1 || k === 1 ? at(k - 1) : null;
+      s.ph = ph; s.box.style.visibility = ph ? "" : "hidden";
+      if (ph) { const u = purl(ph, true); if (s.img.getAttribute("src") !== u) { s.img.classList.remove("ok"); s.img.style.backgroundImage = `url("${purl(ph)}")`; s.img.src = u; s.img.onload = () => s.img.classList.add("ok"); } s.img.alt = ph.title || "Фото"; }
+    });
+    PV.z = { s: 1, x: 0, y: 0 }; pvApplyZoom();
+    PV.track.style.transition = "none"; PV.track.style.transform = `translate3d(${-pvW()}px,0,0)`;
+    const ph = PV.list[PV.i];
+    PV.count.textContent = n > 1 ? (PV.i + 1) + " из " + n : "";
+    const ppl = (ph.people || []).map(P).filter(Boolean), guess = (ph.guessPeople || []).map(P).filter(Boolean);
+    PV.cap.replaceChildren(
+      el("div", { class: "pv-t", text: ph.title && !/^[0-9A-F-]{20,}|^IMG_|^\d{4}-\d\d-\d\d_|^\d+$/i.test(ph.title) ? ph.title : "" }),
+      el("div", { class: "pv-m", text: [ph.year, ph.place].filter(Boolean).join(" · ") }),
+      ppl.length || guess.length ? el("div", { class: "pv-ppl" }, ppl.map((p) => pvPerson(p, false)), guess.map((p) => pvPerson(p, true))) : null);
+    for (const [k, t] of PV.thumbs.entries()) t.classList.toggle("cur", k === PV.i);
+    const cur = PV.thumbs[PV.i]; if (cur) cur.scrollIntoView({ block: "nearest", inline: "center", behavior: dir ? "smooth" : "auto" });
+    PV.root.querySelector(".pv-nav.prev").hidden = PV.root.querySelector(".pv-nav.next").hidden = n < 2;
+  }
+  const pvPerson = (p, q) => el("button", { type: "button", class: "pv-p" + (q ? " q" : ""), title: q ? "Под вопросом" : "Открыть на древе", onclick: (e) => { e.stopPropagation(); pvClose(); state.view = "tree"; setFocus(p.id); render(); } }, shortName(p) + (q ? " ?" : ""));
+  function pvStrip() {
+    PV.thumbs = PV.list.map((ph, k) => el("button", { type: "button", class: "pv-th", "aria-label": (ph.title || "Фото") + (ph.year ? ", " + ph.year : ""), onclick: (e) => { e.stopPropagation(); if (k !== PV.i) { PV.i = k; pvShow(1); } } }, el("img", { src: purl(ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer" })));
+    PV.strip.replaceChildren(...PV.thumbs); PV.strip.hidden = PV.list.length < 2;
+  }
+  function pvGo(d, fromX = 0) {
+    const n = PV.list.length; if (n < 2) { pvSnap(); return; }
+    const w = pvW();
+    PV.track.style.transition = "transform .28s cubic-bezier(.2,.8,.2,1)";
+    PV.track.style.transform = `translate3d(${-w - d * w}px,0,0)`;
+    PV.busy = true; clearTimeout(PV.t); PV.t = setTimeout(() => { PV.i = (PV.i + d + n) % n; PV.busy = false; pvShow(d); }, 290);
+  }
+  function pvSnap() { PV.track.style.transition = "transform .25s ease"; PV.track.style.transform = `translate3d(${-pvW()}px,0,0)`; PV.root.style.removeProperty("--bg"); PV.slides[1].box.style.transform = ""; }
+  function pvApplyZoom(anim) {
+    const z = PV.z, img = PV.slides[1].img, r = img.getBoundingClientRect(), w = pvW(), h = PV.root.clientHeight;
+    // не даём утащить приближенный снимок за края
+    const iw = (img.naturalWidth && img.naturalHeight) ? Math.min(w, h * img.naturalWidth / img.naturalHeight) : w, ih = (img.naturalWidth && img.naturalHeight) ? Math.min(h, w * img.naturalHeight / img.naturalWidth) : h;
+    const mx = Math.max(0, (iw * z.s - w) / 2), my = Math.max(0, (ih * z.s - h) / 2);
+    z.x = Math.max(-mx, Math.min(mx, z.x)); z.y = Math.max(-my, Math.min(my, z.y));
+    img.style.transition = anim ? "transform .25s ease" : "none";
+    img.style.transform = z.s === 1 ? "" : `translate3d(${z.x}px,${z.y}px,0) scale(${z.s})`;
+    PV.root.classList.toggle("zoomed", z.s > 1.01);
+    void r;
+  }
+  function pvZoomAt(s, cx, cy, anim) {
+    const z = PV.z, w = pvW(), h = PV.root.clientHeight, s1 = Math.max(1, Math.min(5, s));
+    // точка под пальцем остаётся на месте
+    const px = cx - w / 2, py = cy - h / 2, k = s1 / z.s;
+    z.x = px - (px - z.x) * k; z.y = py - (py - z.y) * k; z.s = s1;
+    if (s1 === 1) { z.x = 0; z.y = 0; }
+    pvApplyZoom(anim);
+  }
+  function pvGestures() {
+    const R = PV.root, pts = new Map();
+    let g = null, lastTap = 0, tapT = null;
+    const ignore = (t) => t.closest(".pv-top, .pv-bottom, .pv-nav");
+    R.addEventListener("pointerdown", (e) => {
+      if (ignore(e.target)) return;
+      R.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const v = [...pts.values()];
+      if (v.length === 2) { g = { pinch: true, d0: Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]), s0: PV.z.s, c: [(v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2], x0: PV.z.x, y0: PV.z.y }; return; }
+      g = { x: e.clientX, y: e.clientY, t: performance.now(), zx: PV.z.x, zy: PV.z.y, mode: null, moved: false };
+    });
+    R.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId) || !g) return;
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const v = [...pts.values()];
+      if (g.pinch && v.length >= 2) {
+        const d = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]), c = [(v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2];
+        const s1 = Math.max(.8, Math.min(5, g.s0 * d / g.d0)), w = pvW(), h = R.clientHeight, px = g.c[0] - w / 2, py = g.c[1] - h / 2, k = s1 / g.s0;
+        PV.z.s = s1; PV.z.x = px - (px - g.x0) * k + (c[0] - g.c[0]); PV.z.y = py - (py - g.y0) * k + (c[1] - g.c[1]);
+        const img = PV.slides[1].img; img.style.transition = "none"; img.style.transform = `translate3d(${PV.z.x}px,${PV.z.y}px,0) scale(${s1})`;
+        return;
+      }
+      const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!g.moved && Math.hypot(dx, dy) < 6) return;
+      g.moved = true;
+      if (PV.z.s > 1.01) { PV.z.x = g.zx + dx; PV.z.y = g.zy + dy; pvApplyZoom(); return; }
+      if (!g.mode) g.mode = Math.abs(dx) > Math.abs(dy) ? "x" : dy > 0 ? "down" : "x";
+      if (g.mode === "x") {
+        const n = PV.list.length, edge = n < 2 ? .25 : 1;
+        PV.track.style.transition = "none"; PV.track.style.transform = `translate3d(${-pvW() + dx * edge}px,0,0)`;
+      } else {
+        const k = Math.max(0, dy);
+        PV.slides[1].box.style.transform = `translate3d(${dx * .6}px,${k}px,0) scale(${Math.max(.7, 1 - k / 1200)})`;
+        R.style.setProperty("--bg", String(Math.max(0, 1 - k / 400)));
+      }
+    });
+    const up = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (!g) return;
+      if (g.pinch) { if (pts.size === 0) { if (PV.z.s < 1.05) pvZoomAt(1, 0, 0, true); else pvApplyZoom(true); g = null; } else { const v = [...pts.values()][0]; g = { x: v[0], y: v[1], t: performance.now(), zx: PV.z.x, zy: PV.z.y, mode: null, moved: true }; } return; }
+      const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = Math.max(1, performance.now() - g.t), w = pvW();
+      if (!g.moved) {
+        // тап: двойной — приблизить/отдалить, одинарный — спрятать подписи
+        const now = performance.now();
+        if (now - lastTap < 300) { clearTimeout(tapT); lastTap = 0; if (PV.z.s > 1.01) pvZoomAt(1, 0, 0, true); else pvZoomAt(2.5, e.clientX - R.getBoundingClientRect().left, e.clientY - R.getBoundingClientRect().top, true); }
+        else { lastTap = now; tapT = setTimeout(() => R.classList.toggle("bare"), 260); }
+      } else if (g.mode === "x") {
+        if (Math.abs(dx) > w * .18 || Math.abs(dx) / dt > .45) pvGo(dx < 0 ? 1 : -1); else pvSnap();
+      } else if (g.mode === "down") {
+        if (dy > 110 || dy / dt > .6) pvClose(); else { PV.slides[1].box.style.transition = "transform .2s ease"; pvSnap(); setTimeout(() => { PV.slides[1].box.style.transition = ""; }, 220); }
+      }
+      g = null;
+    };
+    R.addEventListener("pointerup", up); R.addEventListener("pointercancel", up);
+    R.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const r = R.getBoundingClientRect();
+      // трекпад: смахнуть двумя пальцами влево-вправо — листать; колёсико или щипок — приблизить
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && !e.ctrlKey) {
+        if (PV.z.s > 1.01) { PV.z.x -= e.deltaX; pvApplyZoom(); return; }
+        PV.wx = (PV.wx || 0) + e.deltaX; clearTimeout(PV.wt); PV.wt = setTimeout(() => { PV.wx = 0; }, 200);
+        if (Math.abs(PV.wx) > 70 && !PV.busy) { pvGo(PV.wx > 0 ? 1 : -1); PV.wx = 0; }
+        return;
+      }
+      pvZoomAt(PV.z.s * Math.exp(-e.deltaY * (e.ctrlKey ? .012 : .0025)), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    window.addEventListener("resize", () => { if (PV.root && !PV.root.hidden) pvShow(0); });
+  }
 
   // ---------- «Кто это?»: лица из архива «Фото тётя» ----------
   // Лица найдены заранее (dlib): faces/meta.json — снимки, рамки лиц, похожие группы и «отпечатки» лиц (128 чисел).
