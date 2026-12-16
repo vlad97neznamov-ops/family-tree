@@ -561,6 +561,31 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
   .search-m { display: block; }
 }
 .search-m { display: none; }
+/* «Кто это?» */
+.fx-intro { font-size: 14px; color: var(--muted); margin: 0 0 10px; max-width: 760px; }
+.fx-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.fx-stats span { background: var(--bg); border-radius: 999px; padding: 5px 14px; font-size: 13px; color: var(--muted); }
+.fx-stats b { color: var(--ink); font-size: 15px; margin-right: 2px; }
+.fx-h { font-size: 17px; margin: 22px 0 2px; }
+.fx-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.fx-who { display: flex; align-items: center; gap: 10px; }
+.fgrid { display: flex; flex-wrap: wrap; gap: 6px; }
+.ftile { position: relative; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer; background: #ddd; opacity: .35; filter: grayscale(.6); outline: 2px solid transparent; transition: opacity .15s, outline-color .15s; }
+.ftile.on { opacity: 1; filter: none; outline-color: var(--accent); outline-offset: 1px; }
+.ftile .fimg { position: absolute; inset: 0; background-repeat: no-repeat; }
+.ftile .fzoom { position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; border-radius: 6px; background: rgb(0 0 0 / .5); color: #fff; font-size: 12px; line-height: 20px; text-align: center; opacity: 0; transition: opacity .15s; }
+.ftile:hover .fzoom, .ftile:focus-visible .fzoom { opacity: 1; }
+@media (hover: none) { .ftile .fzoom { opacity: .85; } }
+.fx-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.fx-row .fpick { flex: 1 1 260px; position: relative; }
+.fx-chosen { align-self: center; font-size: 14px; }
+.fx-card .actions, .actions.center { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.actions.center { justify-content: center; margin-top: 14px; }
+dialog.fdlg { width: min(980px, calc(100vw - 24px)); }
+.fstage { position: relative; align-self: center; line-height: 0; }
+.fstage img { max-width: 100%; max-height: 72vh; border-radius: 8px; }
+.fbox { position: absolute; border: 3px solid #ffd60a; border-radius: 6px; box-shadow: 0 0 0 2px rgb(0 0 0 / .35); }
+.flab { position: absolute; transform: translate(0, 4px); background: rgb(0 0 0 / .65); color: #fff; font-size: 12px; line-height: 1.3; padding: 2px 6px; border-radius: 6px; white-space: nowrap; }
 /* координаты, захоронение, соцсети */
 .geo { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .geo input { font-family: var(--f-data); font-size: 13px; }
@@ -591,6 +616,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
       <button data-view="tree" aria-pressed="false">Ветвь</button>
       <button data-view="list" aria-pressed="false">Список</button>
       <button data-view="photos" aria-pressed="false">Фото</button>
+      <button data-view="faces" aria-pressed="false">Кто это?</button>
     </div>
     <div class="nav-actions">
       <div class="search">
@@ -751,8 +777,9 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
 // Тот же интерфейс, что был у базы в Claude: collection(..).doc(..).set/update/delete и onSnapshot.
 const SheetDB = (() => {
   const API = window.TREE_API;
-  const cache = { people: new Map(), photos: new Map() };
-  const listeners = { people: [], photos: [] };
+  const COLS = ["people", "photos", "faces"];
+  const cache = { people: new Map(), photos: new Map(), faces: new Map() };
+  const listeners = { people: [], photos: [], faces: [] };
   const CODE_KEY = "ft-code";
   let code = ""; try { code = localStorage.getItem(CODE_KEY) || ""; } catch (e) {}
   let pollTimer = null;
@@ -761,7 +788,7 @@ const SheetDB = (() => {
     const snap = { docs: [...cache[c].values()].map((d) => ({ id: d.id, data: () => d.data })), metadata: { fromCache } };
     for (const [ok] of listeners[c]) { try { ok(snap); } catch (e) {} }
   };
-  const fail = (err) => { for (const c of ["people", "photos"]) for (const [, bad] of listeners[c]) { try { bad(err); } catch (e) {} } };
+  const fail = (err) => { for (const c of COLS) for (const [, bad] of listeners[c]) { try { bad(err); } catch (e) {} } };
 
   async function refresh() {
     // С кодом редактора приходят все сведения, без кода у живых только имена.
@@ -770,7 +797,7 @@ const SheetDB = (() => {
       : await fetch(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
     const j = await r.json();
     if (j.error) throw new Error(j.error);
-    for (const c of ["people", "photos"]) {
+    for (const c of COLS) {
       cache[c] = new Map((j[c] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
       emit(c, false);
     }
@@ -819,6 +846,13 @@ const SheetDB = (() => {
         },
       };
     },
+    // много записей одним запросом (подписанные лица)
+    async setMany(c, docs) {
+      if (!docs.length) return;
+      await post({ action: "setMany", collection: c, docs });
+      for (const d of docs) cache[c].set(d.id, { id: d.id, data: { ...d.doc } });
+      emit(c, false);
+    },
     refresh,
   };
 
@@ -863,14 +897,16 @@ const SheetDB = (() => {
   };
 
   // Восстановление из архива: люди и фото добавляются или обновляются по id, ничего не удаляется (только админ).
+  // перенос снимка из публичной папки Яндекс Диска на Google Диск (делает сервер)
+  const importYandex = async (publicKey, path, name) => (await post({ action: "importYandex", publicKey, path, name })).fileId;
   const importAll = async (data) => { await post({ action: "import", data }); await refresh(); };
-  return { db, auth, assets, importAll, configured: !!API };
+  return { db, auth, assets, importAll, importYandex, configured: !!API };
 })();
 </script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
+  const state = { faces: new Map(), photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -1357,7 +1393,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       state.focus = best.id;
     }
     if (!CANVAS.has(state.view)) cv.view = null;
-    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "oak") renderOak(); else if (state.view === "photos") renderPhotos(); else if (state.view === "tree") renderTree(); else renderCanvas();
+    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "oak") renderOak(); else if (state.view === "photos") renderPhotos(); else if (state.view === "faces") renderFaces(); else if (state.view === "tree") renderTree(); else renderCanvas();
     renderSide();
   }
 
@@ -3247,6 +3283,195 @@ void main() {
     } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось сохранить. Попробуйте ещё раз."; $("ph-save").disabled = false; }
   });
 
+  // ---------- «Кто это?»: лица из архива «Фото тётя» ----------
+  // Лица найдены заранее (dlib): faces/meta.json — снимки, рамки лиц, похожие группы и «отпечатки» лиц (128 чисел).
+  // Подписи хранятся в листе faces: f<номер> → { personId, status: yes|maybe, not: [кто точно не он] }.
+  const FX = { meta: null, emb: null, loading: null, err: "", show: 12, sel: {}, busy: false, msg: "", queue: 0 };
+  const YA_KEY = "https://disk.yandex.ru/d/T07cU8fuTvsaLQ";
+  const NAMED = { ph_vanya: "Дед Ваня (отец бабушки Маши).jpg", ph_mashamom: "Мама бабушки Маши.jpg", ph_nadezhda: "мама Деда Андрея.jpg", ph_karaganda: "1185 Караганда 1964год.jpg", ph_927: "927.jpg" };
+  function loadFaces() {
+    if (FX.loading) return FX.loading;
+    FX.loading = fetch("faces/meta.json").then((r) => r.json()).then((m) => {
+      const raw = atob(m.emb), n = m.faces.length, e = new Float32Array(n * 128);
+      for (let i = 0; i < n * 128; i++) { let b = raw.charCodeAt(i); if (b > 127) b -= 256; e[i] = b / m.scale; }
+      m.imgIdx = new Map(m.imgs.map((x, i) => [x, i]));
+      m.byImg = new Map(); m.faces.forEach((f, i) => { if (!m.byImg.has(f[0])) m.byImg.set(f[0], []); m.byImg.get(f[0]).push(i); });
+      m.groupOf = new Int32Array(n).fill(-1); m.groups.forEach((g, gi) => g.forEach((i) => { m.groupOf[i] = gi; }));
+      FX.meta = m; FX.emb = e; if (state.view === "faces") render();
+    }).catch((err) => { FX.err = "Не удалось загрузить данные о лицах."; FX.loading = null; if (state.view === "faces") render(); });
+    return FX.loading;
+  }
+  const dist = (a, b) => { const e = FX.emb; let s = 0; for (let k = 0; k < 128; k++) { const d = e[a * 128 + k] - e[b * 128 + k]; s += d * d; } return Math.sqrt(s); };
+  // какой снимок архива соответствует записи в фотоархиве
+  function photoImg(ph) {
+    const m = FX.meta; if (!m) return -1;
+    const cands = [ph.yaName, NAMED[ph.id], ph.title && ph.title + ".jpg", (String(ph.source || "").match(/Яндекс Диск, (.+\.jpe?g)/i) || [])[1]];
+    for (const c of cands) if (c && m.imgIdx.has(c)) return m.imgIdx.get(c);
+    return -1;
+  }
+  function photoForImg(ii) { for (const ph of state.photos.values()) if (photoImg(ph) === ii) return ph; return null; }
+  // все подписи: явные (лист faces) и из фотоархива (на снимке один человек и одно лицо)
+  function faceTags() {
+    const m = FX.meta, tags = new Map();
+    for (const ph of state.photos.values()) {
+      const ii = photoImg(ph); if (ii < 0) continue;
+      const fs = m.byImg.get(ii) || [];
+      if (fs.length === 1 && (ph.people || []).length === 1) tags.set(fs[0], { personId: ph.people[0], status: "yes", from: "photo" });
+    }
+    for (const [id, d] of state.faces) { const i = +id.slice(1); if (id[0] === "f" && i >= 0 && i < m.faces.length) tags.set(i, { ...(tags.get(i) || {}), ...d, from: "tag" }); }
+    for (const [i, t] of tags) if (t.personId && !P(t.personId)) tags.set(i, { ...t, personId: "", status: "" });
+    return tags;
+  }
+  function faceSuggestions(tags) {
+    const known = new Map(); // personId → [faceIdx]
+    for (const [i, t] of tags) if (t.personId && t.status === "yes") { if (!known.has(t.personId)) known.set(t.personId, []); known.get(t.personId).push(i); }
+    const out = new Map(), n = FX.meta.faces.length;
+    for (let i = 0; i < n; i++) {
+      const t = tags.get(i); if (t && t.personId) continue;
+      let best = null, bd = 9, second = 9;
+      for (const [pid, list] of known) {
+        if (t && (t.not || []).includes(pid)) continue;
+        let d = 9; for (const j of list) { const x = dist(i, j); if (x < d) d = x; }
+        if (d < bd) { second = bd; bd = d; best = pid; } else if (d < second) second = d;
+      }
+      if (best && bd < 0.5 && second - bd > 0.03) { if (!out.has(best)) out.set(best, []); out.get(best).push([i, bd]); }
+    }
+    for (const l of out.values()) l.sort((a, b) => a[1] - b[1]);
+    return [...out.entries()].sort((a, b) => b[1].length - a[1].length);
+  }
+  function faceTile(i, on, onToggle, title) {
+    const m = FX.meta, per = m.cols * m.rows, k = i % per, S = m.cell;
+    const b = el("button", { type: "button", class: "ftile" + (on ? " on" : ""), title: title || "", "aria-pressed": String(!!on) },
+      el("span", { class: "fimg", style: `background-image:url(faces/s${Math.floor(i / per)}.jpg);background-position:-${(k % m.cols) * S}px -${Math.floor(k / m.cols) * S}px` }));
+    b.addEventListener("click", (e) => { if (e.target.closest(".fzoom")) return; on = !on; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); onToggle && onToggle(on); });
+    b.append(el("span", { class: "fzoom", title: "Открыть весь снимок", onclick: (e) => { e.stopPropagation(); openFacePhoto(i); } }, "⤢"));
+    return b;
+  }
+  // выбор одного человека поиском
+  function personPick(onPick, placeholder) {
+    const q = el("input", { type: "search", class: "pk-q", placeholder: placeholder || "Кто это? Начните вводить имя", autocomplete: "off" });
+    const res = el("div", { class: "pk-res" });
+    const draw = () => {
+      const t = normq(q.value).split(/\s+/).filter(Boolean);
+      if (!t.length) return res.replaceChildren();
+      const m = [...state.people.values()].filter((o) => t.every((w) => normq(fullName(o) + " " + (o.maidenName || "") + " " + years(o)).includes(w))).sort(byBirth).slice(0, 6);
+      res.replaceChildren(...(m.length ? m.map((o) => el("button", { type: "button", class: "pk-item", onclick: () => { q.value = ""; res.replaceChildren(); onPick(o.id); } }, ...tagNodes(o)))
+        : [el("div", { class: "hint", text: "Такого человека нет в древе. Сначала добавьте его кнопкой «+ Добавить»." })]));
+    };
+    q.addEventListener("input", draw);
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = res.querySelector(".pk-item"); if (b) b.click(); } });
+    return el("div", { class: "fpick" }, q, res);
+  }
+  async function saveFaceTags(list, personId, status) {
+    // list: [{ i, yes:boolean }] — yes → это personId; иначе отмечаем «точно не он»
+    if (!state.canWrite) return askLogin(() => render());
+    const tags = faceTags(), now = new Date().toISOString(), docs = [];
+    for (const { i, yes } of list) {
+      const cur = state.faces.get("f" + i) || {};
+      const doc = yes ? { personId, status, not: (cur.not || []).filter((x) => x !== personId), img: FX.meta.imgs[FX.meta.faces[i][0]], updatedBy: state.myName, updatedAt: now }
+        : { personId: cur.personId || "", status: cur.status || "", not: [...new Set([...(cur.not || []), personId])], img: FX.meta.imgs[FX.meta.faces[i][0]], updatedBy: state.myName, updatedAt: now };
+      docs.push({ id: "f" + i, doc });
+    }
+    FX.busy = true; faceMsg("Сохраняю…");
+    try {
+      await state.db.setMany("faces", docs);
+      const imgs = [...new Set(list.filter((x) => x.yes).map((x) => FX.meta.faces[x.i][0]))];
+      faceMsg("Сохранено. Переношу снимки в фотоархив: 0 из " + imgs.length + "…");
+      let k = 0;
+      for (const ii of imgs) { await linkPhoto(ii, personId, status); k++; faceMsg("Сохранено. Переношу снимки в фотоархив: " + k + " из " + imgs.length + "…"); }
+      faceMsg("Готово: " + shortName(P(personId)) + " — " + list.filter((x) => x.yes).length + " лиц, снимки в фотоархиве.");
+    } catch (err) {
+      if (noAccess(err)) { FX.busy = false; return lostAccess(); }
+      faceMsg("Не всё сохранилось: " + (err.message || err) + ". Попробуйте ещё раз.", true);
+    }
+    FX.busy = false; render();
+  }
+  async function linkPhoto(ii, personId, status) {
+    const ph = photoForImg(ii), field = status === "yes" ? "people" : "guessPeople", now = new Date().toISOString();
+    if (ph) {
+      if ((ph.people || []).includes(personId) || (ph[field] || []).includes(personId)) return;
+      const patch = { [field]: [...(ph[field] || []), personId], updatedBy: state.myName, updatedAt: now };
+      if (!ph.yaName) patch.yaName = FX.meta.imgs[ii];
+      return state.db.collection("photos").doc(ph.id).update(patch);
+    }
+    const name = FX.meta.imgs[ii];
+    const fileId = await SheetDB.importYandex(YA_KEY, "/" + name, name);
+    await state.db.collection("photos").doc("ya_" + ii).set({ driveId: fileId, yaName: name, title: name.replace(/\.[^.]+$/, ""), year: "", place: "", note: "",
+      people: status === "yes" ? [personId] : [], guessPeople: status === "yes" ? [] : [personId], source: "Архив тёти, Яндекс Диск, " + name,
+      createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
+  }
+  function faceMsg(t, warn) { FX.msg = t; FX.warn = !!warn; const e = document.querySelector(".fx-msg"); if (e) { e.textContent = t; e.classList.toggle("warn", !!warn); } }
+  async function openFacePhoto(i) {
+    const m = FX.meta, f = m.faces[i], name = m.imgs[f[0]];
+    const img = el("img", { alt: name, referrerpolicy: "no-referrer" });
+    const box = el("span", { class: "fbox", style: `left:${f[1] * 100}%;top:${f[2] * 100}%;width:${f[3] * 100}%;height:${f[4] * 100}%` });
+    const others = (m.byImg.get(f[0]) || []).filter((j) => j !== i);
+    const tags = faceTags();
+    const labels = others.map((j) => { const t = tags.get(j); const ff = m.faces[j]; return t && t.personId ? el("span", { class: "flab", style: `left:${ff[1] * 100}%;top:${(ff[2] + ff[4]) * 100}%`, text: shortName(P(t.personId)) + (t.status === "maybe" ? "?" : "") }) : null; });
+    const d = el("dialog", { class: "fdlg" }, el("form", { method: "dialog" },
+      el("div", { class: "fstage" }, img, box, ...labels),
+      el("div", { class: "formfoot" }, el("span", { class: "meta", text: "Снимок «" + name + "» из архива «Фото тётя»" }), el("div", { class: "actions" }, el("button", { type: "submit", class: "primary" }, "Закрыть")))));
+    d.addEventListener("close", () => d.remove());
+    document.body.append(d); d.showModal();
+    const ph = photoForImg(f[0]);
+    if (ph && purl(ph)) { img.src = purl(ph, true); return; }
+    try {
+      const j = await fetch("https://cloud-api.yandex.net/v1/disk/public/resources?public_key=" + encodeURIComponent(YA_KEY) + "&path=" + encodeURIComponent("/" + name) + "&preview_size=1200x&preview_crop=false").then((r) => r.json());
+      if (j.preview) img.src = j.preview; else throw new Error("no preview");
+    } catch (e) { img.replaceWith(el("p", { class: "meta", text: "Не удалось открыть снимок с Яндекс Диска." })); }
+  }
+  function renderFaces() {
+    const main = $("main"); main.replaceChildren();
+    const head = el("div", { class: "tree-head" }, el("h2", { text: "Кто это?" }), el("span", { class: "meta", text: "Лица из архива «Фото тётя»" }));
+    if (!FX.meta) { loadFaces(); main.append(head, el("p", { class: "meta", text: FX.err || "Загружаю лица…" })); return; }
+    const m = FX.meta, tags = faceTags(), sugg = faceSuggestions(tags);
+    const named = [...tags.values()].filter((t) => t.personId && t.status === "yes");
+    const ppl = new Set(named.map((t) => t.personId));
+    main.append(head,
+      el("p", { class: "fx-intro", text: "Компьютер нашёл на " + m.imgs.length + " снимках " + m.faces.length + " лиц и собрал похожие в группы. Подпишите группу — эти снимки сами попадут в фотоархив человека, а его лица на других фото появятся в блоке «Похоже на»." + (state.canWrite ? "" : " Подписывать можно после входа с кодом.") }),
+      el("div", { class: "fx-stats" }, el("span", {}, el("b", { text: String(named.length) }), " лиц подписано"), el("span", {}, el("b", { text: String(ppl.size) }), " человек узнано"), el("span", {}, el("b", { text: String(sugg.reduce((s, x) => s + x[1].length, 0)) }), " ждут подтверждения")),
+      el("p", { class: "status fx-msg" + (FX.warn ? " warn" : ""), text: FX.msg }));
+    // 1) похожие на уже известных
+    if (sugg.length) {
+      main.append(el("h3", { class: "fx-h", text: "Похоже на уже известных" }), el("p", { class: "meta", text: "Снимите отметку с лиц, где это не он(а), и нажмите «Да». Чем раньше в ряду, тем больше сходство." }));
+      for (const [pid, list] of sugg.slice(0, 8)) {
+        const p = P(pid), shown = list.slice(0, 24), on = new Map(shown.map(([i]) => [i, true]));
+        const yes = el("button", { type: "button", class: "primary", disabled: FX.busy }, "Да, это " + shortName(p));
+        const maybe = el("button", { type: "button", disabled: FX.busy }, "Под вопросом");
+        const pack = () => [...on].map(([i, y]) => ({ i, yes: y }));
+        yes.addEventListener("click", () => saveFaceTags(pack(), pid, "yes"));
+        maybe.addEventListener("click", () => saveFaceTags(pack(), pid, "maybe"));
+        main.append(el("div", { class: "fx-card" },
+          el("div", { class: "fx-who" }, avCircle(p), el("div", {}, el("b", { text: fullName(p) }), el("div", { class: "meta", text: years(p) + " · похожих лиц: " + list.length + (list.length > shown.length ? " (показаны первые " + shown.length + ")" : "") }))),
+          el("div", { class: "fgrid" }, shown.map(([i, d]) => faceTile(i, true, (v) => on.set(i, v), "сходство " + Math.round((1 - d) * 100) + "%"))),
+          el("div", { class: "actions" }, maybe, yes)));
+      }
+    }
+    // 2) группы, где ещё никто не подписан
+    const skip = new Set(JSON.parse(localStorage.getItem("ft-fskip") || "[]"));
+    const open = m.groups.map((g, gi) => [gi, g.filter((i) => !(tags.get(i) || {}).personId)]).filter(([gi, g]) => g.length >= 2 && !skip.has(gi));
+    main.append(el("h3", { class: "fx-h", text: "Незнакомые группы · " + open.length }), el("p", { class: "meta", text: "Одна группа — скорее всего один человек. Если кто-то попал сюда по ошибке, нажмите на его лицо, чтобы снять отметку. ⤢ — открыть весь снимок." }));
+    for (const [gi, g] of open.slice(0, FX.show)) {
+      const on = new Map(g.map((i) => [i, true]));
+      const pack = () => [...on].filter(([, y]) => y).map(([i]) => ({ i, yes: true }));
+      let chosen = null;
+      const who = el("div", { class: "fx-chosen" });
+      const yes = el("button", { type: "button", class: "primary", disabled: true }, "Это он(а)");
+      const maybe = el("button", { type: "button", disabled: true }, "Под вопросом");
+      const pick = personPick((pid) => { chosen = pid; who.replaceChildren(el("span", { class: "meta", text: "Выбрано: " }), el("b", { text: fullName(P(pid)) })); yes.disabled = maybe.disabled = FX.busy; });
+      yes.addEventListener("click", () => chosen && saveFaceTags(pack(), chosen, "yes"));
+      maybe.addEventListener("click", () => chosen && saveFaceTags(pack(), chosen, "maybe"));
+      const later = el("button", { type: "button", onclick: () => { skip.add(gi); localStorage.setItem("ft-fskip", JSON.stringify([...skip])); render(); } }, "Не знаю");
+      main.append(el("div", { class: "fx-card" },
+        el("div", { class: "meta", text: "Группа " + (gi + 1) + " · лиц: " + g.length + " · снимков: " + new Set(g.map((i) => m.faces[i][0])).size }),
+        el("div", { class: "fgrid" }, g.slice(0, 40).map((i) => faceTile(i, true, (v) => on.set(i, v)))),
+        state.canWrite ? el("div", { class: "fx-row" }, pick, who) : null,
+        el("div", { class: "actions" }, later, state.canWrite ? maybe : null, state.canWrite ? yes : el("button", { type: "button", class: "primary", onclick: () => askLogin(() => render()) }, "Войти, чтобы подписать"))));
+    }
+    if (open.length > FX.show) main.append(el("div", { class: "actions center" }, el("button", { type: "button", onclick: () => { FX.show += 12; render(); } }, "Показать ещё группы")));
+    if (skip.size) main.append(el("p", { class: "meta" }, "Отложено групп: " + skip.size + ". ", el("button", { type: "button", class: "chip", onclick: () => { localStorage.removeItem("ft-fskip"); render(); } }, "Вернуть отложенные")));
+  }
+
   // ---------- login ----------
   // Правка без входа: сначала спрашиваем код, потом продолжаем начатое действие.
   let afterLogin = null;
@@ -3282,7 +3507,7 @@ void main() {
     try { localStorage.setItem("ft-view", state.view); } catch (e) {}
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "list", "photos"].includes(v)) state.view = v; } catch (e) {}
+  try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
   const h0 = location.hash.slice(1); if (h0) state.focus = h0;
 
   renderEmpty();
@@ -3293,9 +3518,14 @@ void main() {
     if (SheetDB.auth.code) {
       try { const me = await SheetDB.auth.login(SheetDB.auth.code); if (me) { state.canWrite = true; state.myName = me.name; state.admin = !!me.admin; } else SheetDB.auth.logout(); } catch (e) {}
     }
+    // на вкладке «Кто это?» не перерисовываем по таймеру, чтобы не сбросить отметки на лицах
+    const quietFaces = () => state.view === "faces" && state.loaded && FX.meta;
+    state.db.collection("faces").onSnapshot((snap) => {
+      state.faces = new Map(snap.docs.map((d) => [d.id, d.data()]));
+    }, () => {});
     state.db.collection("photos").onSnapshot((snap) => {
       state.photos = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open]") || quietFaces()) return;
       if (state.people.size) render();
     }, () => {});
     const timer = setTimeout(() => { if (!state.loaded) setStatus("Не получается связаться с базой. Данные могут быть неполными.", true); }, 15000);
@@ -3303,7 +3533,7 @@ void main() {
       state.people = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
       clearTimeout(timer); state.loaded = true;
       setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open]") || quietFaces()) return;
       render();
     }, () => { clearTimeout(timer); state.loaded = true; setStatus("Не удалось загрузить данные. Обновите страницу позже.", true); render(); });
   })();
