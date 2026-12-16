@@ -561,6 +561,23 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
   .search-m { display: block; }
 }
 .search-m { display: none; }
+/* координаты, захоронение, соцсети */
+.geo { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.geo input { font-family: var(--f-data); font-size: 13px; }
+.geo-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.geo-btns .chip { font-size: 12px; padding: 3px 10px; color: var(--ink); text-decoration: none; font-weight: 500; }
+.geo-note:empty { display: none; }
+.maplink { font-size: 12.5px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+.maplink::before { content: "↗ "; }
+.burial { background: var(--bg); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.burial .bur-name { font-weight: 600; }
+.burial .bur-plot { font-size: 14px; }
+.burial .bur-note { margin: 0; font-size: 13.5px; color: var(--muted); white-space: pre-wrap; }
+.burial .links a, a.chip { text-decoration: none; color: var(--ink); }
+.burial .chip { background: var(--surface, #fff); }
+.burial .geo-num { align-self: center; font-variant-numeric: tabular-nums; }
+.listbar .xbtn { white-space: nowrap; }
+.restore-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; font-size: 14px; }
 .search-m input { border-radius: 999px; background: #fff; }
 </style>
 <header class="nav">
@@ -591,7 +608,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
 <div class="wrap">
   <section class="hero">
     <h1>Семейное древо</h1>
-    <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа скрыты места рождения и заметки.</p>
+    <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа скрыты места рождения, заметки и соцсети.</p>
     <div id="status" class="status" role="status">Загружаю семью…</div>
   </section>
 
@@ -631,10 +648,27 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
       </label>
       <span></span>
       <label>Дата рождения<input id="f-bdate" type="hidden"><span class="dctl" id="d-bdate"></span><span class="hint">Если точной даты нет, выберите «Только год» или «Около года»</span></label>
-      <label>Место рождения<input id="f-bplace" placeholder="с. Красное, Тамбовская губ." autocomplete="off"></label>
+      <label>Место рождения<input id="f-bplace" placeholder="с. Красное, Тамбовская губ." autocomplete="off"><span class="geo" data-geo="f-bgeo" data-from="f-bplace"></span></label>
       <label>Дата смерти<input id="f-ddate" type="hidden"><span class="dctl" id="d-ddate"></span></label>
-      <label>Место смерти / захоронения<input id="f-dplace" autocomplete="off"></label>
+      <label>Место смерти<input id="f-dplace" autocomplete="off"><span class="geo" data-geo="f-dgeo" data-from="f-dplace"></span></label>
     </div>
+    <details class="rel" id="f-burial">
+      <summary>Захоронение <span class="hint" id="f-bursum"></span></summary>
+      <div class="relbody">
+        <div class="grid2">
+          <label>Кладбище<input id="f-burplace" placeholder="Кладбище п. Новосадковский" autocomplete="off"></label>
+          <label>Участок, ряд, место<input id="f-burplot" placeholder="участок 3, ряд 7, место 12" autocomplete="off"></label>
+        </div>
+        <label>Координаты могилы<span class="geo" data-geo="f-burgeo" data-from="f-burplace" data-grave="1"></span></label>
+        <label>Как найти<textarea id="f-burnote" rows="2" placeholder="От главного входа налево по аллее, у большой берёзы, синяя оградка"></textarea></label>
+      </div>
+    </details>
+    <details class="rel" id="f-soc">
+      <summary>Соцсети и контакты <span class="hint" id="f-socsum"></span></summary>
+      <div class="relbody">
+        <label>Ссылки, по одной на строку<textarea id="f-socials" rows="3" placeholder="https://vk.com/…&#10;https://t.me/…&#10;https://ok.ru/profile/…"></textarea><span class="hint">ВКонтакте, Телеграм, Одноклассники, Инстаграм и любые другие. Видны только родственникам с кодом.</span></label>
+      </div>
+    </details>
     <details class="rel" id="f-rel">
       <summary>Родство <span class="hint" id="f-relsum"></span></summary>
       <div class="relbody">
@@ -828,7 +862,9 @@ const SheetDB = (() => {
     },
   };
 
-  return { db, auth, assets, configured: !!API };
+  // Восстановление из архива: люди и фото добавляются или обновляются по id, ничего не удаляется (только админ).
+  const importAll = async (data) => { await post({ action: "import", data }); await refresh(); };
+  return { db, auth, assets, importAll, configured: !!API };
 })();
 </script>
 <script>
@@ -858,6 +894,44 @@ const SheetDB = (() => {
   };
   const sortKey = (p) => year(p.birthDate) || "9999";
   const byBirth = (a, b) => sortKey(a).localeCompare(sortKey(b)) || shortName(a).localeCompare(shortName(b), "ru");
+
+  // ---------- координаты и карты ----------
+  // Понимает «47.2357, 39.7015», градусы с минутами и ссылки Яндекс, Google и OpenStreetMap.
+  function parseGeo(s) {
+    s = String(s || "").trim(); if (!s) return null;
+    try { s = decodeURIComponent(s); } catch (e) {}
+    const ok = (lat, lon) => (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null);
+    const num = "(-?\\d{1,3}\\.\\d+)";
+    let m;
+    if (/yandex\.|ya\.ru/.test(s) && (m = s.match(new RegExp("[?&](?:pt|whatshere\\[point\\]|ll)=" + num + "," + num)))) return ok(+m[2], +m[1]);
+    if ((m = s.match(new RegExp("!3d" + num + "!4d" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("mlat=" + num + "&mlon=" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("#map=\\d+/" + num + "/" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("@" + num + "," + num)))) return ok(+m[1], +m[2]);
+    const dms = [...s.matchAll(/(\d{1,3})[°º]\s*(\d{1,2})?['′’]?\s*(\d{1,2}(?:[.,]\d+)?)?["″”]?\s*([NSEWСЮВЗ])?/gi)];
+    if (dms.length >= 2) {
+      const v = (x) => { let d = +x[1] + (+(x[2] || 0)) / 60 + (+(String(x[3] || 0).replace(",", "."))) / 3600; if (/[SWЮЗ]/i.test(x[4] || "")) d = -d; return d; };
+      return ok(v(dms[0]), v(dms[1]));
+    }
+    if ((m = s.replace(/(\d),(\d)/g, (q, a, b) => a + "." + b).match(new RegExp(num + "[\\s,;]+" + num)))) return ok(+m[1], +m[2]);
+    return null;
+  }
+  const fmtGeo = (g) => (g ? g[0].toFixed(6) + ", " + g[1].toFixed(6) : "");
+  const mapUrl = (g, close) => "https://yandex.ru/maps/?pt=" + g[1] + "," + g[0] + "&z=" + (close ? 19 : 13) + "&l=" + (close ? "sat,skl" : "map");
+  const routeUrl = (g) => "https://yandex.ru/maps/?rtext=~" + g[0] + "," + g[1];
+  const gmapUrl = (g) => "https://www.google.com/maps/search/?api=1&query=" + g[0] + "," + g[1];
+  // Ссылки на соцсети: подписываем по адресу
+  const SOC = [[/vk\.com|vkontakte/i, "ВКонтакте"], [/t\.me|telegram/i, "Телеграм"], [/ok\.ru|odnoklassniki/i, "Одноклассники"], [/instagram/i, "Инстаграм"],
+    [/facebook|fb\.com/i, "Фейсбук"], [/youtube|youtu\.be/i, "YouTube"], [/tiktok/i, "TikTok"], [/max\.ru/i, "MAX"], [/wa\.me|whatsapp/i, "WhatsApp"], [/x\.com|twitter/i, "X"], [/linkedin/i, "LinkedIn"]];
+  function socialLinks(text) {
+    return String(text || "").split(/\n+/).map((s) => s.trim()).filter(Boolean).map((raw) => {
+      let url = raw;
+      if (/^@\w+/.test(raw)) url = "https://t.me/" + raw.slice(1);
+      else if (/^[\w.-]+\.[a-z]{2,}\//i.test(raw)) url = "https://" + raw;
+      const hit = SOC.find(([re]) => re.test(url));
+      return { url: /^https?:\/\//i.test(url) ? url : null, label: hit ? hit[1] : raw.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 40) };
+    });
+  }
   const parentsOf = (p) => [P(p.fatherId), P(p.motherId)].filter(Boolean);
   const childrenOf = (id) => [...state.people.values()].filter((c) => c.fatherId === id || c.motherId === id).sort(byBirth);
   const spousesOf = (p) => {
@@ -1037,7 +1111,15 @@ const SheetDB = (() => {
     const main = $("main"); main.replaceChildren();
     const search = el("input", { id: "list-search", type: "search", placeholder: "Поиск по имени, фамилии, месту…", value: state.q, "aria-label": "Поиск" });
     search.addEventListener("input", () => { state.q = search.value; fillRows(); });
-    main.append(el("div", { class: "listbar" }, search, el("span", { class: "status", id: "list-count" })));
+    const restoreBox = el("div", { class: "restore-box", hidden: true });
+    const fileIn = el("input", { type: "file", accept: ".html,.htm,.json,text/html,application/json", hidden: true });
+    fileIn.addEventListener("change", () => { if (fileIn.files[0]) restoreFrom(fileIn.files[0], restoreBox); fileIn.value = ""; });
+    main.append(el("div", { class: "listbar" }, search,
+      el("button", { type: "button", class: "xbtn", title: "Красивая таблица со всеми сведениями. Из неё же можно восстановить древо.", onclick: () => downloadArchive() }, "Скачать архив"),
+      el("button", { type: "button", class: "xbtn", title: "Таблица для Excel", onclick: () => downloadCsv() }, "Excel"),
+      state.admin ? el("button", { type: "button", class: "xbtn", onclick: () => fileIn.click() }, "Восстановить из архива") : null,
+      fileIn,
+      el("span", { class: "status", id: "list-count" })), restoreBox);
     const tbody = el("tbody");
     main.append(el("div", { class: "tablewrap" }, el("table", {},
       el("thead", {}, el("tr", {}, ["ФИО", "Годы жизни", "Место рождения", "Родители"].map((t) => el("th", { text: t })))), tbody)));
@@ -1052,6 +1134,134 @@ const SheetDB = (() => {
       $("list-count").textContent = list.length + " из " + state.people.size;
     }
     fillRows();
+  }
+
+  // ---------- архив: выгрузка и восстановление ----------
+  const ARCH_ID = "family-tree-data";
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  function saveFile(name, text, type) {
+    const a = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  const clean = (o) => { const { id, private: pr, ...d } = o; return d; };
+  function archiveData() {
+    return {
+      format: "family-tree-archive", version: 1, exportedAt: new Date().toISOString(), exportedBy: state.myName || "гость",
+      full: !!state.canWrite, site: location.href.split("#")[0],
+      people: [...state.people.values()].map((p) => ({ id: p.id, data: clean(p) })),
+      photos: [...state.photos.values()].map((p) => ({ id: p.id, data: clean(p) })),
+    };
+  }
+  function downloadArchive() {
+    if (!state.canWrite) setStatus("Вы не вошли с кодом: в архиве не будет мест рождения, заметок и соцсетей живых. Для полной копии войдите.", true);
+    saveFile("semeynoe-drevo-" + stamp() + ".html", archiveHtml(archiveData()), "text/html;charset=utf-8");
+  }
+  function downloadCsv() {
+    const cols = [["Фамилия", "lastName"], ["Имя", "firstName"], ["Отчество", "middleName"], ["Девичья фамилия", "maidenName"], ["Пол", (p) => ({ m: "м", f: "ж", o: "др." })[p.gender] || ""],
+      ["Дата рождения", "birthDate"], ["Место рождения", "birthPlace"], ["Координаты рождения", "birthGeo"], ["Дата смерти", "deathDate"], ["Место смерти", "deathPlace"], ["Координаты смерти", "deathGeo"],
+      ["Кладбище", "burialPlace"], ["Участок, ряд, место", "burialPlot"], ["Координаты могилы", "burialGeo"], ["Как найти могилу", "burialNote"],
+      ["Отец", (p) => (P(p.fatherId) ? fullName(P(p.fatherId)) : "")], ["Мать", (p) => (P(p.motherId) ? fullName(P(p.motherId)) : "")],
+      ["Супруги", (p) => spousesOf(p).map(fullName).join(", ")], ["Дети", (p) => childrenOf(p.id).map(fullName).join(", ")],
+      ["Соцсети", "socials"], ["Заметки", "notes"], ["id", "id"], ["id отца", "fatherId"], ["id матери", "motherId"]];
+    const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const rows = [...state.people.values()].sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
+    const text = "\ufeff" + [cols.map((c) => q(c[0])).join(";"), ...rows.map((p) => cols.map(([, f]) => q(typeof f === "function" ? f(p) : p[f])).join(";"))].join("\r\n");
+    saveFile("semeynoe-drevo-" + stamp() + ".csv", text, "text/csv;charset=utf-8");
+  }
+  function archiveHtml(data) {
+    const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const nl = (v) => esc(v).replace(/\n/g, "<br>");
+    const link = (p) => '<a href="#' + esc(p.id) + '">' + esc(fullName(p)) + "</a>";
+    const geoA = (s, close) => { const g = parseGeo(s); return g ? ' <a class="geo" href="' + esc(mapUrl(g, close)) + '" target="_blank">' + esc(fmtGeo(g)) + "</a>" : ""; };
+    const line = (k, v) => (v ? '<div><span class="k">' + k + "</span> " + v + "</div>" : "");
+    const people = [...state.people.values()].sort((a, b) => (a.lastName || "яяя").localeCompare(b.lastName || "яяя", "ru") || byBirth(a, b));
+    const when = new Date(data.exportedAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+    const ys = people.map((p) => +year(p.birthDate)).filter(Boolean);
+    const span = ys.length ? Math.min(...ys) + " – " + Math.max(...ys) : "";
+    let lastLetter = "";
+    const rows = people.map((p, i) => {
+      const letter = (p.lastName || "Без фамилии")[0].toUpperCase();
+      const head = letter !== lastLetter ? '<tr class="letter"><td colspan="5">' + esc(lastLetter = letter) + "</td></tr>" : "";
+      const socs = socialLinks(p.socials).map((x) => (x.url ? '<a href="' + esc(x.url) + '" target="_blank">' + esc(x.label) + "</a>" : esc(x.label))).join(" · ");
+      const death = [line("Дата", esc(p.deathDate)), line("Место", esc(p.deathPlace) + geoA(p.deathGeo)), line("Кладбище", esc(p.burialPlace)), line("Участок", esc(p.burialPlot)),
+        line("Могила", geoA(p.burialGeo, true).trim()), line("Как найти", nl(p.burialNote))].join("");
+      const fam = [line("Родители", parentsOf(p).map(link).join(", ")), line("Супруги", spousesOf(p).map(link).join(", ")), line("Дети", childrenOf(p.id).map(link).join(", "))].join("");
+      return head + '<tr id="' + esc(p.id) + '"><td class="n">' + (i + 1) + '</td><td class="who"><b>' + esc(fullName(p)) + "</b>" +
+        (p.maidenName ? '<div class="sub">урожд. ' + esc(p.maidenName) + "</div>" : "") + '<div class="yrs">' + esc(years(p)) + "</div></td>" +
+        "<td>" + (line("Дата", esc(p.birthDate)) + line("Место", esc(p.birthPlace) + geoA(p.birthGeo)) || '<span class="none">—</span>') + "</td>" +
+        "<td>" + (death || (p.deathDate ? "" : '<span class="none">жив(а) или нет сведений</span>')) + "</td>" +
+        "<td>" + fam + (p.notes ? '<div class="note">' + nl(p.notes) + "</div>" : "") + (socs ? line("Соцсети", socs) : "") + "</td></tr>";
+    }).join("");
+    const photos = [...state.photos.values()].sort((a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")));
+    const prow = photos.map((ph) => "<tr><td>" + esc(ph.title || "") + '</td><td class="yrs">' + esc(ph.year || "") + "</td><td>" + esc(ph.place || "") + "</td><td>" +
+      (ph.people || []).map(P).filter(Boolean).map(link).join(", ") + ((ph.guessPeople || []).length ? ' <span class="sub">(возможно: ' + ph.guessPeople.map(P).filter(Boolean).map(link).join(", ") + ")</span>" : "") +
+      "</td><td>" + (ph.driveId ? '<a href="https://drive.google.com/file/d/' + esc(ph.driveId) + '/view" target="_blank">открыть</a>' : ph.src ? '<a href="' + esc(ph.src) + '" target="_blank">открыть</a>' : "") + "</td></tr>").join("");
+    const json = JSON.stringify(data).replace(/</g, "\\u003c");
+    return `<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Семейное древо — архив от ${esc(when)}</title>
+<style>
+:root{--ink:#1d1d1f;--muted:#6e6e73;--line:#e5e5ea;--bg:#f5f5f7;--accent:#2f7d4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:48px 24px 64px}
+header{text-align:center;margin-bottom:32px}.eyebrow{color:var(--accent);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+h1{font-size:44px;letter-spacing:-.02em;margin:6px 0 4px}h2{font-size:24px;margin:40px 0 14px}
+.lead{color:var(--muted);margin:0}.stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px 0 0}
+.stat{background:#fff;border-radius:16px;padding:12px 22px;min-width:130px}.stat b{display:block;font-size:26px}.stat span{color:var(--muted);font-size:13px}
+.bar{position:sticky;top:0;z-index:2;background:rgb(245 245 247/.9);backdrop-filter:blur(10px);padding:10px 0}
+.bar input{width:100%;font:inherit;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:#fff}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0/.04)}
+table{width:100%;border-collapse:collapse}th{background:#fafafa;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line)}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}td.n{color:var(--muted);font-size:12px;width:36px}
+td.who{width:220px}td.who b{font-size:15px}.sub{color:var(--muted);font-size:13px}.yrs{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+tr.letter td{background:var(--bg);font-weight:700;color:var(--accent);font-size:13px;padding:6px 14px}
+.k{color:var(--muted);font-size:12px;margin-right:2px}.none{color:#b0b0b5}.note{white-space:normal;margin-top:6px;padding:8px 10px;background:var(--bg);border-radius:8px;font-size:13px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}a.geo{font-size:12px;font-variant-numeric:tabular-nums}
+tr:target td{background:#eef7f1}.how{background:#fff;border-radius:18px;padding:20px 24px;color:var(--muted);font-size:14px}.how b{color:var(--ink)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+@media (max-width:760px){h1{font-size:32px}table,tbody,tr,td{display:block}thead{display:none}td{border:0;padding:4px 14px}tr{border-bottom:1px solid var(--line);padding:8px 0}td.n{display:none}td.who{width:auto}}
+@media print{body{background:#fff}.bar{display:none}.wrap{padding:0}.card,.stat,.how{box-shadow:none;border:1px solid var(--line)}tr{break-inside:avoid}@page{size:A4 landscape;margin:12mm}}
+</style></head><body><div class="wrap">
+<header><div class="eyebrow">Архив семьи</div><h1>Семейное древо</h1>
+<p class="lead">Сохранено ${esc(when)}${data.full ? "" : " · без закрытых сведений о живых (выгрузка без входа)"}</p>
+<div class="stats"><div class="stat"><b>${people.length}</b><span>человек</span></div><div class="stat"><b>${photos.length}</b><span>фотографий</span></div>${span ? '<div class="stat"><b>' + esc(span) + "</b><span>годы рождения</span></div>" : ""}</div></header>
+<div class="bar"><input id="q" type="search" placeholder="Найти по имени, месту, кладбищу…"></div>
+<div class="card"><table><thead><tr><th>№</th><th>Человек</th><th>Рождение</th><th>Смерть и память</th><th>Семья и заметки</th></tr></thead><tbody id="rows">${rows}</tbody></table></div>
+${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead><tr><th>Подпись</th><th>Год</th><th>Место</th><th>Кто на фото</th><th>Снимок</th></tr></thead><tbody>' + prow + "</tbody></table></div>" : ""}
+<h2>Как восстановить древо из этого файла</h2>
+<div class="how"><p><b>Этот файл — полная копия древа.</b> Внутри, кроме таблицы, лежат все записи в машинном виде (блок <code>${ARCH_ID}</code>, формат JSON): люди, родство, даты, места, координаты, захоронения, подписи к фото.</p>
+<p>Чтобы вернуть всё на сайт: войдите с кодом администратора → вкладка «Список» → «Восстановить из архива» → выберите этот файл. Записи добавятся или обновятся, ничего не удалится. Если сайта больше нет, любой программист перенесёт данные из блока JSON в новую базу.</p>
+<p>Сами снимки хранятся на Google Диске владельца (ссылки в таблице выше); их стоит время от времени скачивать оттуда целиком.</p></div>
+<footer>Сайт: ${esc(data.site)} · выгрузил(а): ${esc(data.exportedBy)}</footer></div>
+<script type="application/json" id="${ARCH_ID}">${json}<\/script>
+<script>document.getElementById("q").addEventListener("input",function(e){var q=e.target.value.toLowerCase().trim();document.querySelectorAll("#rows tr").forEach(function(r){r.style.display=!q||(!r.classList.contains("letter")&&r.textContent.toLowerCase().indexOf(q)>=0)?"":"none"})});<\/script>
+</body></html>`;
+  }
+  async function restoreFrom(file, box) {
+    box.hidden = false; box.replaceChildren(el("div", { text: "Читаю файл…" }));
+    let data = null;
+    try {
+      const text = await file.text();
+      if (/^\s*\{/.test(text)) data = JSON.parse(text);
+      else { const node = new DOMParser().parseFromString(text, "text/html").getElementById(ARCH_ID); if (node) data = JSON.parse(node.textContent); }
+    } catch (e) { data = null; }
+    if (!data || data.format !== "family-tree-archive" || !Array.isArray(data.people)) {
+      box.replaceChildren(el("div", { text: "Это не архив древа. Нужен файл, скачанный кнопкой «Скачать архив»." }), el("button", { type: "button", onclick: () => { box.hidden = true; } }, "Закрыть"));
+      return;
+    }
+    const known = data.people.filter((d) => state.people.has(d.id)).length;
+    const when = new Date(data.exportedAt).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+    const go = el("button", { type: "button", class: "primary" }, "Восстановить");
+    const msg = el("div", { class: "meta" });
+    box.replaceChildren(
+      el("div", {}, el("b", { text: "Архив от " + when }), " — людей: " + data.people.length + ", фото: " + (data.photos || []).length + "."),
+      el("div", { class: "meta", text: (known ? "Уже есть на сайте: " + known + " — их записи заменятся версией из архива. " : "") + "Новых: " + (data.people.length - known) + ". Ничего не удалится." + (data.full ? "" : " Внимание: архив выгружен без входа, в нём нет закрытых сведений о живых — у них эти поля станут пустыми.") }),
+      el("div", { class: "links" }, go, el("button", { type: "button", onclick: () => { box.hidden = true; } }, "Отмена")), msg);
+    go.addEventListener("click", async () => {
+      go.disabled = true; msg.textContent = "Восстанавливаю…";
+      try { await SheetDB.importAll({ people: data.people, photos: data.photos || [] }); msg.textContent = "Готово: древо восстановлено из архива."; setStatus("Древо восстановлено из архива от " + when + "."); }
+      catch (e) { go.disabled = false; msg.textContent = noAccess(e) ? "Восстанавливать может только администратор." : "Не удалось: " + (e.message || e); }
+    });
   }
 
   function renderEmpty() {
@@ -1073,8 +1283,28 @@ const SheetDB = (() => {
     const facts = el("dl", { class: "facts" });
     const fact = (k, v, cls) => { if (v) facts.append(el("dt", { text: k }), el("dd", { class: cls || "", text: v })); };
     fact("Девичья фамилия", p.maidenName);
-    fact("Родился(ась)", p.birthDate, "d"); fact("Место рождения", p.birthPlace);
-    fact("Умер(ла)", p.deathDate, "d"); fact("Место смерти", p.deathPlace);
+    const mapA = (g, close, text) => el("a", { class: "maplink", href: mapUrl(g, close), target: "_blank", rel: "noopener", title: fmtGeo(g) }, text || "на карте");
+    const place = (k, name, geoS) => {
+      const g = parseGeo(geoS);
+      if (!name && !g) return;
+      facts.append(el("dt", { text: k }), el("dd", {}, name || fmtGeo(g), g ? " " : null, g ? mapA(g) : null));
+    };
+    fact("Родился(ась)", p.birthDate, "d"); place("Место рождения", p.birthPlace, p.birthGeo);
+    fact("Умер(ла)", p.deathDate, "d"); place("Место смерти", p.deathPlace, p.deathGeo);
+    const bg = parseGeo(p.burialGeo);
+    const burial = (p.burialPlace || p.burialPlot || p.burialNote || bg) ? el("div", { class: "burial" },
+      el("div", { class: "eyebrow", text: "Захоронение" }),
+      p.burialPlace ? el("div", { class: "bur-name", text: p.burialPlace }) : null,
+      p.burialPlot ? el("div", { class: "bur-plot", text: p.burialPlot }) : null,
+      p.burialNote ? el("p", { class: "bur-note", text: p.burialNote }) : null,
+      bg ? el("div", { class: "links" },
+        el("a", { class: "chip", href: mapUrl(bg, true), target: "_blank", rel: "noopener" }, "Яндекс Карты"),
+        el("a", { class: "chip", href: routeUrl(bg), target: "_blank", rel: "noopener" }, "Маршрут"),
+        el("a", { class: "chip", href: gmapUrl(bg), target: "_blank", rel: "noopener" }, "Google Карты"),
+        el("span", { class: "meta geo-num", text: fmtGeo(bg) })) : null) : null;
+    const socs = socialLinks(p.socials);
+    const socBlock = socs.length ? el("div", {}, el("div", { class: "meta", text: "Соцсети и контакты" }),
+      el("div", { class: "links" }, socs.map((s) => s.url ? el("a", { class: "chip soc", href: s.url, target: "_blank", rel: "noopener" }, s.label) : el("span", { class: "chip soc", text: s.label })))) : null;
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
     const meta = el("div", { class: "meta" });
     const delBtn = el("button", { class: "danger", type: "button" }, "Удалить");
@@ -1097,8 +1327,10 @@ const SheetDB = (() => {
       el("div", { class: "side-head" }, avCircle(p, "big"), el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) }))),
       kin,
       facts.children.length ? facts : null,
+      burial,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
-      p.private ? el("p", { class: "meta", text: "Место рождения и заметки о живых родственниках видны после входа с кодом." }) : null,
+      socBlock,
+      p.private ? el("p", { class: "meta", text: "Место рождения, заметки и соцсети живых родственников видны после входа с кодом." }) : null,
       photoBlock(p),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
       el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), state.canWrite ? delBtn : null),
@@ -1638,6 +1870,11 @@ const SheetDB = (() => {
     $("f-gender").value = p.gender ?? prefill.gender ?? "";
     dateUI["f-bdate"].load(p.birthDate); $("f-bplace").value = p.birthPlace || "";
     dateUI["f-ddate"].load(p.deathDate); $("f-dplace").value = p.deathPlace || ""; $("f-notes").value = p.notes || "";
+    $("f-bgeo").value = p.birthGeo || ""; $("f-dgeo").value = p.deathGeo || ""; $("f-burgeo").value = p.burialGeo || "";
+    $("f-burplace").value = p.burialPlace || ""; $("f-burplot").value = p.burialPlot || ""; $("f-burnote").value = p.burialNote || "";
+    $("f-socials").value = p.socials || "";
+    for (const g of document.querySelectorAll("#pform .geo")) geoUI.sync(g);
+    $("f-burial").open = false; $("f-soc").open = false; extraSummary();
     fillSelect($("f-father"), p.fatherId ?? prefill.fatherId, id, "m");
     fillSelect($("f-mother"), p.motherId ?? prefill.motherId, id, "f");
     const current = new Set(id ? spousesOf(p).map((s) => s.id) : (prefill.spouseId ? [prefill.spouseId] : []));
@@ -1651,6 +1888,59 @@ const SheetDB = (() => {
     setTimeout(() => $("f-first").focus(), 30);
   }
   $("form-cancel").addEventListener("click", () => $("dlg").close());
+  function extraSummary() {
+    const b = [$("f-burplace").value.trim(), $("f-burplot").value.trim(), parseGeo($("f-burgeo").value) ? "координаты есть" : ""].filter(Boolean);
+    $("f-bursum").textContent = b.length ? "· " + b.join(", ") : "· кладбище, ряд и место, координаты могилы";
+    const n = socialLinks($("f-socials").value).length;
+    $("f-socsum").textContent = n ? "· ссылок: " + n : "· для живых: ВКонтакте, Телеграм и другие";
+  }
+  // Поле координат: вставка ссылки с карты, поиск по названию места, «я здесь» (удобно стоя у могилы).
+  const geoUI = (() => {
+    const boxes = [...document.querySelectorAll("#pform .geo")];
+    for (const box of boxes) {
+      const grave = !!box.dataset.grave;
+      const inp = el("input", { id: box.dataset.geo, autocomplete: "off", inputmode: "text", placeholder: grave ? "координаты или ссылка с карты" : "координаты (необязательно)" });
+      const find = el("button", { type: "button", class: "chip" }, "Найти по названию");
+      const here = el("button", { type: "button", class: "chip" }, "Я здесь");
+      const open = el("a", { class: "chip", target: "_blank", rel: "noopener" }, "Открыть карту");
+      const note = el("span", { class: "hint geo-note" });
+      box.append(inp, el("span", { class: "geo-btns" }, find, grave ? here : null, open), note);
+      box._els = { inp, find, here, open, note, grave };
+      inp.addEventListener("change", () => { const g = parseGeo(inp.value); if (g) inp.value = fmtGeo(g); sync(box); if (grave) extraSummary(); });
+      inp.addEventListener("input", () => sync(box, true));
+      find.addEventListener("click", async () => {
+        const q = ($(box.dataset.from).value || "").trim();
+        if (!q) { note.textContent = "Сначала впишите название места."; return; }
+        note.textContent = "Ищу «" + q + "»…";
+        try {
+          const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ru&q=" + encodeURIComponent(q));
+          const j = await r.json();
+          if (!j.length) { note.textContent = "Не нашёл. Старые названия часто не находятся: откройте карту, найдите место сами и вставьте ссылку или координаты."; return; }
+          inp.value = fmtGeo([+j[0].lat, +j[0].lon]); sync(box);
+          note.textContent = "Найдено: " + j[0].display_name.split(",").slice(0, 3).join(","); if (grave) extraSummary();
+        } catch (e) { note.textContent = "Поиск сейчас недоступен. Вставьте координаты или ссылку с карты."; }
+      });
+      here.addEventListener("click", () => {
+        if (!navigator.geolocation) { note.textContent = "Телефон не даёт определить место."; return; }
+        note.textContent = "Определяю, где вы…";
+        navigator.geolocation.getCurrentPosition((pos) => {
+          inp.value = fmtGeo([pos.coords.latitude, pos.coords.longitude]); sync(box);
+          note.textContent = "Записано с точностью около " + Math.round(pos.coords.accuracy) + " м."; if (grave) extraSummary();
+        }, () => { note.textContent = "Не удалось определить: разрешите доступ к местоположению."; }, { enableHighAccuracy: true, timeout: 20000 });
+      });
+    }
+    function sync(box, quiet) {
+      const { inp, open, note, grave } = box._els;
+      const g = parseGeo(inp.value), q = ($(box.dataset.from).value || "").trim();
+      open.href = g ? mapUrl(g, grave) : "https://yandex.ru/maps/?text=" + encodeURIComponent(q || "Россия");
+      open.textContent = g ? "Проверить на карте" : "Открыть карту";
+      if (!quiet) note.textContent = g || !grave ? "" : "Найдите точку на Яндекс Картах, нажмите на неё и скопируйте координаты или ссылку сюда.";
+      if (quiet && inp.value.trim() && !g) note.textContent = "Пока не понимаю эти координаты.";
+      else if (quiet && g) note.textContent = "";
+    }
+    return { sync };
+  })();
+  for (const id of ["f-burplace", "f-burplot", "f-burgeo", "f-socials"]) $(id).addEventListener("input", extraSummary);
   // Краткая сводка родства в свёрнутом блоке.
   function relSummary() {
     const nm = (sel) => { const o = P($(sel).value); return o ? shortName(o) : ""; };
@@ -1713,7 +2003,13 @@ const SheetDB = (() => {
     const old = P(id) || {};
     const spouseIds = [...$("f-spouses").querySelectorAll("input:checked")].map((i) => i.value);
     const siblingIds = [...$("f-siblings").querySelectorAll("input:checked")].map((i) => i.value);
+    const { id: _i, private: _p, ...keep } = old; // поля, которых нет в форме, не теряем
+    const geoVal = (id) => { const g = parseGeo($(id).value); return g ? fmtGeo(g) : $(id).value.trim(); };
     const doc = {
+      ...keep,
+      birthGeo: geoVal("f-bgeo"), deathGeo: geoVal("f-dgeo"),
+      burialPlace: $("f-burplace").value.trim(), burialPlot: $("f-burplot").value.trim(), burialGeo: geoVal("f-burgeo"), burialNote: $("f-burnote").value.trim(),
+      socials: $("f-socials").value.trim(),
       firstName: first, lastName: $("f-last").value.trim(), middleName: $("f-middle").value.trim(), maidenName: $("f-maiden").value.trim(),
       gender: $("f-gender").value, birthDate: $("f-bdate").value.trim(), birthPlace: $("f-bplace").value.trim(),
       deathDate: $("f-ddate").value.trim(), deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
@@ -1771,7 +2067,7 @@ const SheetDB = (() => {
   };
   const noAccess = (err) => err && err.code === "no_access";
   function lostAccess() {
-    SheetDB.auth.logout(); state.canWrite = false; state.myName = "";
+    SheetDB.auth.logout(); state.canWrite = false; state.myName = ""; state.admin = false;
     for (const d of document.querySelectorAll("dialog[open]")) d.close();
     setStatus("Код больше не действует. Войдите заново или попросите новый код у Влада.", true); render();
   }
@@ -2969,7 +3265,7 @@ void main() {
     try {
       const me = await SheetDB.auth.login(c);
       if (!me) { $("login-err").textContent = "Такого кода нет. Проверьте и попробуйте ещё раз."; return; }
-      state.canWrite = true; state.myName = me.name;
+      state.canWrite = true; state.myName = me.name; state.admin = !!me.admin;
       $("logindlg").close(); setStatus("Загружаю полные данные…");
       try { await SheetDB.db.refresh(); } catch (e2) {}
       setStatus(countText()); render();
@@ -2977,7 +3273,7 @@ void main() {
     } catch (err) { $("login-err").textContent = "Нет связи. Проверьте интернет."; }
     finally { $("login-ok").disabled = false; }
   });
-  $("btn-logout").addEventListener("click", () => { SheetDB.auth.logout(); state.canWrite = false; state.myName = ""; setStatus(countText()); render(); SheetDB.db.refresh().catch(() => {}); });
+  $("btn-logout").addEventListener("click", () => { SheetDB.auth.logout(); state.canWrite = false; state.myName = ""; state.admin = false; setStatus(countText()); render(); SheetDB.db.refresh().catch(() => {}); });
 
   // ---------- wiring ----------
   for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => {
@@ -2995,7 +3291,7 @@ void main() {
     if (!SheetDB.configured) { setStatus("Сайт ещё не подключён к таблице с данными.", true); render(); return; }
     state.db = SheetDB.db; state.assets = SheetDB.assets;
     if (SheetDB.auth.code) {
-      try { const me = await SheetDB.auth.login(SheetDB.auth.code); if (me) { state.canWrite = true; state.myName = me.name; } else SheetDB.auth.logout(); } catch (e) {}
+      try { const me = await SheetDB.auth.login(SheetDB.auth.code); if (me) { state.canWrite = true; state.myName = me.name; state.admin = !!me.admin; } else SheetDB.auth.logout(); } catch (e) {}
     }
     state.db.collection("photos").onSnapshot((snap) => {
       state.photos = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
