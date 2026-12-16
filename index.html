@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Древо">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
 <body>
@@ -464,7 +472,7 @@ body.view-life .nav-in { max-width: 1600px; }
 .nav .tabs button:hover { background: rgb(0 0 0 / .04); }
 .nav .tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .nav-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-.nav .search input { width: 170px; border-radius: 999px; background: rgb(0 0 0 / .045); border-color: transparent; padding: 7px 14px; font-size: 14px; }
+.nav .search input { width: 140px; border-radius: 999px; background: rgb(0 0 0 / .045); border-color: transparent; padding: 7px 14px; font-size: 14px; }
 .nav .search input:focus { background: #fff; border-color: var(--line-strong); }
 
 /* Кнопки */
@@ -651,6 +659,144 @@ html.pv-open, html.pv-open body { overflow: hidden; overscroll-behavior: none; }
 @media (hover: hover) { .itile:hover img { transform: scale(1.04); } }
 .itile .q { position: absolute; left: 4px; bottom: 4px; font-size: 11px; background: rgb(0 0 0 / .55); color: #fff; padding: 1px 6px; border-radius: 999px; }
 .itile .n { position: absolute; right: 4px; bottom: 4px; font-size: 11px; background: rgb(0 0 0 / .5); color: #fff; padding: 1px 6px; border-radius: 999px; }
+
+/* ===== Удобство для родных: главная полоса, крупный текст, простой вид, анкета, воспоминания ===== */
+.home { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: -8px; }
+.home-search { position: relative; width: min(640px, 100%); flex: none !important; }
+.home .chip { background: #fff; border-color: var(--line); padding: 5px 12px; font-size: 14px; }
+.home-search svg { position: absolute; left: 18px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.home-search input { width: 100%; font-size: 17px; padding: 14px 18px 14px 48px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.home-search .results { left: 0; right: 0; top: calc(100% + 6px); width: auto; }
+.results small.kin-w { color: var(--accent); font-weight: 600; }
+.home-me { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 15px; text-align: center; }
+.home-me b { color: var(--accent); }
+.home-tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tool { background: #fff; border: 1px solid var(--line); font-size: 14px; padding: 8px 14px; }
+.tool[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.tool .aa { font-weight: 700; letter-spacing: -0.02em; }
+.home-dates { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 900px; }
+.home-dates .dt { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px; font-size: 14px; text-align: left; display: inline-flex; gap: 8px; align-items: baseline; }
+.home-dates .dt.today { background: #fff6dc; border-color: #f0d68a; }
+.home-dates .dt small { color: var(--muted); }
+.home-dates .dt { flex-wrap: wrap; row-gap: 0; }
+.home-dates .dt > * { flex: none; }
+@media (max-width: 640px) { .home-dates .dt:nth-of-type(n+5) { display: none; } .home-dates .dt { font-size: 13.5px; } }
+.home-dates .lbl { width: 100%; text-align: center; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.who { background: transparent; border-color: transparent; padding-inline: 10px; }
+.who:hover { background: var(--accent-soft); }
+.inbox-btn { background: #fff6dc; border-color: #f0d68a; }
+.inbox-btn b { background: #c0392b; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; margin-left: 2px; }
+dialog.wide { width: min(760px, calc(100vw - 24px)); }
+dialog form.stack > p { margin: 0; }
+
+/* Крупный текст: всё, кроме самой картинки древа (у неё свои кнопки + и −) */
+:root[data-big="1"] { --z: 1.15; }
+:root[data-big="2"] { --z: 1.32; }
+:root[data-big="1"] .nav-in, :root[data-big="2"] .nav-in,
+:root[data-big="1"] .hero, :root[data-big="2"] .hero,
+:root[data-big="1"] .home, :root[data-big="2"] .home,
+:root[data-big="1"] #side, :root[data-big="2"] #side,
+:root[data-big="1"] .anketa, :root[data-big="2"] .anketa,
+:root[data-big="1"] #sources, :root[data-big="2"] #sources,
+:root[data-big="1"] dialog > form, :root[data-big="2"] dialog > form,
+:root[data-big="1"] body:not(.view-oak) #main, :root[data-big="2"] body:not(.view-oak) #main { zoom: var(--z); }
+:root[data-big] #side { max-height: calc((100vh - 96px) / var(--z, 1)); top: calc(76px / var(--z, 1)); }
+
+/* Простой вид: без анимаций, без сложных вкладок, кнопки крупнее */
+body.simple *, body.simple *::before, body.simple *::after { animation: none !important; transition: none !important; }
+body.simple .oak-fx { display: none; }
+body.simple .nav .tabs button[data-view="tree"], body.simple .nav .tabs button[data-view="faces"] { display: none; }
+body.simple button, body.simple .btn { min-height: 44px; }
+body.simple .chip { min-height: 36px; font-size: 15px; }
+body.simple .hero .sub { display: none; }
+body.simple .meta { font-size: 14px; }
+
+/* Анкета */
+body.anketa-mode .hero, body.anketa-mode .home, body.anketa-mode .layout, body.anketa-mode #sources, body.anketa-mode .nav .tabs, body.anketa-mode .nav-actions { display: none !important; }
+.anketa { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(20px, 4vw, 40px); max-width: 760px; width: 100%; margin: 24px auto 0; display: flex; flex-direction: column; gap: 18px; font-size: 16px; }
+.anketa h1 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.03em; }
+.anketa h3 { font-size: 20px; margin-top: 8px; }
+.anketa .lead { font-size: 17px; color: var(--muted); margin: 0; }
+.anketa form { display: flex; flex-direction: column; gap: 14px; }
+.anketa label { font-size: 15px; color: var(--ink); }
+.anketa input, .anketa select, .anketa textarea { font-size: 17px; padding: 12px 14px; background: #fff; }
+.anketa .hint { font-size: 14px; }
+.seg { display: inline-flex; background: rgb(0 0 0 / .05); border-radius: 999px; padding: 4px; gap: 4px; flex-wrap: wrap; border: 0; }
+.seg label { flex-direction: row; align-items: center; gap: 0; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg span { padding: 9px 18px; border-radius: 999px; font-size: 16px; font-weight: 500; }
+.seg input:checked + span { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .15); font-weight: 600; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); }
+.a-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.a-ph { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border-radius: 12px; padding: 6px; }
+.a-ph img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.a-ph input { font-size: 14px; padding: 6px 8px; }
+.a-ph button { font-size: 13px; padding: 4px 10px; align-self: flex-start; }
+.a-send { font-size: 18px; padding: 14px 28px; align-self: flex-start; }
+.a-done { text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; padding: 30px 0; }
+.a-done .big { font-size: 60px; line-height: 1; }
+.pk-one { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pk-one .chip.on { background: var(--accent-soft); color: var(--ink); border-color: transparent; cursor: default; }
+.onepick { display: flex; flex-direction: column; gap: 6px; }
+.onepick .pk-res { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
+.onepick .pk-res:not(:empty) { border: 1px solid var(--line); }
+
+/* Запись голоса */
+.rec { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--bg); border-radius: 14px; padding: 12px; }
+.rec-btn { background: #c0392b; border-color: #c0392b; color: #fff; font-size: 16px; padding: 10px 18px; }
+.rec-btn:hover { background: #a93226; }
+.rec-btn.stop { background: var(--ink); border-color: var(--ink); }
+.rec-time { font-variant-numeric: tabular-nums; color: #c0392b; font-weight: 600; }
+.rec audio { height: 40px; max-width: 100%; }
+.rec .hint { flex-basis: 100%; }
+
+/* Воспоминания в карточке */
+.stories { display: flex; flex-direction: column; gap: 10px; }
+.story { background: var(--bg); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.story p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.55; }
+.story .play { align-self: flex-start; background: #fff; }
+.story audio { width: 100%; height: 40px; }
+.story .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* Анкеты, доступ, Telegram */
+.ib-item { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; background: #fff; }
+.ib-item.done { opacity: .7; }
+.ib-item h3 { font-size: 18px; }
+.ib-item dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.ib-item dt { color: var(--muted); }
+.ib-item dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ib-ph { display: flex; gap: 6px; flex-wrap: wrap; }
+.ib-ph img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; background: #eee; }
+.ib-merge { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border-radius: 12px; padding: 10px; }
+.acc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 10px 0; }
+.acc-row .nm { font-weight: 600; }
+.acc-row .links a, .share-links a { text-decoration: none; }
+.share-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-links .chip { font-size: 14px; padding: 7px 14px; }
+.copybox { font-size: 13px; background: var(--bg); border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; user-select: all; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.steps li { font-size: 15px; }
+.steps .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+.steps input { flex: 1 1 240px; }
+.tg-chat { display: flex; gap: 10px; align-items: center; padding: 6px 0; }
+.tg-chat label { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; }
+.tg-chat input { width: auto; }
+input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
+.tg-chat label, #accdlg label:has(input[type="checkbox"]) { justify-content: flex-start; }
+.inst { display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+.inst ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.inst .ico { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--bg); font-weight: 600; }
+.offline-note { background: #fff6dc; border-radius: 999px; padding: 4px 12px; }
+@media (max-width: 640px) {
+  #btn-logout { display: none; }
+  .nav-actions { gap: 4px; }
+  .who { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; padding-inline: 6px; }
+  .home { margin-top: -4px; gap: 10px; }
+  .home-search input { font-size: 16px; padding: 12px 16px 12px 44px; }
+  .tool { font-size: 13.5px; padding: 7px 12px; }
+  .ib-item dl { grid-template-columns: 1fr; gap: 0; }
+  .ib-item dt { margin-top: 6px; }
+}
 </style>
 <header class="nav">
   <div class="nav-in">
@@ -673,7 +819,8 @@ html.pv-open, html.pv-open body { overflow: hidden; overscroll-behavior: none; }
       <button id="btn-rel" type="button">Кем приходится?</button>
       <button id="btn-add" class="primary" hidden>+ Добавить</button>
       <button id="btn-login" type="button" hidden>Войти</button>
-      <span id="who" class="who" hidden></span>
+      <button id="btn-inbox" type="button" class="inbox-btn" hidden>Анкеты</button>
+      <button id="who" type="button" class="who" hidden title="Ваш вход и ссылки"></button>
       <button id="btn-logout" type="button" hidden>Выйти</button>
     </div>
   </div>
@@ -684,6 +831,25 @@ html.pv-open, html.pv-open body { overflow: hidden; overscroll-behavior: none; }
     <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа скрыты места рождения, заметки и соцсети.</p>
     <div id="status" class="status" role="status">Загружаю семью…</div>
   </section>
+
+  <section class="home" id="home" aria-label="Быстрый доступ">
+    <div class="home-search search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="q2" type="search" placeholder="Найти родственника: имя, фамилия, село" autocomplete="off" aria-label="Найти родственника">
+      <div id="results2" class="results" hidden></div>
+    </div>
+    <div class="home-me" id="home-me"></div>
+    <div class="home-tools">
+      <button type="button" id="btn-big" class="tool" aria-pressed="false"><b class="aa">Аа</b> Крупнее</button>
+      <button type="button" id="btn-simple" class="tool" aria-pressed="false">Простой вид</button>
+      <button type="button" id="btn-install" class="tool" hidden>📱 На экран телефона</button>
+      <button type="button" id="btn-anketa" class="tool">✍️ Анкета для родных</button>
+      <button type="button" id="btn-tg" class="tool" hidden>🔔 Напоминания в Telegram</button>
+    </div>
+    <div class="home-dates" id="home-dates" hidden></div>
+  </section>
+
+  <section class="anketa" id="anketa" hidden></section>
 
   <div class="layout">
     <main class="panel" id="main">
@@ -818,17 +984,95 @@ html.pv-open, html.pv-open body { overflow: hidden; overscroll-behavior: none; }
   </form>
 </dialog>
 
+<dialog id="medlg" class="small">
+  <form method="dialog" class="stack">
+    <h2>Кто вы в этом древе?</h2>
+    <p class="hint">Найдите себя. После этого у каждого человека будет написано, кем он вам приходится. Запомнится только на этом телефоне.</p>
+    <div id="me-pick"></div>
+    <div class="formfoot"><span></span><div class="actions"><button type="submit">Закрыть</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="storydlg">
+  <form id="storyform" method="dialog" novalidate class="stack">
+    <h2 id="story-title">Воспоминание</h2>
+    <p class="hint">Расскажите голосом или напишите: случай из жизни, характер, где жил(а), чем запомнился(ась). Запись сохранится в карточке человека.</p>
+    <div id="story-rec"></div>
+    <label>Текст<textarea id="story-text" rows="6" placeholder="Можно надиктовать: кнопка микрофона есть на клавиатуре телефона"></textarea></label>
+    <label>Кто рассказывает<input id="story-teller" autocomplete="off" placeholder="Например: бабушка Таня"></label>
+    <div class="formfoot">
+      <span class="formerr" id="story-err" role="alert"></span>
+      <div class="actions"><button type="button" id="story-cancel">Отмена</button><button type="submit" class="primary" id="story-save">Сохранить</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="inboxdlg" class="wide">
+  <form method="dialog" class="stack">
+    <h2>Анкеты от родных</h2>
+    <p class="hint">Сюда приходят анкеты «Расскажите о себе». Проверьте и добавьте в древо одной кнопкой.</p>
+    <div id="inbox-list"></div>
+    <div class="formfoot"><span class="formerr" id="inbox-err" role="alert"></span><div class="actions"><button type="submit">Закрыть</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="accdlg" class="wide">
+  <form method="dialog" class="stack">
+    <h2 id="acc-title">Вход по ссылке</h2>
+    <div id="acc-body"></div>
+    <div class="formfoot"><span class="formerr" id="acc-err" role="alert"></span><div class="actions"><button type="submit">Закрыть</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="tgdlg" class="wide">
+  <form method="dialog" class="stack">
+    <h2>Напоминания в Telegram</h2>
+    <div id="tg-body"></div>
+    <div class="formfoot"><span class="formerr" id="tg-err" role="alert"></span><div class="actions"><button type="submit">Закрыть</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="sharedlg" class="small">
+  <form method="dialog" class="stack">
+    <h2 id="share-title">Поделиться</h2>
+    <div id="share-body"></div>
+    <div class="formfoot"><span></span><div class="actions"><button type="submit">Закрыть</button></div></div>
+  </form>
+</dialog>
+
+<dialog id="installdlg" class="small">
+  <form method="dialog" class="stack">
+    <h2>Древо на экране телефона</h2>
+    <div id="install-body"></div>
+    <div class="formfoot"><span></span><div class="actions"><button type="submit" class="primary">Понятно</button></div></div>
+  </form>
+</dialog>
+
 <script src="config.js"></script>
 <script>
 // ---------- база: Google Таблица через Apps Script ----------
 // Тот же интерфейс, что был у базы в Claude: collection(..).doc(..).set/update/delete и onSnapshot.
 const SheetDB = (() => {
   const API = window.TREE_API;
-  const COLS = ["people", "photos", "faces"];
-  const cache = { people: new Map(), photos: new Map(), faces: new Map() };
-  const listeners = { people: [], photos: [], faces: [] };
-  const CODE_KEY = "ft-code";
+  const COLS = ["people", "photos", "faces", "stories", "inbox"];
+  const cache = { people: new Map(), photos: new Map(), faces: new Map(), stories: new Map(), inbox: new Map() };
+  const listeners = { people: [], photos: [], faces: [], stories: [], inbox: [] };
+  const CODE_KEY = "ft-code", DATA_KEY = "ft-data";
   let code = ""; try { code = localStorage.getItem(CODE_KEY) || ""; } catch (e) {}
+  // Вход по личной ссылке: …/family-tree/#k=КОД — код запоминается, а из адреса убирается.
+  let fromLink = false;
+  {
+    const m = (location.hash + "&" + location.search).match(/[#?&]k=([A-Za-z0-9_-]{4,64})/);
+    if (m) {
+      code = m[1]; fromLink = true;
+      try { localStorage.setItem(CODE_KEY, code); localStorage.removeItem(DATA_KEY); } catch (e) {}
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    }
+  }
+  // Последние данные храним на телефоне: сайт открывается сразу и работает без интернета.
+  const saveLocal = (j) => { try { localStorage.setItem(DATA_KEY, JSON.stringify({ t: Date.now(), full: !!code, j })); } catch (e) { try { localStorage.removeItem(DATA_KEY); } catch (e2) {} } };
+  const loadLocal = () => { try { const o = JSON.parse(localStorage.getItem(DATA_KEY) || "null"); return o && o.j && o.full === !!code ? o : null; } catch (e) { return null; } };
+  let lastOk = 0;
   let pollTimer = null;
 
   const emit = (c, fromCache) => {
@@ -844,6 +1088,7 @@ const SheetDB = (() => {
       : await fetch(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
     const j = await r.json();
     if (j.error) throw new Error(j.error);
+    lastOk = Date.now(); saveLocal(j); db.offline = false;
     for (const c of COLS) {
       cache[c] = new Map((j[c] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
       emit(c, false);
@@ -872,7 +1117,13 @@ const SheetDB = (() => {
           listeners[c].push([ok, bad]);
           if (listeners.people.length && listeners.photos.length && !db._started) {
             db._started = true;
-            refresh().then(startPolling, (e) => { fail(e); startPolling(); });
+            const loc = loadLocal();
+            if (loc) {
+              lastOk = loc.t;
+              for (const cc of COLS) cache[cc] = new Map((loc.j[cc] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
+              setTimeout(() => { for (const cc of COLS) emit(cc, true); }, 0);
+            }
+            refresh().then(startPolling, (e) => { if (!loc) fail(e); else { db.offline = true; emit("people", true); } startPolling(); });
           }
         },
         doc(id) {
@@ -912,7 +1163,8 @@ const SheetDB = (() => {
       code = c; try { localStorage.setItem(CODE_KEY, c); } catch (e) {}
       return j;
     },
-    logout() { code = ""; try { localStorage.removeItem(CODE_KEY); } catch (e) {} },
+    logout() { code = ""; try { localStorage.removeItem(CODE_KEY); localStorage.removeItem(DATA_KEY); } catch (e) {} },
+    get fromLink() { return fromLink; },
   };
 
   // Фото: сжимаем в браузере до 1600 px и отправляем на Google Диск владельца.
@@ -947,13 +1199,29 @@ const SheetDB = (() => {
   // перенос снимка из публичной папки Яндекс Диска на Google Диск (делает сервер)
   const importYandex = async (publicKey, path, name) => (await post({ action: "importYandex", publicKey, path, name })).fileId;
   const importAll = async (data) => { await post({ action: "import", data }); await refresh(); };
-  return { db, auth, assets, importAll, importYandex, configured: !!API };
+  // голос воспоминания: с кодом — любой, без кода — только об ушедших
+  const audio = async (id) => {
+    const j = code ? await post({ action: "audio", id })
+      : await (await fetch(API + (API.includes("?") ? "&" : "?") + "audio=" + encodeURIComponent(id))).json();
+    if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
+    const bin = atob(j.base64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Blob([u8], { type: j.mime || "audio/webm" });
+  };
+  // анкета «Расскажите о себе» — отправляется без кода
+  const anketa = async (payload) => {
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...payload, action: "anketa" }) });
+    const j = await r.json();
+    if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
+    return j;
+  };
+  return { db, auth, assets, importAll, importYandex, audio, anketa, call: post, get lastOk() { return lastOk; }, configured: !!API };
 })();
 </script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { faces: new Map(), photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
+  const state = { stories: new Map(), inbox: new Map(), welcome: "", welcomeUntil: 0, faces: new Map(), photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -1412,6 +1680,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       facts.children.length ? facts : null,
       burial,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
+      storiesBlock(p),
       socBlock,
       p.private ? el("p", { class: "meta", text: "Место рождения, заметки и соцсети живых родственников видны после входа с кодом." }) : null,
       photoBlock(p),
@@ -1430,7 +1699,10 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
     $("btn-logout").hidden = !state.canWrite;
-    $("who").hidden = !state.canWrite; $("who").textContent = state.myName ? "Вы: " + state.myName : "";
+    $("who").hidden = !state.canWrite; $("who").textContent = state.myName ? "Вы: " + state.myName : "Вы вошли";
+    $("btn-tg").hidden = !state.admin;
+    if (document.body.classList.contains("anketa-mode")) return;
+    renderInboxBtn(); renderHome();
     $("btn-rel").hidden = state.people.size < 2;
     if (!state.people.size) return renderEmpty();
     if (!P(state.focus)) {
@@ -1804,23 +2076,27 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
   }
 
   // ---------- search ----------
-  const qBox = $("q"), results = $("results");
   const normq = (s) => String(s || "").toLowerCase().replace(/ё/g, "е");
-  qBox.addEventListener("input", () => {
-    const q = normq(qBox.value.trim());
-    if (!q) { results.hidden = true; return; }
-    const list = [...state.people.values()].filter((p) => normq([fullName(p), p.maidenName, p.birthPlace].join(" ")).includes(q)).sort(byBirth).slice(0, 12);
-    results.replaceChildren(...(list.length
-      ? list.map((p) => el("button", { type: "button", onclick: () => jump(p.id) }, fullName(p), el("small", { text: [years(p), p.birthPlace].filter(Boolean).join(" · ") || " " })))
-      : [el("div", { class: "meta", style: "padding:10px 14px", text: "Никого не нашлось" })]));
-    results.hidden = false;
-  });
-  const jump = (id) => { results.hidden = true; qBox.value = ""; qBox.blur(); if (state.view === "list") state.view = "tree"; setFocus(id); };
-  qBox.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const b = results.querySelector("button"); if (b) b.click(); }
-    if (e.key === "Escape") { results.hidden = true; qBox.blur(); }
-  });
-  document.addEventListener("click", (e) => { if (!e.target.closest(".search")) results.hidden = true; });
+  function bindSearch(qBox, results) {
+    const jump = (id) => { results.hidden = true; qBox.value = ""; qBox.blur(); if (state.view === "list") state.view = "oak"; setFocus(id); if (qBox.id === "q2") { const m = $("main"); if (m) setTimeout(() => m.scrollIntoView({ behavior: "smooth", block: "start" }), 50); } };
+    qBox.addEventListener("input", () => {
+      const t = normq(qBox.value.trim()).split(/\s+/).filter(Boolean);
+      if (!t.length) { results.hidden = true; return; }
+      const me = state.me && P(state.me) ? state.me : null;
+      const list = [...state.people.values()].filter((p) => { const h = normq([fullName(p), p.maidenName, p.birthPlace, years(p)].join(" ")); return t.every((w) => h.includes(w)); }).sort(byBirth).slice(0, 12);
+      results.replaceChildren(...(list.length
+        ? list.map((p) => { const k = me && me !== p.id ? kinWord(me, p.id) : null; return el("button", { type: "button", onclick: () => jump(p.id) }, fullName(p), el("small", { text: [years(p), p.birthPlace].filter(Boolean).join(" · ") || " " }), k ? el("small", { class: "kin-w", text: "вам: " + k.word }) : me === p.id ? el("small", { class: "kin-w", text: "это вы" }) : null); })
+        : [el("div", { class: "meta", style: "padding:10px 14px", text: "Никого не нашлось" })]));
+      results.hidden = false;
+    });
+    qBox.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { const b = results.querySelector("button"); if (b) b.click(); }
+      if (e.key === "Escape") { results.hidden = true; qBox.blur(); }
+    });
+    document.addEventListener("click", (e) => { if (!results.parentNode.contains(e.target)) results.hidden = true; });
+  }
+  bindSearch($("q"), $("results"));
+  bindSearch($("q2"), $("results2"));
 
   // ---------- «Кем приходится?» ----------
   function openRel(b, a) {
@@ -2673,7 +2949,7 @@ void main() {
   }
 
   // ---------- жизнь вокруг: падающие листья, птица, параллакс ----------
-  const oakCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const oakCalm = () => document.body.classList.contains("simple") || matchMedia("(prefers-reduced-motion: reduce)").matches;
   function oakToWrap(x, y) {
     const wrap = oak.fx && oak.fx.parentNode; if (!wrap || !oak.svg.isConnected) return null;
     const pt = oak.svg.createSVGPoint(); pt.x = x; pt.y = y; const c = pt.matrixTransform(oak.svg.getScreenCTM()), wr = wrap.getBoundingClientRect();
@@ -3818,6 +4094,654 @@ void main() {
   });
   $("btn-logout").addEventListener("click", () => { SheetDB.auth.logout(); state.canWrite = false; state.myName = ""; state.admin = false; setStatus(countText()); render(); SheetDB.db.refresh().catch(() => {}); });
 
+  // =====================================================================
+  // ---------- удобство для родных ----------
+  // =====================================================================
+  const SITE = location.origin + location.pathname;
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  const enc = encodeURIComponent;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  const yrsN = (n) => { const a = n % 10, b = n % 100; return n + " " + (a === 1 && b !== 11 ? "год" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "года" : "лет"); };
+  const fmtDur = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const ta = el("textarea", { style: "position:fixed;opacity:0" }); ta.value = t; document.body.append(ta); ta.select();
+      let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove(); return ok;
+    }
+  }
+  // кнопки «Отправить»: системное меню, WhatsApp, Telegram, копировать
+  function shareRow(text, url) {
+    const copyBtn = el("button", { type: "button", class: "chip" }, "Скопировать");
+    copyBtn.addEventListener("click", async () => { copyBtn.textContent = (await copyText(text + "\n" + url)) ? "Скопировано ✓" : "Выделите и скопируйте"; });
+    return el("div", { class: "share-links" },
+      navigator.share ? el("button", { type: "button", class: "chip", onclick: () => navigator.share({ text, url }).catch(() => {}) }, "Отправить…") : null,
+      el("a", { class: "chip", href: "https://wa.me/?text=" + enc(text + "\n" + url), target: "_blank", rel: "noopener" }, "WhatsApp"),
+      el("a", { class: "chip", href: "https://t.me/share/url?url=" + enc(url) + "&text=" + enc(text), target: "_blank", rel: "noopener" }, "Telegram"),
+      el("a", { class: "chip", href: "https://connect.ok.ru/offer?url=" + enc(url), target: "_blank", rel: "noopener" }, "Одноклассники"),
+      copyBtn);
+  }
+  function openShare(title, intro, text, url) {
+    $("share-title").textContent = title;
+    $("share-body").replaceChildren(el("p", { class: "hint", text: intro }), el("div", { class: "copybox", text: url }), shareRow(text, url));
+    $("sharedlg").showModal();
+  }
+
+  // выбор одного человека поиском
+  function pickOne(box, { value = "", placeholder = "Начните вводить имя или фамилию", onPick } = {}) {
+    let cur = value || "";
+    const q = el("input", { type: "search", class: "pk-q", placeholder, autocomplete: "off" });
+    const res = el("div", { class: "pk-res" }), chosen = el("div", { class: "pk-one" });
+    const draw = () => {
+      const p = P(cur);
+      chosen.replaceChildren(...(p ? [el("span", { class: "chip on" }, ...tagNodes(p)),
+        el("button", { type: "button", class: "chip", onclick: () => { cur = ""; draw(); if (onPick) onPick(""); q.focus(); } }, "Другой")] : []));
+      q.hidden = !!p; res.hidden = !!p;
+    };
+    const drawRes = () => {
+      const t = normq(q.value).split(/\s+/).filter(Boolean);
+      if (!t.length) return res.replaceChildren();
+      const m = [...state.people.values()].filter((o) => t.every((w) => normq(fullName(o) + " " + (o.maidenName || "") + " " + years(o)).includes(w))).sort(byBirth).slice(0, 8);
+      res.replaceChildren(...(m.length ? m.map((o) => el("button", { type: "button", class: "pk-item", onclick: () => { cur = o.id; q.value = ""; res.replaceChildren(); draw(); if (onPick) onPick(o.id); } }, ...tagNodes(o)))
+        : [el("div", { class: "hint", style: "padding:8px 10px", text: "Никого не нашлось" })]));
+    };
+    q.addEventListener("input", drawRes);
+    q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const b = res.querySelector(".pk-item"); if (b) b.click(); } });
+    box.classList.add("onepick"); box.replaceChildren(chosen, q, res); draw();
+    return { get value() { return P(cur) ? cur : ""; }, redraw: draw };
+  }
+
+  // сжатие снимка в браузере (для анкеты)
+  async function shrinkImage(file, max = 1600) {
+    let pic = null;
+    try { pic = await createImageBitmap(file); } catch (e) {
+      try { const img = new Image(), url = URL.createObjectURL(file); img.src = url; await img.decode(); pic = img; } catch (e2) { pic = null; }
+    }
+    if (!pic) return file.size < 7 * 1024 * 1024 ? file : null;
+    const w = pic.naturalWidth || pic.width, h = pic.naturalHeight || pic.height, k = Math.min(1, max / Math.max(w, h));
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    c.getContext("2d").drawImage(pic, 0, 0, c.width, c.height);
+    return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+  }
+  const blobB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+
+  // ---------- крупный текст и простой вид ----------
+  const UI = { big: Math.min(2, +(lsGet("ft-big") || 0) || 0), simple: lsGet("ft-simple") === "1" };
+  function applyUI() {
+    if (UI.big) document.documentElement.dataset.big = String(UI.big); else delete document.documentElement.dataset.big;
+    document.body.classList.toggle("simple", UI.simple);
+    const bb = $("btn-big");
+    bb.replaceChildren(el("b", { class: "aa", text: "Аа" }), " " + ["Крупнее", "Ещё крупнее", "Обычный размер"][UI.big]);
+    bb.setAttribute("aria-pressed", String(UI.big > 0));
+    $("btn-simple").setAttribute("aria-pressed", String(UI.simple));
+    $("btn-simple").textContent = UI.simple ? "✓ Простой вид" : "Простой вид";
+    if (UI.simple && (state.view === "tree" || state.view === "faces")) state.view = "oak";
+  }
+  $("btn-big").addEventListener("click", () => { UI.big = (UI.big + 1) % 3; lsSet("ft-big", UI.big ? String(UI.big) : null); applyUI(); render(); });
+  $("btn-simple").addEventListener("click", () => { UI.simple = !UI.simple; lsSet("ft-simple", UI.simple ? "1" : null); applyUI(); render(); });
+  applyUI();
+
+  // ---------- приложение на экране телефона ----------
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $("btn-install").hidden = standalone(); });
+  window.addEventListener("appinstalled", () => { $("btn-install").hidden = true; installEvt = null; });
+  $("btn-install").hidden = standalone();
+  $("btn-install").addEventListener("click", async () => {
+    if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; return; }
+    const li = (...k) => el("li", {}, ...k), ico = (t) => el("span", { class: "ico", text: t });
+    const ios = el("ol", {}, li("Откройте этот сайт в ", el("b", { text: "Safari" }), "."), li("Нажмите кнопку ", ico("Поделиться ⬆︎"), " внизу экрана."), li("Выберите ", el("b", { text: "«На экран „Домой“»" }), " и нажмите «Добавить»."));
+    const android = el("ol", {}, li("Нажмите ", ico("⋮"), " в правом верхнем углу браузера (в Яндекс Браузере — ", ico("≡"), " внизу)."), li("Выберите ", el("b", { text: "«Добавить на главный экран»" }), " или «Установить приложение»."), li("Подтвердите — на экране появится иконка с берёзой."));
+    const pc = el("ol", {}, li("В адресной строке нажмите значок установки ", ico("⊕"), " справа."), li("Или откройте меню браузера → «Установить Семейное древо»."));
+    $("install-body").replaceChildren(el("div", { class: "inst" },
+      el("p", { class: "hint", text: "Иконка с берёзой появится рядом с другими приложениями. Древо будет открываться сразу, а то, что вы уже смотрели, будет видно и без интернета." }),
+      isIOS ? ios : isAndroid ? android : el("div", {}, el("b", { text: "На компьютере" }), pc, el("b", { text: "На iPhone" }), ios, el("b", { text: "На Android" }), android)));
+    $("installdlg").showModal();
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---------- «Кто вы?» и ближайшие даты ----------
+  function openMe() {
+    pickOne($("me-pick"), { value: state.me, placeholder: "Ваша фамилия или имя", onPick: (id) => { if (id) { setMe(id); $("medlg").close(); } } });
+    $("medlg").showModal();
+    setTimeout(() => { const q = $("me-pick").querySelector("input"); if (q && !q.hidden) q.focus(); }, 50);
+  }
+  function upcomingDates(days = 30) {
+    const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+    for (const p of state.people.values()) {
+      const add = (s, kind) => {
+        const m = String(s || "").match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (!m) return;
+        let d = new Date(t0.getFullYear(), +m[2] - 1, +m[1]); if (d < t0) d = new Date(t0.getFullYear() + 1, +m[2] - 1, +m[1]);
+        const inDays = Math.round((d - t0) / 864e5); if (inDays > days) return;
+        out.push({ p, kind, inDays, day: +m[1], mon: +m[2] - 1, n: d.getFullYear() - +m[3] });
+      };
+      const dead = !!String(p.deathDate || "").trim();
+      add(p.birthDate, dead ? "mem-b" : "bd");
+      if (dead) add(p.deathDate, "mem-d");
+    }
+    return out.sort((a, b) => a.inDays - b.inDays || (a.kind === "bd" ? -1 : 1));
+  }
+  function renderHome() {
+    const me = state.me && P(state.me);
+    const hm = $("home-me");
+    if (!state.people.size) { hm.replaceChildren(); $("home-dates").hidden = true; return; }
+    hm.replaceChildren(...(me
+      ? [el("span", {}, "Вы — ", el("b", { text: shortName(me) }), ". Нажмите на любого человека, и будет видно, кем он вам приходится."),
+        el("button", { type: "button", class: "chip", onclick: () => openRel(state.focus && state.focus !== me.id ? state.focus : state.prevFocus, me.id) }, "Кем мне приходится…"),
+        el("button", { type: "button", class: "chip", onclick: openMe }, "Это не я")]
+      : [el("span", { text: "Отметьте себя — и у каждого будет написано, кем он вам приходится." }), el("button", { type: "button", class: "chip", onclick: openMe }, "Кто вы? Найти себя")]));
+    const list = upcomingDates(30).slice(0, 6), hd = $("home-dates");
+    hd.hidden = !list.length;
+    hd.replaceChildren(el("div", { class: "lbl", text: "Ближайшие даты" }), ...list.map((x) => {
+      const when = x.inDays === 0 ? "сегодня" : x.inDays === 1 ? "завтра" : x.day + " " + MONTHS[x.mon];
+      const what = x.kind === "bd" ? "🎂 " : "🕯 ";
+      const tail = x.kind === "bd" ? yrsN(x.n) : x.kind === "mem-b" ? yrsN(x.n) + " со дня рождения" : "день памяти, " + yrsN(x.n);
+      return el("button", { type: "button", class: "dt" + (x.inDays === 0 ? " today" : ""), onclick: () => { if (state.view === "list") state.view = "oak"; setFocus(x.p.id); } },
+        el("span", { text: what + when }), el("b", { text: shortName(x.p) }), el("small", { text: tail }));
+    }));
+  }
+
+  // ---------- запись голоса ----------
+  // Пишет звук и, если браузер умеет, сразу переводит речь в текст в поле textArea.
+  function recorder(box, textArea) {
+    const st = { blob: null, mime: "", dur: 0, busy: false };
+    box.classList.add("rec");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      box.replaceChildren(el("span", { class: "hint", text: "Этот браузер не умеет записывать голос. Текст можно надиктовать кнопкой микрофона на клавиатуре телефона." }));
+      return st;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = el("button", { type: "button", class: "rec-btn" }, "🎙 Записать голосом");
+    const time = el("span", { class: "rec-time" }), prev = el("span", { class: "rec-prev" });
+    const hint = el("span", { class: "hint", text: SR ? "Говорите спокойно, как в разговоре. Сайт постарается сам записать текст — потом его можно поправить. Запись до 15 минут." : "Говорите спокойно, как в разговоре. Запись до 15 минут." });
+    let mr = null, chunks = [], t0 = 0, tick = 0, rec = null, stream = null;
+    const startRec = () => {
+      if (!SR || !textArea) return;
+      try {
+        rec = new SR(); rec.lang = "ru-RU"; rec.continuous = true; rec.interimResults = false;
+        rec.onresult = (e) => {
+          let add = ""; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) add += e.results[i][0].transcript + " ";
+          add = add.trim(); if (!add) return;
+          textArea.value = (textArea.value.trim() ? textArea.value.replace(/\s*$/, " ") : "") + add.charAt(0).toUpperCase() + add.slice(1);
+          textArea.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        rec.onerror = (e) => { if (/not-allowed|audio-capture|service-not-allowed|network/.test(e.error)) rec = null; };
+        rec.onend = () => { if (rec && mr && mr.state === "recording") { try { rec.start(); } catch (e) {} } };
+        rec.start();
+      } catch (e) { rec = null; }
+    };
+    async function start() {
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) { hint.textContent = "Нет доступа к микрофону. Разрешите его для этого сайта в настройках браузера и попробуйте ещё раз."; return; }
+      const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"];
+      const type = types.find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
+      try { mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 }); } catch (e) { mr = new MediaRecorder(stream); }
+      chunks = [];
+      mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        st.mime = (mr.mimeType || type || "audio/webm").split(";")[0];
+        st.blob = new Blob(chunks, { type: st.mime }); st.dur = Math.round((Date.now() - t0) / 1000); st.busy = false;
+        showPrev();
+      };
+      mr.start(1000); t0 = Date.now(); st.busy = true;
+      btn.textContent = "■ Остановить"; btn.classList.add("stop"); prev.replaceChildren();
+      tick = setInterval(() => { const s = (Date.now() - t0) / 1000; time.textContent = "● " + fmtDur(s); if (s > 15 * 60) stop(); }, 500);
+      startRec();
+    }
+    function stop() {
+      clearInterval(tick); time.textContent = "";
+      if (rec) { const r = rec; rec = null; try { r.stop(); } catch (e) {} }
+      if (mr && mr.state !== "inactive") mr.stop();
+      btn.textContent = "🎙 Записать заново"; btn.classList.remove("stop");
+    }
+    function showPrev() {
+      const au = el("audio", { controls: true, preload: "metadata" }); au.src = URL.createObjectURL(st.blob);
+      prev.replaceChildren(au, el("span", { class: "meta", text: "Запись " + fmtDur(st.dur) }),
+        el("button", { type: "button", class: "chip", onclick: () => { st.blob = null; st.dur = 0; prev.replaceChildren(); btn.textContent = "🎙 Записать голосом"; } }, "Удалить запись"));
+    }
+    btn.addEventListener("click", () => (mr && mr.state === "recording" ? stop() : start()));
+    st.stop = stop;
+    box.replaceChildren(btn, time, prev, hint);
+    return st;
+  }
+
+  // ---------- воспоминания (голос и текст) в карточке человека ----------
+  const audioUrls = new Map();
+  function storyPlayer(audioId, dur) {
+    const wrap = el("div", { class: "row" });
+    const b = el("button", { type: "button", class: "play chip" }, "▶ Послушать" + (dur ? " (" + fmtDur(+dur) + ")" : ""));
+    b.addEventListener("click", async () => {
+      b.disabled = true; b.textContent = "Загружаю запись…";
+      try {
+        let url = audioUrls.get(audioId);
+        if (!url) { url = URL.createObjectURL(await SheetDB.audio(audioId)); audioUrls.set(audioId, url); }
+        const au = el("audio", { controls: true, autoplay: true }); au.src = url;
+        wrap.replaceChildren(au); au.play().catch(() => {});
+      } catch (e) { b.disabled = false; b.textContent = "Не получилось загрузить. Ещё раз"; }
+    });
+    wrap.append(b);
+    return wrap;
+  }
+  function storiesBlock(p) {
+    const list = [...state.stories.values()].filter((s) => s.personId === p.id).sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    const addBtn = el("button", { type: "button", class: "chip", onclick: () => openStory(p.id) }, "🎙 Добавить воспоминание");
+    if (!list.length && !state.canWrite) return null;
+    return el("div", { class: "stories" },
+      el("div", { class: "eyebrow", text: "Воспоминания" + (list.length ? " · " + list.length : "") }),
+      ...list.map((s) => {
+        let ask = false;
+        const del = state.canWrite ? el("button", { type: "button", class: "chip danger" }, "Удалить") : null;
+        if (del) del.addEventListener("click", async () => {
+          if (!ask) { ask = true; del.textContent = "Точно удалить?"; return; }
+          try { await state.db.collection("stories").doc(s.id).delete(); } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось удалить воспоминание.", true); }
+        });
+        return el("div", { class: "story" },
+          s.text ? el("p", { text: s.text }) : null,
+          s.audioId ? storyPlayer(s.audioId, s.dur) : null,
+          el("div", { class: "row" }, el("span", { class: "meta", text: [s.teller ? "Рассказ: " + s.teller : "", s.createdAt ? new Date(s.createdAt).toLocaleDateString("ru-RU") : ""].filter(Boolean).join(" · ") }), del));
+      }),
+      list.length ? null : el("p", { class: "meta", style: "margin:0", text: "Пока никто ничего не рассказал. Запишите голосом историю, пока есть у кого спросить." }),
+      addBtn);
+  }
+  let storyRec = null;
+  function openStory(personId) {
+    if (!state.canWrite) return askLogin(() => openStory(personId));
+    const p = P(personId); state.storyFor = personId;
+    $("story-title").textContent = "Воспоминание: " + shortName(p);
+    $("story-text").value = ""; $("story-teller").value = lsGet("ft-teller") || state.myName || ""; $("story-err").textContent = "";
+    storyRec = recorder($("story-rec"), $("story-text"));
+    $("story-save").disabled = false;
+    $("storydlg").showModal();
+  }
+  $("story-cancel").addEventListener("click", () => { if (storyRec && storyRec.stop && storyRec.busy) storyRec.stop(); $("storydlg").close(); });
+  $("storyform").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (storyRec && storyRec.busy) { storyRec.stop(); await new Promise((r) => setTimeout(r, 400)); }
+    const text = $("story-text").value.trim(), teller = $("story-teller").value.trim();
+    if (!text && !(storyRec && storyRec.blob)) { $("story-err").textContent = "Запишите голос или напишите текст."; return; }
+    $("story-save").disabled = true;
+    try {
+      let audioId = "", mime = "", dur = "";
+      if (storyRec && storyRec.blob) {
+        $("story-err").textContent = "Отправляю запись…";
+        const j = await SheetDB.call({ action: "uploadAudio", base64: await blobB64(storyRec.blob), mime: storyRec.blob.type, name: "voice-" + state.storyFor });
+        audioId = j.fileId; mime = storyRec.blob.type; dur = String(storyRec.dur || "");
+      }
+      $("story-err").textContent = "Сохраняю…";
+      const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), now = new Date().toISOString();
+      await state.db.collection("stories").doc(id).set({ personId: state.storyFor, text, audioId, mime, dur, teller, createdAt: now, createdBy: state.myName });
+      lsSet("ft-teller", teller || null);
+      $("storydlg").close(); setStatus("Воспоминание сохранено."); renderSide();
+    } catch (err) {
+      $("story-save").disabled = false;
+      if (noAccess(err)) return lostAccess();
+      $("story-err").textContent = "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.";
+    }
+  });
+
+  // ---------- анкета «Расскажите о себе» ----------
+  const anketaUrl = (forId) => SITE + "#anketa" + (forId ? "=" + enc(forId) : "");
+  $("btn-anketa").addEventListener("click", () => openShare("Анкета для родных",
+    "Отправьте эту ссылку родственникам. Они ответят на простые вопросы о себе или о старших, приложат фото и запишут голос, а вы добавите это в древо одной кнопкой. Код для анкеты не нужен.",
+    "Здравствуйте! Мы собираем наше семейное древо. Расскажите, пожалуйста, о себе или о старших родственниках — это займёт 5 минут. Можно приложить фото и надиктовать голосом:",
+    anketaUrl(state.me && P(state.me) ? state.me : "")));
+  const A_FIELDS = ["about", "filledBy", "lastName", "firstName", "middleName", "maidenName", "gender", "birthDate", "birthPlace", "alive", "deathDate", "deathPlace", "burial", "rel", "parents", "spouse", "children", "lived", "work", "memories", "contact"];
+  const REL = [["", "— не знаю / не важно —"], ["child", "сын или дочь"], ["parent", "отец или мать"], ["spouse", "муж или жена"], ["sibling", "брат или сестра"], ["grandchild", "внук или внучка"], ["grandparent", "дедушка или бабушка"], ["nephew", "племянник или племянница"], ["aunt", "дядя или тётя"], ["cousin", "двоюродный брат или сестра"], ["inlaw", "родня мужа или жены"], ["other", "другое"]];
+  const RELWORD = Object.fromEntries(REL);
+  let A = null; // состояние открытой анкеты
+  function showAnketa(forId) {
+    document.body.classList.add("anketa-mode");
+    const box = $("anketa"); box.hidden = false;
+    const draft = (() => { try { return JSON.parse(lsGet("ft-anketa") || "{}"); } catch (e) { return {}; } })();
+    A = { photos: [], rec: null, relTo: forId || draft.relTo || "" };
+    const inp = (id, label, attrs = {}, hint) => el("label", {}, label, el("input", { id: "a-" + id, autocomplete: "off", ...attrs }), hint ? el("span", { class: "hint", text: hint }) : null);
+    const ta = (id, label, ph, rows = 3) => el("label", {}, label, el("textarea", { id: "a-" + id, rows, placeholder: ph }));
+    const seg = (name, opts, def) => el("div", { class: "seg", role: "radiogroup" }, ...opts.map(([v, t], i) => el("label", {}, el("input", { type: "radio", name, value: v, checked: def !== false && i === 0 }), el("span", { text: t }))));
+    const relSel = el("select", { id: "a-rel" }, ...REL.map(([v, t]) => el("option", { value: v, text: t })));
+    const relPick = el("div");
+    const photoIn = el("input", { type: "file", accept: "image/*", multiple: true, id: "a-photo-in", style: "display:none" });
+    const photoGrid = el("div", { class: "a-photos" });
+    const recBox = el("div");
+    const status = el("p", { class: "formerr", role: "alert" });
+    const send = el("button", { type: "submit", class: "primary a-send" }, "Отправить анкету");
+    const otherOnly = el("div", { class: "stack", style: "display:flex;flex-direction:column;gap:14px" },
+      inp("filledBy", "Как зовут вас (кто заполняет)", { placeholder: "Например: Наталья, внучка" }),
+      el("div", { class: "grid2" },
+        el("label", {}, "Этот человек жив?", el("select", { id: "a-alive" }, el("option", { value: "yes", text: "Да, жив(а)" }), el("option", { value: "no", text: "Нет, умер(ла)" }), el("option", { value: "", text: "Не знаю" }))),
+        el("span")),
+      el("div", { class: "grid2", id: "a-deathbox" }, inp("deathDate", "Дата смерти", { placeholder: "05.11.1998 или 1998" }), inp("deathPlace", "Где умер(ла)"),
+        inp("burial", "Где похоронен(а)", { placeholder: "Кладбище, село, как найти" })));
+    const form = el("form", { id: "aform", novalidate: true },
+      seg("about", [["self", "О себе"], ["other", "О родственнике"]]),
+      otherOnly,
+      el("h3", { id: "a-h-who", text: "О вас" }),
+      el("div", { class: "grid2" }, inp("lastName", "Фамилия"), inp("firstName", "Имя *"), inp("middleName", "Отчество"), inp("maidenName", "Девичья фамилия", {}, "Если фамилия менялась")),
+      el("div", {}, el("div", { class: "hint", style: "margin-bottom:6px", text: "Пол" }), seg("gender", [["f", "Женский"], ["m", "Мужской"]], false)),
+      el("div", { class: "grid2" }, inp("birthDate", "Дата рождения", { placeholder: "12.03.1950 или просто 1950", inputmode: "text" }), inp("birthPlace", "Где родился(ась)", { placeholder: "Село, район, область" })),
+      el("h3", { text: "Семья" }),
+      el("div", {}, el("div", { class: "hint", style: "margin-bottom:6px", text: "Кому из нашего древа вы (или этот человек) родня? Найдите его и выберите, кем приходитесь." }), relPick,
+        el("label", { style: "margin-top:8px" }, "Кем приходится", relSel)),
+      ta("parents", "Родители", "ФИО, годы жизни, откуда родом"),
+      ta("spouse", "Муж или жена", "ФИО, год свадьбы", 2),
+      ta("children", "Дети и внуки", "Имена и годы рождения"),
+      el("h3", { text: "Жизнь" }),
+      ta("lived", "Где жили", "Города и сёла, в какие годы, почему переезжали"),
+      ta("work", "Учёба и работа", "Где учились, кем работали, награды, служба в армии"),
+      el("label", { for: "a-memories" }, "Воспоминания и семейные истории"),
+      recBox,
+      el("textarea", { id: "a-memories", rows: 6, placeholder: "Что помните о бабушках и дедушках, как познакомились родители, случаи из жизни. Можно надиктовать голосом кнопкой выше." }),
+      el("h3", { text: "Фотографии" }),
+      el("p", { class: "hint", style: "margin:0", text: "Старые семейные снимки можно просто сфотографировать телефоном. Подпишите, кто на фото и примерно какой год." }),
+      photoIn, photoGrid,
+      el("button", { type: "button", style: "align-self:flex-start", onclick: () => photoIn.click() }, "📷 Добавить фото"),
+      el("h3", { text: "Как с вами связаться" }),
+      inp("contact", "Телефон или Telegram", { placeholder: "Если захотите, чтобы вам перезвонили и расспросили подробнее" }, "Это увидят только родные, которые ведут древо."),
+      status, send);
+    box.replaceChildren(
+      el("div", {}, el("a", { href: SITE, class: "chip", onclick: (e) => { e.preventDefault(); closeAnketa(); } }, "← Открыть древо")),
+      el("h1", { text: "Расскажите о себе" }),
+      el("p", { class: "lead", text: "Мы собираем семейное древо: кто кем кому приходится, откуда родом, фотографии и истории. Заполните то, что знаете, — любое поле можно пропустить. Можно рассказать и о старших родственниках." }),
+      form);
+    A.pick = pickOne(relPick, { value: A.relTo, placeholder: "Например: Незнамов Андрей", onPick: (id) => { A.relTo = id; saveDraft(); } });
+    A.rec = recorder(recBox, $("a-memories"));
+    // черновик: ничего не теряется, если закрыть страницу
+    for (const f of A_FIELDS) {
+      const v = draft[f]; if (v == null) continue;
+      const n = form.querySelector("#a-" + f); if (n) n.value = v;
+      const r = form.querySelectorAll(`input[name="${f}"]`); for (const x of r) x.checked = x.value === v;
+    }
+    const sync = () => {
+      const other = form.querySelector('input[name="about"]:checked').value === "other";
+      otherOnly.hidden = !other; $("a-h-who").textContent = other ? "О родственнике" : "О вас";
+      $("a-deathbox").hidden = $("a-alive").value !== "no";
+    };
+    const saveDraft = () => { const d = readA(); d.relTo = A.relTo; lsSet("ft-anketa", JSON.stringify(d)); };
+    form.addEventListener("input", () => { sync(); saveDraft(); });
+    form.addEventListener("change", () => { sync(); saveDraft(); });
+    sync();
+    photoIn.addEventListener("change", async () => {
+      for (const f of [...photoIn.files]) {
+        if (A.photos.length >= 8) { status.textContent = "Можно приложить до 8 фото за раз. Остальные пришлите второй анкетой."; break; }
+        const blob = await shrinkImage(f);
+        if (!blob) { status.textContent = "Не получилось открыть «" + f.name + "». Попробуйте сохранить снимок как JPG."; continue; }
+        const ph = { blob, name: f.name.replace(/\.[^.]+$/, "") + ".jpg", caption: "" };
+        A.photos.push(ph);
+        const cap = el("input", { placeholder: "Кто на фото, год", oninput: (e) => { ph.caption = e.target.value; } });
+        const img = el("img", { alt: "" }); img.src = URL.createObjectURL(blob);
+        const card = el("div", { class: "a-ph" }, img, cap, el("button", { type: "button", onclick: () => { A.photos = A.photos.filter((x) => x !== ph); card.remove(); } }, "Убрать"));
+        photoGrid.append(card);
+      }
+      photoIn.value = "";
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (A.rec && A.rec.busy) { A.rec.stop(); await new Promise((r) => setTimeout(r, 400)); }
+      const d = readA(); d.relTo = A.relTo; d.relToName = A.relTo && P(A.relTo) ? fullName(P(A.relTo)) : "";
+      if (!d.firstName && !d.lastName) { status.textContent = "Напишите хотя бы имя."; $("a-firstName").focus(); return; }
+      send.disabled = true; status.textContent = "Отправляю…" + (A.photos.length || (A.rec && A.rec.blob) ? " Фото и голос могут грузиться минуту." : "");
+      try {
+        const photos = [];
+        for (const ph of A.photos) photos.push({ base64: await blobB64(ph.blob), mime: "image/jpeg", name: ph.name, caption: ph.caption });
+        const audio = A.rec && A.rec.blob ? { base64: await blobB64(A.rec.blob), mime: A.rec.blob.type } : null;
+        if (audio) d.audioDur = String(A.rec.dur || "");
+        await SheetDB.anketa({ form: d, photos, audio });
+        lsSet("ft-anketa", null);
+        box.replaceChildren(el("div", { class: "a-done" }, el("div", { class: "big", text: "🌳" }), el("h1", { text: "Спасибо!" }),
+          el("p", { class: "lead", text: "Анкета отправлена. Скоро её добавят в семейное древо." }),
+          el("div", { class: "actions", style: "justify-content:center" },
+            el("button", { type: "button", class: "primary", onclick: () => showAnketa() }, "Рассказать ещё о ком-то"),
+            el("button", { type: "button", onclick: closeAnketa }, "Открыть древо"))));
+        window.scrollTo(0, 0);
+      } catch (err) {
+        send.disabled = false;
+        status.textContent = err && err.code === "too_many" ? "Сейчас слишком много анкет. Попробуйте через час — всё, что вы написали, сохранено на этом телефоне."
+          : err && err.code === "too_big" ? "Фото или запись слишком большие. Уберите часть фото и отправьте ещё раз."
+          : "Не получилось отправить. Проверьте интернет и нажмите ещё раз — написанное не пропадёт.";
+      }
+    });
+    window.scrollTo(0, 0);
+  }
+  function readA() {
+    const d = {};
+    for (const f of A_FIELDS) {
+      const n = document.querySelector("#a-" + f);
+      if (n) d[f] = n.value.trim();
+      const r = document.querySelector(`#aform input[name="${f}"]:checked`); if (r) d[f] = r.value;
+    }
+    return d;
+  }
+  function closeAnketa() {
+    if (A && A.rec && A.rec.busy) A.rec.stop();
+    document.body.classList.remove("anketa-mode"); $("anketa").hidden = true; $("anketa").replaceChildren(); A = null;
+    try { history.replaceState(null, "", location.pathname + (state.focus ? "#" + state.focus : "")); } catch (e) {}
+    render();
+  }
+
+  // ---------- анкеты: проверка и добавление в древо ----------
+  const parseJ = (s, d) => { if (s && typeof s === "object") return s; try { return JSON.parse(s); } catch (e) { return d; } };
+  const normDate = (v) => {
+    v = String(v || "").trim(); let m;
+    if ((m = v.match(/^(\d{1,2})[.\/,\s-]+(\d{1,2})[.\/,\s-]+(\d{4})$/))) return m[1].padStart(2, "0") + "." + m[2].padStart(2, "0") + "." + m[3];
+    if ((m = v.match(/^(\d{4})\s*(г\.?|год)?$/i))) return m[1];
+    if ((m = v.match(/^(около|ок\.?|примерно|приблизительно|~)\s*(\d{4})/i))) return "около " + m[2];
+    return v;
+  };
+  const inboxNew = () => [...state.inbox.values()].filter((x) => (x.status || "new") === "new");
+  function renderInboxBtn() {
+    const n = state.canWrite ? inboxNew().length : 0, b = $("btn-inbox");
+    b.hidden = !n; b.replaceChildren("Анкеты ", el("b", { text: String(n) }));
+  }
+  $("btn-inbox").addEventListener("click", () => { renderInbox(); $("inboxdlg").showModal(); });
+  function renderInbox() {
+    const items = [...state.inbox.values()].sort((a, b) => ((a.status || "new") === "new" ? 0 : 1) - ((b.status || "new") === "new" ? 0 : 1) || String(b.createdAt).localeCompare(String(a.createdAt)));
+    $("inbox-err").textContent = "";
+    if (!items.length) { $("inbox-list").replaceChildren(el("p", { class: "meta", text: "Пока анкет нет. Отправьте родным ссылку кнопкой «Анкета для родных» на главной." })); return; }
+    $("inbox-list").replaceChildren(...items.map((it) => {
+      const f = parseJ(it.form, {}), photos = parseJ(it.photos, []), st = it.status || "new";
+      const nm = [f.lastName, f.firstName, f.middleName].filter(Boolean).join(" ") || "Без имени";
+      const dl = el("dl");
+      const row = (k, v) => { if (v) dl.append(el("dt", { text: k }), el("dd", { text: v })); };
+      row("Заполнил(а)", f.about === "other" ? (f.filledBy || "не указано") + " — о родственнике" : "о себе");
+      row("Девичья фамилия", f.maidenName); row("Пол", f.gender === "m" ? "мужской" : f.gender === "f" ? "женский" : "");
+      row("Родился(ась)", [f.birthDate, f.birthPlace].filter(Boolean).join(", "));
+      if (f.about === "other") row("Жив(а)", f.alive === "yes" ? "да" : f.alive === "no" ? "нет" : "");
+      row("Умер(ла)", [f.deathDate, f.deathPlace].filter(Boolean).join(", ")); row("Похоронен(а)", f.burial);
+      row("Родство", f.relTo ? (RELWORD[f.rel] || "родня") + " — " + (P(f.relTo) ? fullName(P(f.relTo)) : f.relToName || "") : "");
+      row("Родители", f.parents); row("Супруг(а)", f.spouse); row("Дети и внуки", f.children);
+      row("Где жил(а)", f.lived); row("Учёба и работа", f.work); row("Воспоминания", f.memories); row("Связь", f.contact);
+      const done = st !== "new";
+      const head = el("div", { class: "row", style: "display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline" },
+        el("h3", { text: nm }), el("span", { class: "meta", text: (it.createdAt ? new Date(it.createdAt).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "") + (st === "done" ? " · добавлено" : st === "rejected" ? " · отклонено" : " · новая") }));
+      const box = el("div", { class: "ib-item" + (done ? " done" : "") }, head);
+      if (done) {
+        if (st === "done" && P(it.personId)) box.append(el("div", { class: "actions" }, el("button", { type: "button", class: "chip", onclick: () => { $("inboxdlg").close(); setFocus(it.personId); } }, "Открыть: " + shortName(P(it.personId)))));
+        return box;
+      }
+      box.append(dl);
+      if (photos.length) box.append(el("div", { class: "ib-ph" }, ...photos.map((ph) => el("a", { href: "https://drive.google.com/file/d/" + enc(ph.driveId) + "/view", target: "_blank", rel: "noopener", title: ph.caption || "" },
+        el("img", { src: "https://drive.google.com/thumbnail?id=" + enc(ph.driveId) + "&sz=w300", alt: ph.caption || "фото", loading: "lazy" })))));
+      if (it.audioId) box.append(storyPlayer(it.audioId, f.audioDur));
+      const mergeBox = el("div", { class: "ib-merge", hidden: true });
+      let mergeTo = "";
+      const go = async (existing) => {
+        for (const b of box.querySelectorAll("button")) b.disabled = true;
+        $("inbox-err").textContent = "Добавляю в древо…";
+        try { const pid = await acceptAnketa(it, f, photos, existing); $("inbox-err").textContent = ""; $("inboxdlg").close(); state.view = state.view === "list" ? "oak" : state.view; setFocus(pid); setStatus("Анкета добавлена. Проверьте карточку и при необходимости поправьте."); }
+        catch (err) { for (const b of box.querySelectorAll("button")) b.disabled = false; if (noAccess(err)) return lostAccess(); $("inbox-err").textContent = "Не получилось. Проверьте интернет и попробуйте ещё раз."; }
+      };
+      const mergeGo = el("button", { type: "button", class: "primary", disabled: true, onclick: () => go(mergeTo) }, "Дополнить этого человека");
+      pickOne(mergeBox, { placeholder: "Кто это в древе?", onPick: (id) => { mergeTo = id; mergeGo.disabled = !id; } });
+      mergeBox.prepend(el("div", { class: "hint", text: "Пустые поля заполнятся из анкеты, рассказ добавится в заметки и воспоминания, фото — в фотоархив." }));
+      mergeBox.append(mergeGo);
+      let askRej = false;
+      const rej = el("button", { type: "button", class: "danger" }, "Отклонить");
+      rej.addEventListener("click", async () => {
+        if (!askRej) { askRej = true; rej.textContent = "Точно отклонить?"; return; }
+        try { await state.db.collection("inbox").doc(it.id).update({ status: "rejected" }); renderInbox(); renderInboxBtn(); } catch (err) { if (noAccess(err)) return lostAccess(); }
+      });
+      box.append(el("div", { class: "actions" },
+        el("button", { type: "button", class: "primary", onclick: () => go("") }, "Добавить в древо"),
+        el("button", { type: "button", onclick: () => { mergeBox.hidden = !mergeBox.hidden; } }, "Этот человек уже есть в древе"),
+        rej), mergeBox);
+      return box;
+    }));
+  }
+  async function acceptAnketa(it, f, photos, existingId) {
+    const db = state.db, now = new Date().toISOString();
+    const people = db.collection("people");
+    const notesAdd = [
+      f.parents && "Родители: " + f.parents, f.spouse && "Супруг(а): " + f.spouse, f.children && "Дети и внуки: " + f.children,
+      f.lived && "Где жил(а): " + f.lived, f.work && "Учёба и работа: " + f.work,
+      f.relTo && P(f.relTo) && ["grandchild", "grandparent", "nephew", "aunt", "cousin", "inlaw", "other"].includes(f.rel) ? "Родство: " + RELWORD[f.rel] + " — " + fullName(P(f.relTo)) : "",
+      f.burial && "Похоронен(а): " + f.burial,
+    ].filter(Boolean);
+    const src = "Из анкеты " + new Date(it.createdAt || now).toLocaleDateString("ru-RU") + (f.about === "other" && f.filledBy ? ", рассказал(а) " + f.filledBy : ", заполнил(а) сам(а)");
+    const fields = {
+      lastName: f.lastName, firstName: f.firstName, middleName: f.middleName, maidenName: f.maidenName, gender: f.gender,
+      birthDate: normDate(f.birthDate), birthPlace: f.birthPlace,
+      deathDate: f.about === "other" && f.alive === "no" ? (normDate(f.deathDate) || "?") : "", deathPlace: f.about === "other" && f.alive === "no" ? f.deathPlace : "",
+      burialPlace: f.about === "other" && f.alive === "no" ? f.burial : "",
+      socials: f.contact || "",
+    };
+    let id = existingId;
+    if (id) {
+      const old = P(id) || {}, patch = {};
+      for (const [k, v] of Object.entries(fields)) if (v && !String(old[k] || "").trim()) patch[k] = v;
+      if (f.contact && old.socials && !old.socials.includes(f.contact)) patch.socials = old.socials + "\n" + f.contact;
+      if (notesAdd.length) patch.notes = [old.notes, src + ":\n" + notesAdd.join("\n")].filter(Boolean).join("\n\n");
+      patch.updatedBy = state.myName; patch.updatedAt = now;
+      await people.doc(id).update(patch);
+    } else {
+      id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const doc = { ...fields, notes: notesAdd.length ? src + ":\n" + notesAdd.join("\n") : src + ".", fatherId: "", motherId: "", spouseIds: [], siblingIds: [],
+        createdBy: state.myName, createdAt: now, updatedBy: state.myName, updatedAt: now };
+      const t = P(f.relTo);
+      if (t) {
+        if (f.rel === "child") doc[t.gender === "f" ? "motherId" : "fatherId"] = t.id;
+        if (f.rel === "spouse") doc.spouseIds = [t.id];
+        if (f.rel === "sibling") { if (t.fatherId || t.motherId) { doc.fatherId = t.fatherId || ""; doc.motherId = t.motherId || ""; } else doc.siblingIds = [t.id]; }
+      }
+      await people.doc(id).set(doc);
+      if (t && f.rel === "parent") { const k = f.gender === "f" ? "motherId" : "fatherId"; if (!t[k]) await people.doc(t.id).update({ [k]: id }); }
+      if (t && f.rel === "spouse") await people.doc(t.id).update({ spouseIds: [...(t.spouseIds || []), id] });
+      if (t && f.rel === "sibling" && doc.siblingIds.length) await people.doc(t.id).update({ siblingIds: [...(t.siblingIds || []), id] });
+    }
+    for (const ph of photos) {
+      const pid = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const y = String(ph.caption || "").match(/(1[89]\d\d|20\d\d)/);
+      await db.collection("photos").doc(pid).set({ driveId: ph.driveId, title: ph.caption || "", year: y ? y[1] : "", place: "", note: src, people: [id], guessPeople: [], source: "Анкета «Расскажите о себе»", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
+    }
+    if (f.memories || it.audioId) {
+      const sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await db.collection("stories").doc(sid).set({ personId: id, text: f.memories || "", audioId: it.audioId || "", mime: it.audioMime || "", dur: f.audioDur || "",
+        teller: f.about === "other" ? f.filledBy || "" : [f.firstName, f.lastName].filter(Boolean).join(" "), createdAt: it.createdAt || now, createdBy: state.myName });
+    }
+    await db.collection("inbox").doc(it.id).update({ status: "done", personId: id });
+    return id;
+  }
+
+  // ---------- вход по личной ссылке ----------
+  const loginLink = (c) => SITE + "#k=" + c;
+  const inviteText = (name) => "Здравствуйте" + (name ? ", " + name : "") + "! Это наше семейное древо. По этой ссылке вы сразу войдёте и сможете добавлять родных, даты, фото и воспоминания. Это ваш личный ключ, не пересылайте его другим:";
+  $("who").addEventListener("click", () => openAccess());
+  async function openAccess() {
+    $("acc-err").textContent = "";
+    const body = $("acc-body");
+    const mine = el("div", { class: "stack", style: "display:flex;flex-direction:column;gap:8px" },
+      el("p", { class: "hint", style: "margin:0", text: "Ваша ссылка для входа на другом телефоне или компьютере. Откройте её там — и сразу сможете править." }),
+      el("div", { class: "copybox", text: loginLink(SheetDB.auth.code) }), shareRow(inviteText(state.myName), loginLink(SheetDB.auth.code)),
+      el("div", { class: "actions" }, el("button", { type: "button", onclick: () => { $("accdlg").close(); $("btn-logout").click(); } }, "Выйти на этом устройстве")));
+    $("acc-title").textContent = state.admin ? "Доступ для родных" : "Вход по ссылке";
+    if (!state.admin) { body.replaceChildren(mine); $("accdlg").showModal(); return; }
+    body.replaceChildren(el("p", { class: "meta", text: "Загружаю список…" }));
+    $("accdlg").showModal();
+    let editors = [];
+    try { editors = (await SheetDB.call({ action: "editors" })).editors || []; }
+    catch (e) { if (noAccess(e)) return lostAccess(); body.replaceChildren(el("p", { class: "formerr", text: e && e.code === "unknown_action" ? "Сервер ещё не обновлён." : "Не удалось загрузить список. Проверьте интернет." }), mine); return; }
+    const list = el("div");
+    const drawList = () => list.replaceChildren(...editors.map((ed) => {
+      let ask = false;
+      const del = el("button", { type: "button", class: "chip danger" }, "Убрать доступ");
+      del.addEventListener("click", async () => {
+        if (!ask) { ask = true; del.textContent = "Точно убрать?"; return; }
+        try { await SheetDB.call({ action: "delEditor", code: ed.code }); editors = editors.filter((x) => x !== ed); drawList(); }
+        catch (e) { $("acc-err").textContent = "Не получилось убрать доступ."; }
+      });
+      const p = P(ed.personId);
+      return el("div", { class: "acc-row" },
+        el("div", {}, el("div", { class: "nm", text: ed.name + (ed.admin ? " · админ" : "") }), el("div", { class: "meta", text: p ? fullName(p) : "в древе не отмечен(а)" })),
+        el("div", { class: "links" }, shareRow(inviteText(ed.name), loginLink(ed.code)), ed.code === SheetDB.auth.code ? null : del));
+    }));
+    drawList();
+    const nm = el("input", { placeholder: "Как зовут, например: тётя Наташа", autocomplete: "off" });
+    const who = el("div"); const pk = pickOne(who, { placeholder: "Кто это в древе? (не обязательно)", onPick: (id) => { if (id && !nm.value.trim()) nm.value = shortName(P(id)); } });
+    const adm = el("input", { type: "checkbox" });
+    const out = el("div");
+    const create = el("button", { type: "button", class: "primary" }, "Создать ссылку");
+    create.addEventListener("click", async () => {
+      const name = nm.value.trim(); if (!name) { $("acc-err").textContent = "Напишите имя."; nm.focus(); return; }
+      create.disabled = true; $("acc-err").textContent = "";
+      try {
+        const j = await SheetDB.call({ action: "addEditor", name, personId: pk.value, admin: adm.checked });
+        editors.push({ name, code: j.code, admin: adm.checked, personId: pk.value }); drawList();
+        out.replaceChildren(el("p", { class: "hint", text: "Готово! Отправьте " + name + " эту ссылку:" }), el("div", { class: "copybox", text: loginLink(j.code) }), shareRow(inviteText(name), loginLink(j.code)));
+        nm.value = "";
+      } catch (e) { $("acc-err").textContent = "Не получилось создать ссылку."; }
+      create.disabled = false;
+    });
+    body.replaceChildren(
+      el("p", { class: "hint", style: "margin:0", text: "У каждого своя ссылка. Открыл её — и сразу может добавлять и исправлять, без кодов. Если ссылка попала не туда, уберите доступ и сделайте новую." }),
+      list,
+      el("details", { class: "rel", open: editors.length < 3 }, el("summary", { text: "Пригласить родственника" }),
+        el("div", { class: "relbody", style: "display:flex;flex-direction:column;gap:10px;margin-top:10px" },
+          el("label", {}, "Имя", nm), el("label", {}, "Кто это в древе", who),
+          el("label", { style: "flex-direction:row;align-items:center;gap:8px" }, adm, "Может приглашать других и восстанавливать архив (админ)"),
+          create, out)),
+      el("details", { class: "rel" }, el("summary", { text: "Моя ссылка" }), el("div", { style: "margin-top:10px" }, mine)));
+  }
+
+  // ---------- напоминания в Telegram (настраивает админ) ----------
+  $("btn-tg").addEventListener("click", () => openTg());
+  async function openTg(op, extra) {
+    const body = $("tg-body"); $("tg-err").textContent = "";
+    if (!$("tgdlg").open) { body.replaceChildren(el("p", { class: "meta", text: "Проверяю настройки…" })); $("tgdlg").showModal(); }
+    let st;
+    try { st = await SheetDB.call({ action: "tg", op, ...(extra || {}) }); }
+    catch (e) {
+      if (noAccess(e)) return lostAccess();
+      const m = String(e && e.message || "");
+      $("tg-err").textContent = m === "unknown_action" ? "Сервер ещё не обновлён." : m === "bad_token" ? "Это не похоже на токен бота. Скопируйте его из сообщения @BotFather целиком." : /Unauthorized|401|404/.test(m) ? "Telegram не принял токен. Проверьте, что скопировали его целиком." : "Не получилось: " + m;
+      if (st === undefined && op) return; st = st || { hasToken: false, chats: [] };
+    }
+    const tok = el("input", { placeholder: "123456789:AAH…", autocomplete: "off" });
+    const step = (title, ...kids) => el("li", {}, el("b", { text: title }), ...kids);
+    const chats = (st.chats || []).map((c) => {
+      const cb = el("input", { type: "checkbox", checked: !!c.on });
+      cb.addEventListener("change", () => openTg("toggle", { chatId: c.id, on: cb.checked }));
+      return el("div", { class: "tg-chat" }, el("label", {}, cb, (c.type === "private" ? "👤 " : "👨‍👩‍👧 ") + c.title));
+    });
+    const on = (st.chats || []).filter((c) => c.on).length;
+    body.replaceChildren(
+      el("p", { class: "hint", style: "margin:0", text: "Каждое утро в 9:00 по Москве бот напишет в семейную группу: у кого сегодня день рождения, у кого через 3 дня, и памятные даты ушедших. Если ничего нет — молчит." }),
+      el("ol", { class: "steps" },
+        step("Создайте бота. ", el("span", { text: "Откройте в Telegram " }), el("a", { href: "https://t.me/BotFather", target: "_blank", rel: "noopener", text: "@BotFather" }),
+          el("span", { text: ", нажмите «Start», отправьте /newbot, придумайте название (например, «Древо Незнамовых») и адрес, оканчивающийся на bot. В ответ придёт токен — длинная строка с двоеточием." })),
+        step("Вставьте токен сюда. ", st.hasToken ? el("div", { class: "row" }, el("span", { text: "✓ Подключён бот " }), el("a", { href: "https://t.me/" + st.bot, target: "_blank", rel: "noopener", text: "@" + st.bot }), el("button", { type: "button", class: "chip", onclick: () => openTg("off") }, "Отключить"))
+          : el("div", { class: "row" }, tok, el("button", { type: "button", class: "primary", onclick: () => openTg("token", { token: tok.value.trim() }) }, "Подключить"))),
+        step("Добавьте бота в семейную группу ", el("span", { text: "и напишите там любое сообщение. Можно и без группы: каждый, кто напишет боту /start, тоже сможет получать напоминания. Потом нажмите:" }),
+          el("div", { class: "row" }, el("button", { type: "button", disabled: !st.hasToken, onclick: () => openTg("find") }, "Найти чаты")),
+          chats.length ? el("div", {}, el("div", { class: "hint", text: "Отметьте, куда присылать:" }), ...chats) : st.hasToken ? el("div", { class: "hint", text: "Чатов пока не видно." }) : null),
+        step("Проверьте. ", el("div", { class: "row" }, el("button", { type: "button", disabled: !on, onclick: async () => { await openTg("test"); $("tg-err").textContent = "Пробное сообщение отправлено."; } }, "Прислать пробное сообщение")))));
+  }
+
+  // маршрут #anketa
+  const anketaRoute = () => { const m = location.hash.match(/^#anketa(?:=(.+))?$/); if (m) { showAnketa(m[1] ? decodeURIComponent(m[1]) : ""); return true; } return false; };
+  window.addEventListener("hashchange", () => { if (!document.body.classList.contains("anketa-mode")) anketaRoute(); });
+
   // ---------- wiring ----------
   for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => {
     if (state.view === b.dataset.view) return;
@@ -3826,16 +4750,33 @@ void main() {
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
   try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
-  const h0 = location.hash.slice(1); if (h0) state.focus = h0;
+  const h0 = location.hash.slice(1); if (h0 && !/^anketa/.test(h0)) state.focus = decodeURIComponent(h0);
+  applyUI();
 
   renderEmpty();
+  anketaRoute();
 
   (async () => {
     if (!SheetDB.configured) { setStatus("Сайт ещё не подключён к таблице с данными.", true); render(); return; }
     state.db = SheetDB.db; state.assets = SheetDB.assets;
-    if (SheetDB.auth.code) {
-      try { const me = await SheetDB.auth.login(SheetDB.auth.code); if (me) { state.canWrite = true; state.myName = me.name; state.admin = !!me.admin; } else SheetDB.auth.logout(); } catch (e) {}
-    }
+    // вход по коду идёт параллельно: данные с телефона показываем сразу
+    if (SheetDB.auth.code) (async () => {
+      try {
+        const me = await SheetDB.auth.login(SheetDB.auth.code);
+        if (me) {
+          state.canWrite = true; state.myName = me.name; state.admin = !!me.admin;
+          if (me.personId && (!state.me || SheetDB.auth.fromLink)) { state.me = me.personId; lsSet("ft-me", me.personId); }
+          if (SheetDB.auth.fromLink) { state.welcome = "Здравствуйте" + (me.name ? ", " + me.name : "") + "! Вы вошли по личной ссылке — теперь можно добавлять людей, фото и воспоминания."; state.welcomeUntil = Date.now() + 20000; setStatus(state.welcome); }
+          if (state.loaded && !document.querySelector("dialog[open]")) render();
+        } else {
+          SheetDB.auth.logout();
+          if (SheetDB.auth.fromLink) setStatus("Эта ссылка для входа больше не действует. Попросите новую у Влада.", true);
+          SheetDB.db.refresh().catch(() => {});
+        }
+      } catch (e) {}
+    })();
+    state.db.collection("stories").onSnapshot((snap) => { state.stories = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }])); }, () => {});
+    state.db.collection("inbox").onSnapshot((snap) => { state.inbox = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }])); if (state.loaded) renderInboxBtn(); }, () => {});
     // на вкладке «Кто это?» не перерисовываем по таймеру, чтобы не сбросить отметки на лицах
     const quietFaces = () => state.view === "faces" && state.loaded && FX.meta;
     state.db.collection("faces").onSnapshot((snap) => {
@@ -3850,7 +4791,10 @@ void main() {
     state.db.collection("people").onSnapshot((snap) => {
       state.people = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
       clearTimeout(timer); state.loaded = true;
-      setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
+      if (state.welcome && Date.now() < state.welcomeUntil) setStatus(state.welcome);
+      else if (snap.metadata.fromCache && SheetDB.db.offline) setStatus("Нет связи с интернетом — показано то, что сохранено на этом устройстве.", true);
+      else setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
+      if (A && A.pick) A.pick.redraw();
       if (document.querySelector("dialog[open]") || quietFaces()) return;
       render();
     }, () => { clearTimeout(timer); state.loaded = true; setStatus("Не удалось загрузить данные. Обновите страницу позже.", true); render(); });
