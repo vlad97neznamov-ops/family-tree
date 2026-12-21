@@ -314,7 +314,8 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-stage { position: relative; transform-origin: 0 0; will-change: transform; }
 .oak-stage.glide { transition: transform .45s ease; }
 .oak-zoom { position: absolute; right: 12px; top: 12px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
-.oak-zoom button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; background: rgb(255 255 255 / .88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 8px rgb(0 0 0 / .2); font-size: 20px; line-height: 38px; color: #1d1d1f; cursor: pointer; }
+.oak-zoom button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; background: rgb(255 255 255 / .88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 8px rgb(0 0 0 / .2); display: grid; place-items: center; color: #1d1d1f; cursor: pointer; }
+.oak-zoom button svg { display: block; pointer-events: none; }
 .oak-zoom button:hover { background: #fff; }
 .oak-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; background: rgb(0 0 0 / .55); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; pointer-events: none; transition: opacity .6s; white-space: nowrap; }
 .oak-hint.off { opacity: 0; }
@@ -559,7 +560,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
   .brand { font-size: 0; gap: 0; }
   .brand svg { width: 26px; height: 26px; }
   .oak-stage { width: 760px; }
-  .oak-zoom button { width: 34px; height: 34px; line-height: 34px; }
+  .oak-zoom button { width: 34px; height: 34px; }
   .hero .sub { display: none; }
   .nav .tabs { order: 3; width: 100%; display: flex; overflow-x: auto; scrollbar-width: none; }
   .nav .tabs::-webkit-scrollbar { display: none; }
@@ -2437,6 +2438,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
   const oak = { svg: null, nodes: new Map(), edges: new Map(), anim: 0, vb: null, hover: null };
   const SVGNS = "http://www.w3.org/2000/svg";
   const sv = (tag, a = {}, ...kids) => { const n = document.createElementNS(SVGNS, tag); for (const k in a) if (a[k] != null) n.setAttribute(k, a[k]); for (const c of kids.flat()) if (c) n.append(c); return n; };
+  const oakZoomIcon = (d) => sv("svg", { viewBox: "0 0 24 24", width: 18, height: 18, "aria-hidden": "true" }, sv("path", { d, fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }));
   const initials = (p) => (((p.firstName || "").match(/\p{L}/u) || ["?"])[0] + (((p.lastName || "").match(/\p{L}/u) || [""])[0])).toUpperCase();
   const OAK = { W: 1000, G: 640, TOP: 262, CX: 500, CY: 598, R0: 40, BY: 538, TY: 290, PX0: 219.5, PY0: -333.5, PS: .55, PH: 990 };
   // ствол на фотографии: [y на снимке, центр x, полуширина] (снимок 1200×1800)
@@ -3178,7 +3180,7 @@ void main() {
       main.replaceChildren(
         el("div", { class: "tree-head" }, oak.head, el("span", { class: "meta", text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Нажмите на любого, и он встанет к стволу." })),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
-          el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, "+"), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, "−"), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, "⤢")),
+          el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))), oak.empty,
         el("p", { class: "meta oak-credit" }, "Фото: берёза — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Silver_Birch_(Betula_pendula)_-_Oslo,_Norway_2020-08-04.jpg", target: "_blank", rel: "noopener", text: "Ryan Hodnett" }), " (CC BY-SA 4.0), роща — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Efremov_-_2025_-_Betula_pendula_at_Kurgan.jpg", target: "_blank", rel: "noopener", text: "Юрий Д.К." }), " (CC BY 4.0), почва — ", el("a", { href: "https://commons.wikimedia.org/wiki/File:Earth_texture_01.jpg", target: "_blank", rel: "noopener", text: "Lionel Allorge" }), " (CC BY-SA 3.0). Wikimedia Commons."));
