@@ -3106,7 +3106,8 @@ void main() {
   const plateText = (attrs, t) => {
     oakMeasure.font = "600 12.5px Inter, system-ui, sans-serif";
     const w = oakMeasure.measureText(t).width + 8, x = +attrs.x, end = attrs["text-anchor"] === "end";
-    return [sv("rect", { class: "tl-plate", x: f1(end ? x - w + 4 : x - 4), y: f1(+attrs.y - 12), width: f1(w), height: 16, rx: 5 }), sv("text", attrs, document.createTextNode(t))];
+    const x0 = end ? x - w + 4 : x - 4; // надпись по центру таблички
+    return [sv("rect", { class: "tl-plate", x: f1(x0), y: f1(+attrs.y - 12.5), width: f1(w), height: 16, rx: 5 }), sv("text", { ...attrs, x: f1(x0 + w / 2), "text-anchor": "middle" }, document.createTextNode(t))];
   };
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
