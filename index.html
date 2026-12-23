@@ -318,6 +318,7 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-zoom { position: absolute; right: 12px; top: 12px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
 .oak-wrap.narrow .oak-zoom { flex-direction: row; }
 .oak-wrap.narrow .oak-hint { top: 56px; }
+@media (max-width: 640px) { .oak-wrap { margin-inline: -18px; } }
 .oak-zoom button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; background: rgb(255 255 255 / .88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 8px rgb(0 0 0 / .2); display: grid; place-items: center; color: #1d1d1f; cursor: pointer; }
 .oak-zoom button svg { display: block; pointer-events: none; }
 .oak-zoom button:hover { background: #fff; }
