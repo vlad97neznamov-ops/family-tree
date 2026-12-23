@@ -799,6 +799,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
   .ib-item dt { margin-top: 6px; }
 }
 </style>
+<link rel="stylesheet" href="more.css">
 <header class="nav">
   <div class="nav-in">
     <a class="brand" href="#" aria-label="Семейное древо">
@@ -808,6 +809,8 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     <div class="tabs" role="group" aria-label="Вид">
       <button data-view="oak" aria-pressed="true">Древо</button>
       <button data-view="tree" aria-pressed="false">Ветвь</button>
+      <button data-view="fan" aria-pressed="false">Веер</button>
+      <button data-view="map" aria-pressed="false">Карта</button>
       <button data-view="list" aria-pressed="false">Список</button>
       <button data-view="photos" aria-pressed="false">Фото</button>
       <button data-view="faces" aria-pressed="false">Кто это?</button>
@@ -845,8 +848,12 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <button type="button" id="btn-simple" class="tool" aria-pressed="false">Простой вид</button>
       <button type="button" id="btn-install" class="tool" hidden>📱 На экран телефона</button>
       <button type="button" id="btn-anketa" class="tool">✍️ Анкета для родных</button>
+      <button type="button" id="btn-book" class="tool">📖 Семейная книга</button>
+      <button type="button" id="btn-check" class="tool">🔎 Проверка древа</button>
+      <button type="button" id="btn-history" class="tool" hidden>↩️ История правок</button>
       <button type="button" id="btn-tg" class="tool" hidden>🔔 Напоминания в Telegram</button>
     </div>
+    <div class="home-q" id="home-q" hidden></div>
     <div class="home-dates" id="home-dates" hidden></div>
   </section>
 
@@ -1011,7 +1018,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 <dialog id="inboxdlg" class="wide">
   <form method="dialog" class="stack">
     <h2>Анкеты от родных</h2>
-    <p class="hint">Сюда приходят анкеты «Расскажите о себе». Проверьте и добавьте в древо одной кнопкой.</p>
+    <p class="hint">Сюда приходят анкеты «Расскажите о себе» и ответы на вопрос недели. Проверьте и добавьте в древо одной кнопкой.</p>
     <div id="inbox-list"></div>
     <div class="formfoot"><span class="formerr" id="inbox-err" role="alert"></span><div class="actions"><button type="submit">Закрыть</button></div></div>
   </form>
@@ -1104,8 +1111,11 @@ const SheetDB = (() => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
   }
 
+  // Одно действие человека (например, «удалить родственника») меняет сразу несколько записей.
+  // Общий номер batch позволяет показать и отменить их в истории правок вместе.
+  let batch = "";
   async function post(body) {
-    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...body, code }) });
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...body, code, ...(batch ? { batch } : {}) }) });
     const j = await r.json();
     if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
     return j;
@@ -1216,12 +1226,15 @@ const SheetDB = (() => {
     if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
     return j;
   };
-  return { db, auth, assets, importAll, importYandex, audio, anketa, call: post, get lastOk() { return lastOk; }, configured: !!API };
+  return { db, auth, assets, importAll, importYandex, audio, anketa, call: post,
+    async together(fn) { const own = !batch; if (own) batch = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); try { return await fn(); } finally { if (own) batch = ""; } },
+    get lastOk() { return lastOk; }, configured: !!API };
 })();
 </script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  const FT = window.FT = { views: {}, names: ["fan", "map", "check"] };
   const state = { stories: new Map(), inbox: new Map(), welcome: "", welcomeUntil: 0, faces: new Map(), photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
@@ -1685,6 +1698,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       socBlock,
       p.private ? el("p", { class: "meta", text: "Место рождения, заметки и соцсети живых родственников видны после входа с кодом." }) : null,
       photoBlock(p),
+      ...(FT.sideExtras ? FT.sideExtras(p) : []),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
       el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), state.canWrite ? delBtn : null),
       meta));
@@ -1696,6 +1710,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
     document.body.classList.toggle("view-life", state.view === "life");
     document.body.classList.toggle("view-oak", state.view === "oak");
+    document.body.classList.toggle("view-map", state.view === "map");
     $("sources").hidden = state.view !== "list";
     $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
@@ -1704,6 +1719,8 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     $("btn-tg").hidden = !state.admin;
     if (document.body.classList.contains("anketa-mode")) return;
     renderInboxBtn(); renderHome();
+    $("btn-history").hidden = !state.canWrite;
+    if (FT.renderQuestion) FT.renderQuestion();
     $("btn-rel").hidden = state.people.size < 2;
     if (!state.people.size) return renderEmpty();
     if (!P(state.focus)) {
@@ -1713,7 +1730,9 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       state.focus = best.id;
     }
     if (!CANVAS.has(state.view)) cv.view = null;
-    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "oak") renderOak(); else if (state.view === "photos") renderPhotos(); else if (state.view === "faces") renderFaces(); else if (state.view === "tree") renderTree(); else renderCanvas();
+    if (state.view === "list") renderList(); else if (state.view === "life") renderLife(); else if (state.view === "oak") renderOak(); else if (state.view === "photos") renderPhotos(); else if (state.view === "faces") renderFaces(); else if (state.view === "tree") renderTree();
+    else if (FT.names.includes(state.view)) { if (FT.views[state.view]) FT.views[state.view](); } // виды из more.js; пока он грузится — ждём
+    else renderCanvas();
     renderSide();
   }
 
@@ -2355,8 +2374,8 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
   $("f-first").addEventListener("change", () => autoFill.run());
   for (const id of ["f-mother"]) $(id).addEventListener("change", relSummary);
   for (const id of ["f-spouses", "f-siblings"]) $(id).addEventListener("change", relSummary);
-  $("pform").addEventListener("submit", async (e) => {
-    e.preventDefault();
+  $("pform").addEventListener("submit", (e) => { e.preventDefault(); return SheetDB.together(() => savePerson()); });
+  async function savePerson() {
     const first = $("f-first").value.trim();
     if (!first) { $("form-err").textContent = "Укажите хотя бы имя."; $("f-first").focus(); return; }
     const id = state.editing || ("p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
@@ -2403,9 +2422,10 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       if (err && err.code === "invalid_argument" && !state.canWriteKnown) { state.canWrite = false; $("dlg").close(); setStatus("У вас доступ только для просмотра. Попросите владельца сделать вас участником.", true); render(); return; }
       $("form-err").textContent = err && err.code === "quota_exceeded" ? "База заполнена: удалите лишние записи." : "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз.";
     }
-  });
+  }
 
-  async function removePerson(id) {
+  const removePerson = (id) => SheetDB.together(() => removePersonNow(id));
+  async function removePersonNow(id) {
     try {
       for (const o of state.people.values()) {
         if (o.id === id) continue;
@@ -4342,6 +4362,7 @@ void main() {
           try { await state.db.collection("stories").doc(s.id).delete(); } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось удалить воспоминание.", true); }
         });
         return el("div", { class: "story" },
+          s.question ? el("b", { class: "story-q", text: s.question }) : null,
           s.text ? el("p", { text: s.text }) : null,
           s.audioId ? storyPlayer(s.audioId, s.dur) : null,
           el("div", { class: "row" }, el("span", { class: "meta", text: [s.teller ? "Рассказ: " + s.teller : "", s.createdAt ? new Date(s.createdAt).toLocaleDateString("ru-RU") : ""].filter(Boolean).join(" · ") }), del));
@@ -4518,6 +4539,7 @@ void main() {
   }
   function closeAnketa() {
     if (A && A.rec && A.rec.busy) A.rec.stop();
+    FT.onPeople = null;
     document.body.classList.remove("anketa-mode"); $("anketa").hidden = true; $("anketa").replaceChildren(); A = null;
     try { history.replaceState(null, "", location.pathname + (state.focus ? "#" + state.focus : "")); } catch (e) {}
     render();
@@ -4544,6 +4566,7 @@ void main() {
     if (!items.length) { $("inbox-list").replaceChildren(el("p", { class: "meta", text: "Пока анкет нет. Отправьте родным ссылку кнопкой «Анкета для родных» на главной." })); return; }
     $("inbox-list").replaceChildren(...items.map((it) => {
       const f = parseJ(it.form, {}), photos = parseJ(it.photos, []), st = it.status || "new";
+      if (f.kind === "question" && FT.inboxQuestion) return FT.inboxQuestion(it, f, st);
       const nm = [f.lastName, f.firstName, f.middleName].filter(Boolean).join(" ") || "Без имени";
       const dl = el("dl");
       const row = (k, v) => { if (v) dl.append(el("dt", { text: k }), el("dd", { text: v })); };
@@ -4572,7 +4595,7 @@ void main() {
       const go = async (existing) => {
         for (const b of box.querySelectorAll("button")) b.disabled = true;
         $("inbox-err").textContent = "Добавляю в древо…";
-        try { const pid = await acceptAnketa(it, f, photos, existing); $("inbox-err").textContent = ""; $("inboxdlg").close(); state.view = state.view === "list" ? "oak" : state.view; setFocus(pid); setStatus("Анкета добавлена. Проверьте карточку и при необходимости поправьте."); }
+        try { const pid = await SheetDB.together(() => acceptAnketa(it, f, photos, existing)); $("inbox-err").textContent = ""; $("inboxdlg").close(); state.view = state.view === "list" ? "oak" : state.view; setFocus(pid); setStatus("Анкета добавлена. Проверьте карточку и при необходимости поправьте."); }
         catch (err) { for (const b of box.querySelectorAll("button")) b.disabled = false; if (noAccess(err)) return lostAccess(); $("inbox-err").textContent = "Не получилось. Проверьте интернет и попробуйте ещё раз."; }
       };
       const mergeGo = el("button", { type: "button", class: "primary", disabled: true, onclick: () => go(mergeTo) }, "Дополнить этого человека");
@@ -4751,9 +4774,14 @@ void main() {
     try { localStorage.setItem("ft-view", state.view); } catch (e) {}
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
-  try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
-  const h0 = location.hash.slice(1); if (h0 && !/^anketa/.test(h0)) state.focus = decodeURIComponent(h0);
+  try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "fan", "map", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
+  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=)/.test(h0)) state.focus = decodeURIComponent(h0);
   applyUI();
+
+  // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
+  Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord,
+    generations, ancestry, kinWord, purl, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
+    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE });
 
   renderEmpty();
   anketaRoute();
@@ -4797,12 +4825,15 @@ void main() {
       else if (snap.metadata.fromCache && SheetDB.db.offline) setStatus("Нет связи с интернетом — показано то, что сохранено на этом устройстве.", true);
       else setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
       if (A && A.pick) A.pick.redraw();
+      if (FT.onPeople) FT.onPeople(); // открыта страница вопроса или записи из книги
       if (document.querySelector("dialog[open]") || quietFaces()) return;
       render();
     }, () => { clearTimeout(timer); state.loaded = true; setStatus("Не удалось загрузить данные. Обновите страницу позже.", true); render(); });
   })();
 })();
 </script>
+<script src="vendor/qrcode.js" defer></script>
+<script src="more.js"></script>
 
 </body>
 </html>
