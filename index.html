@@ -2504,27 +2504,42 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
 
   // размер подписи под медальоном (в единицах рисунка): строки как в oakMedalContent
   const oakMeasure = document.createElement("canvas").getContext("2d");
-  // Белая полупрозрачная подложка под надписью: ровный скруглённый прямоугольник, края размыты.
-  // rows — строки [ширина, середина по y] вокруг x; fs — размер букв.
+  // Белая полупрозрачная подложка под надписью в форме сквиркла (суперэллипс, как у иконок iOS), края размыты.
+  // rows — строки [ширина, середина по y] вокруг x; fs — размер букв; e — насколько подложка вместе с размытием выходит за буквы (в размерах букв).
   // Рисуется картинкой, а не фильтром: размытие внутри SVG в Safari работает не везде.
   const glowCache = new Map();
-  function oakGlow(x, rows, fs) {
-    const S = 1.7, q = 6; // ширина размытого края и точек картинки на один размер букв
-    const hw = Math.round((Math.max(...rows.map((r) => r[0])) / fs / 2 - .1 + S) * 8) / 8;
-    const y0 = rows[0][1] / fs - .25 - S, hgt = Math.round((rows[rows.length - 1][1] / fs + .25 + S - y0) * 20) / 20;
-    const key = hw + "x" + hgt;
+  function oakGlow(x, rows, fs, e) {
+    const b = glowText(x, rows, fs), hw = (b.x1 - b.x0) / 2 / fs + e, hh = (b.y1 - b.y0) / 2 / fs + e;
+    const q = 6, W = Math.ceil(2 * hw * q), H = Math.ceil(2 * hh * q), S = e + .35, key = W + "x" + H + "x" + S.toFixed(2);
     let href = glowCache.get(key);
     if (!href) {
-      const c = document.createElement("canvas"), W = c.width = Math.ceil(2 * hw * q), H = c.height = Math.ceil(hgt * q);
-      const g = c.getContext("2d"), img = g.createImageData(W, H), R = S + .1;
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d"), img = g.createImageData(W, H), R = Math.min(hw, hh), N = 4;
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-        const dx = Math.max(0, Math.abs((i + .5) / W - .5) * 2 * hw - hw + R), dy = Math.max(0, Math.abs((j + .5) / H - .5) * hgt - hgt / 2 + R);
-        const t = Math.max(0, Math.min(1, (R - Math.hypot(dx, dy)) / S)), k = (j * W + i) * 4;
+        const dx = Math.max(0, Math.abs((i + .5) / W * 2 - 1) * hw - hw + R), dy = Math.max(0, Math.abs((j + .5) / H * 2 - 1) * hh - hh + R);
+        const t = Math.max(0, Math.min(1, (R - (dx ** N + dy ** N) ** (1 / N)) / S)), k = (j * W + i) * 4;
         img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = 255 * .82 * t * t * (3 - 2 * t);
       }
       g.putImageData(img, 0, 0); href = c.toDataURL(); glowCache.set(key, href);
     }
-    return sv("image", { class: "glow", href, x: f1(x - hw * fs), y: f1(y0 * fs), width: f1(2 * hw * fs), height: f1(hgt * fs), preserveAspectRatio: "none" });
+    return sv("image", { class: "glow", href, x: f1(b.x0 - e * fs), y: f1(b.y0 - e * fs), width: f1(2 * hw * fs), height: f1(2 * hh * fs), preserveAspectRatio: "none" });
+  }
+  // границы самих букв
+  function glowText(x, rows, fs) {
+    const hw = Math.max(...rows.map((r) => r[0])) / 2;
+    return { x0: x - hw, x1: x + hw, y0: rows[0][1] - .42 * fs, y1: rows[rows.length - 1][1] + .42 * fs };
+  }
+  // Размытие делит свободное место с соседями поровну: подложки не заходят друг на друга.
+  // items: { x, y, rows, fs, put(e) } — y сдвигает строки, put рисует подложку с найденным запасом e
+  const GLOW_E = 1.25;
+  function oakGlowFit(items) {
+    for (const a of items) { const b = glowText(a.x, a.rows, a.fs); a.b = { x0: b.x0, x1: b.x1, y0: b.y0 + a.y, y1: b.y1 + a.y }; a.e = GLOW_E * a.fs; }
+    items.forEach((a, i) => { for (let j = i + 1; j < items.length; j++) {
+      const c = items[j], gap = Math.max(0, a.b.x0 - c.b.x1, c.b.x0 - a.b.x1, a.b.y0 - c.b.y1, c.b.y0 - a.b.y1);
+      if (a.e + c.e <= gap) continue;
+      if (a.e <= gap / 2) c.e = gap - a.e; else if (c.e <= gap / 2) a.e = gap - c.e; else a.e = c.e = gap / 2;
+    } });
+    for (const a of items) a.put(Math.floor(a.e / a.fs * 20) / 20);
   }
   function oakLabelFont(r, kind) { return kind === "me" ? 21 : kind === "crown" ? Math.max(6.5, r * .5) : r >= 36 ? 18 : r >= 31 ? 16.5 : r >= 27 ? 14.5 : 13; }
   function oakLabelLines(p, me) {
@@ -2574,17 +2589,18 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       let maxD = 1; const walk = (n, fn) => { fn(n); n.kids.forEach((c) => walk(c, fn)); };
       top.forEach((n) => walk(n, (x) => { maxD = Math.max(maxD, x.d); }));
       const baseR = (d) => [0, 36, 31, 27, 24, 22, 21, 20, 20, 20][d] || 20;
-      top.forEach((n) => walk(n, (x) => { x.r = baseR(x.d); const m = oakLabelBox(x.p, x.r, "crown"); x.w = Math.max(2 * x.r + 6, m.w) + 8; x.h = m.h; }));
+      top.forEach((n) => walk(n, (x) => { x.r = baseR(x.d); const m = oakLabelBox(x.p, x.r, "crown"); x.lw = m.w; x.fs = m.fs; x.h = m.h; }));
       const span = (n) => (n.span = Math.max(n.w, n.kids.reduce((a, c) => a + span(c), 0)));
-      const total = top.reduce((a, n) => a + span(n), 0);
       const rowH = []; top.forEach((n) => walk(n, (x) => { rowH[x.d] = Math.max(rowH[x.d] || 0, 2 * x.r + x.h + 18); }));
       const ROWH = (d) => rowH[d] || 0;
       const AW = W - 60, YTOP = -333.5 + 34, TLTOP = OAK.TY - 16;
       // масштаб: по ширине и по высоте (все ряды между верхом снимка и началом шкалы на стволе)
       let need = 0; for (let d = 2; d <= maxD; d++) need += ROWH(d);
-      const row1 = ROWH(1), sW = AW / total;
+      const row1 = ROWH(1), widen = (pad) => { top.forEach((n) => walk(n, (x) => { x.w = Math.max(2 * x.r + 6, x.lw + 2 * pad * x.fs) + 8; })); return top.reduce((a, n) => a + span(n), 0); };
       const sH = (TLTOP - YTOP) / (need + row1 - 14);
-      const k = Math.max(.42, Math.min(1, sW, sH));
+      // просвет между именами: чем свободнее ряд, тем шире, чтобы хватило места размытым краям; буквы ради него не уменьшаем
+      let total; for (const pad of [.85, .6, .35, .15, 0]) { total = widen(pad); if (AW / total >= Math.min(1, sH)) break; }
+      const k = Math.max(.42, Math.min(1, AW / total, sH));
       // ряды: нижний ряд — так, чтобы подписи кончались над шкалой; выше — с запасом, если есть место
       const ys = [0], extra = Math.max(0, (TLTOP - YTOP) - k * (need + row1 - 14));
       const spare = maxD > 1 ? Math.min(60, extra / (maxD - 1)) : 0;
@@ -2618,7 +2634,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     const bk = (a, b) => sortKey(a).localeCompare(sortKey(b));
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
-    if (spouse) add(spouse, CX + Math.max(172, (oakLabelBox(f, 50, "me").w + oakLabelBox(spouse, 30, "spouse").w) / 2 + 10), 606, 30, "spouse", f.id);
+    if (spouse) add(spouse, CX + Math.max(172, (oakLabelBox(f, 50, "me").w + oakLabelBox(spouse, 30, "spouse").w) / 2 + 18), 606, 30, "spouse", f.id);
     return L;
   }
 
@@ -2894,8 +2910,7 @@ void main() {
     const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(B.base), "font-size": f1(fs) });
     L.lines.filter(Boolean).forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
     if (L.yr) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(L.yr)));
-    n.disk = disk; n.lbl = sv("g", {}, oakGlow(0, rows, fs), label);
-    n.glow.replaceChildren(oakGlow(0, rows, fs));
+    n.disk = disk; n.own = sv("g", {}); n.lbl = sv("g", {}, n.own, label); n.rows = rows; n.fs = fs;
     n.inner.replaceChildren(disk, n.lbl);
     n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), avKey(p), n.kind, n.lr].join("|");
   }
@@ -3130,7 +3145,9 @@ void main() {
     oakMeasure.font = "600 12.5px Inter, system-ui, sans-serif";
     const w = oakMeasure.measureText(t).width + 8, x = +attrs.x, end = attrs["text-anchor"] === "end";
     const x0 = end ? x - w + 4 : x - 4; // надпись по центру таблички
-    return [oakGlow(x0 + w / 2, [[w - 8, +attrs.y - 4.4]], 12.5), sv("text", { ...attrs, x: f1(x0 + w / 2), "text-anchor": "middle" }, document.createTextNode(t))];
+    const bg = sv("g", {}), cx = x0 + w / 2, rows = [[w - 8, +attrs.y - 4.4]];
+    oak.yrGlows.push({ x: cx, y: 0, rows, fs: 12.5, put: (e) => bg.replaceChildren(oakGlow(cx, rows, 12.5, e)) });
+    return [bg, sv("text", { ...attrs, x: f1(x0 + w / 2), "text-anchor": "middle" }, document.createTextNode(t))];
   };
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
@@ -3218,6 +3235,7 @@ void main() {
     const hasK = [...L.values()].some((t) => t.kind === "crown" || t.kind === "sib");
     oak.empty.textContent = hasK ? "" : "Крона пока пустая: здесь появятся дети, внуки, братья и сёстры.";
     oak.empty.hidden = hasK;
+    oak.yrGlows = [];
     oakTimeline(f);
     // откуда растут новые медальоны: из текущего места родителя на дереве
     const startOf = (t, depth = 0) => {
@@ -3252,6 +3270,10 @@ void main() {
       n.to = { x: t.x, y: t.y, r: t.r, op: 1, lop: leafy ? 1 : 0 };
       oak.L.medals.append(n.g); // порядок: ствол сверху остальных
     }
+    oakGlowFit([...oak.yrGlows, ...[...L].map(([id, t]) => {
+      const n = oak.nodes.get(id);
+      return { x: t.x, y: t.y + t.r, rows: n.rows, fs: n.fs, put: (e) => { n.glow.replaceChildren(oakGlow(0, n.rows, n.fs, e)); n.own.replaceChildren(oakGlow(0, n.rows, n.fs, e)); } };
+    })]);
     const meNode = oak.nodes.get(f.id); if (meNode) oak.L.medals.append(meNode.g);
     for (const [id, n] of oak.nodes) if (!L.has(id)) { n.to = { ...n.cur, r: n.cur.r * .5, op: 0, lop: 0 }; n.g.classList.remove("hl"); }
     // ветви: ключ = кто, откуда и какой формы; старые гаснут, новые прорастают
