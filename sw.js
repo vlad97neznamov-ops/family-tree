@@ -1,8 +1,8 @@
 // Семейное древо: работа без интернета.
 // Страница и настройки — сначала из сети (чтобы обновления приходили сразу), без сети — из памяти телефона.
 // Картинки сайта, шрифты и уже просмотренные фото — из памяти, в фоне обновляются.
-const V = "ft-v1";
-const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/bereza.webp", "img/pochva.webp", "img/roshcha.webp"];
+const V = "ft-v2";
+const SHELL = ["./", "index.html", "config.js", "more.js", "more.css", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/bereza.webp", "img/pochva.webp", "img/roshcha.webp"];
 const PHOTOS = "ft-photos";
 const MAX_PHOTOS = 600;
 
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
-    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
+    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
     else e.respondWith(staleWhileRevalidate(req, V));
     return;
   }
