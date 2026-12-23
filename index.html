@@ -353,9 +353,8 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-tlset { animation: tlIn .7s ease .45s backwards; }
 .tl-mark { fill: #2c2723; fill-opacity: .35; }
 .tl-yr { font-family: var(--f-data); font-size: 12.5px; fill: #1d1d1f; font-weight: 600; }
-.tl-yr.halo { fill: rgb(255 255 255 / .95); stroke: rgb(255 255 255 / .95); stroke-width: 4px; stroke-linejoin: round; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
-.tl-ev { stroke: #c0883a; stroke-width: 1.4; stroke-opacity: .45; stroke-linecap: round; }
+.tl-ev { stroke: #fff; stroke-width: 1.2; stroke-opacity: .6; stroke-linecap: round; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -366,10 +365,6 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-tip .tip-fam.birth::before, .oak-tip .tip-fam.self::before { color: #8fd07a; }
 .oak-tip .tip-fam.death::before { color: #b8b8bd; }
 .oak-tip .tip-ev { opacity: .85; margin-top: 2px; }
-.oak-tip .tip-ev.good::before { content: "▲ "; color: #8fd07a; font-size: .8em; }
-.oak-tip .tip-ev.bad::before { content: "▼ "; color: #f08a7a; font-size: .8em; }
-.tl-ev.good { stroke: #4f9a3c; stroke-opacity: .8; }
-.tl-ev.bad { stroke: #c2412f; stroke-opacity: .75; }
 .oak-medal { cursor: pointer; }
 .oak-medal:focus { outline: none; }
 .oak-medal .ring { fill: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / .18)); transition: filter .25s; }
@@ -377,8 +372,11 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-medal.m .face { fill: #eef2f8; } .oak-medal.f .face { fill: #f8eef2; }
 .oak-medal .ini { fill: #8a8a8f; font-family: var(--f-display); font-weight: 600; letter-spacing: -0.02em; }
 .oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; letter-spacing: 0; }
-.oak-medal .lbl.halo, .oak-medal .lbl.halo .yr { fill: rgb(255 255 255 / .94); stroke: rgb(255 255 255 / .94); stroke-width: .34em; stroke-linejoin: round; }
-.oak-medal .lbl .yr { font-family: var(--f-data); fill: #6e6e73; font-weight: 500; font-size: .9em; }
+.oak-svg .glow { pointer-events: none; }
+/* подложки лежат отдельным слоем под всеми подписями, чтобы не белить соседние буквы; своё — только при наведении */
+.oak-medal .glow { opacity: 0; transition: opacity .25s; }
+.oak-medal:hover .glow, .oak-medal.hl .glow { opacity: 1; }
+.oak-medal .lbl .yr { font-family: var(--f-data); fill: #2f2f34; font-weight: 500; font-size: .9em; }
 .oak-medal.me .ring { stroke: rgb(255 255 255 / .9); stroke-width: 3; filter: drop-shadow(0 6px 18px rgb(60 40 20 / .35)); }
 
 .oak-medal:hover .ring, .oak-medal.hl .ring, .oak-medal:focus-visible .ring { filter: drop-shadow(0 0 0 2px #e0a93b) drop-shadow(0 4px 12px rgb(224 169 59 / .55)); }
@@ -2506,6 +2504,43 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
 
   // размер подписи под медальоном (в единицах рисунка): строки как в oakMedalContent
   const oakMeasure = document.createElement("canvas").getContext("2d");
+  // Белая полупрозрачная подложка под надписью в форме сквиркла (суперэллипс, как у иконок iOS), края размыты.
+  // rows — строки [ширина, середина по y] вокруг x; fs — размер букв; e — насколько подложка вместе с размытием выходит за буквы (в размерах букв).
+  // Рисуется картинкой, а не фильтром: размытие внутри SVG в Safari работает не везде.
+  const glowCache = new Map();
+  function oakGlow(x, rows, fs, e) {
+    const b = glowText(x, rows, fs), hw = (b.x1 - b.x0) / 2 / fs + e, hh = (b.y1 - b.y0) / 2 / fs + e;
+    const q = 6, W = Math.ceil(2 * hw * q), H = Math.ceil(2 * hh * q), S = e + .35, key = W + "x" + H + "x" + S.toFixed(2);
+    let href = glowCache.get(key);
+    if (!href) {
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d"), img = g.createImageData(W, H), R = Math.min(hw, hh), N = 4;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const dx = Math.max(0, Math.abs((i + .5) / W * 2 - 1) * hw - hw + R), dy = Math.max(0, Math.abs((j + .5) / H * 2 - 1) * hh - hh + R);
+        const t = Math.max(0, Math.min(1, (R - (dx ** N + dy ** N) ** (1 / N)) / S)), k = (j * W + i) * 4;
+        img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = 255 * .82 * t * t * (3 - 2 * t);
+      }
+      g.putImageData(img, 0, 0); href = c.toDataURL(); glowCache.set(key, href);
+    }
+    return sv("image", { class: "glow", href, x: f1(b.x0 - e * fs), y: f1(b.y0 - e * fs), width: f1(2 * hw * fs), height: f1(2 * hh * fs), preserveAspectRatio: "none" });
+  }
+  // границы самих букв
+  function glowText(x, rows, fs) {
+    const hw = Math.max(...rows.map((r) => r[0])) / 2;
+    return { x0: x - hw, x1: x + hw, y0: rows[0][1] - .42 * fs, y1: rows[rows.length - 1][1] + .42 * fs };
+  }
+  // Размытие делит свободное место с соседями поровну: подложки не заходят друг на друга.
+  // items: { x, y, rows, fs, put(e) } — y сдвигает строки, put рисует подложку с найденным запасом e
+  const GLOW_E = 1.25;
+  function oakGlowFit(items) {
+    for (const a of items) { const b = glowText(a.x, a.rows, a.fs); a.b = { x0: b.x0, x1: b.x1, y0: b.y0 + a.y, y1: b.y1 + a.y }; a.e = GLOW_E * a.fs; }
+    items.forEach((a, i) => { for (let j = i + 1; j < items.length; j++) {
+      const c = items[j], gap = Math.max(0, a.b.x0 - c.b.x1, c.b.x0 - a.b.x1, a.b.y0 - c.b.y1, c.b.y0 - a.b.y1);
+      if (a.e + c.e <= gap) continue;
+      if (a.e <= gap / 2) c.e = gap - a.e; else if (c.e <= gap / 2) a.e = gap - c.e; else a.e = c.e = gap / 2;
+    } });
+    for (const a of items) a.put(Math.floor(a.e / a.fs * 20) / 20);
+  }
   function oakLabelFont(r, kind) { return kind === "me" ? 21 : kind === "crown" ? Math.max(6.5, r * .5) : r >= 36 ? 18 : r >= 31 ? 16.5 : r >= 27 ? 14.5 : 13; }
   function oakLabelLines(p, me) {
     const mdn = p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? "(" + p.maidenName + ")" : "";
@@ -2517,8 +2552,10 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     const fs = oakLabelFont(r, kind), L = oakLabelLines(p, kind === "me");
     oakMeasure.font = `600 ${fs}px Inter, system-ui, sans-serif`;
     let w = 0; for (const t of L.lines) w = Math.max(w, oakMeasure.measureText(t).width);
-    if (L.yr) { oakMeasure.font = `500 ${fs * .9}px "PT Mono", monospace`; w = Math.max(w, oakMeasure.measureText(L.yr).width); }
-    return { w: w + 8, h: (L.lines.length + (L.yr ? 1 : 0)) * fs * 1.15 + 6, fs };
+    if (L.yr) { oakMeasure.font = `500 ${fs * .9}px Inter, system-ui, sans-serif`; w = Math.max(w, oakMeasure.measureText(L.yr).width); }
+    // подложка: поля по бокам .4 строки; top — зазор под медальоном, base — базовая линия первой строки
+    const n = L.lines.filter(Boolean).length + (L.yr ? 1 : 0), top = 4 * Math.min(1, fs / 13), ph = (n * 1.15 + .27) * fs;
+    return { w: w + fs * .8, h: top + ph, fs, top, ph, base: top + fs * .98 };
   }
   function oakLayout(f) {
     const { W, G, CX, CY } = OAK, L = new Map();
@@ -2526,11 +2563,16 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     add(f, CX, CY, 50, "me", null);
     // корни: предки по нумерации Аненталя (отец 2k, мать 2k+1)
     const rootR = [0, 40, 34, 29, 25], anc = new Map([[1, f]]);
-    for (let g = 1; g <= 4; g++) for (let k = 2 ** g; k < 2 ** (g + 1); k++) {
-      const child = anc.get(k >> 1); if (!child) continue;
-      const par = P(k % 2 ? child.motherId : child.fatherId); if (!par) continue;
-      const x = 40 + ((k - 2 ** g + .5) / 2 ** g) * (W - 80);
-      if (add(par, x, G + [0, 124, 234, 362, 500][g] + (g === 4 && k % 2 ? 76 : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.set(k, par);
+    // глубина ряда — не меньше, чем нужно, чтобы таблички с именами не задевали портреты следующего ряда
+    let rowY = G, rowB = 0;
+    for (let g = 1; g <= 4; g++) {
+      const row = [];
+      for (let k = 2 ** g; k < 2 ** (g + 1); k++) { const c = anc.get(k >> 1), par = c && P(k % 2 ? c.motherId : c.fatherId); if (par) { row.push([k, c, par]); anc.set(k, par); } }
+      const rowH = Math.max(0, ...row.map(([, , p]) => oakLabelBox(p, rootR[g], "root").h));
+      rowY = Math.max(G + [0, 124, 234, 362, 500][g], rowB + rootR[g] + 10);
+      rowB = rowY + rootR[g] + rowH;
+      const step = Math.max(76, 2 * rootR[g] + rowH + 8);
+      for (const [k, child, par] of row) if (!add(par, 40 + ((k - 2 ** g + .5) / 2 ** g) * (W - 80), rowY + (g === 4 && k % 2 ? step : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.delete(k);
     }
     // верхние ветви: все потомки, сколько бы ни было поколений.
     // Ширина каждой ветви — по ширине подписей её потомков, чтобы имена не налезали друг на друга;
@@ -2547,17 +2589,18 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       let maxD = 1; const walk = (n, fn) => { fn(n); n.kids.forEach((c) => walk(c, fn)); };
       top.forEach((n) => walk(n, (x) => { maxD = Math.max(maxD, x.d); }));
       const baseR = (d) => [0, 36, 31, 27, 24, 22, 21, 20, 20, 20][d] || 20;
-      top.forEach((n) => walk(n, (x) => { x.r = baseR(x.d); const m = oakLabelBox(x.p, x.r, "crown"); x.w = Math.max(2 * x.r + 6, m.w) + 8; x.h = m.h; }));
+      top.forEach((n) => walk(n, (x) => { x.r = baseR(x.d); const m = oakLabelBox(x.p, x.r, "crown"); x.lw = m.w; x.fs = m.fs; x.h = m.h; }));
       const span = (n) => (n.span = Math.max(n.w, n.kids.reduce((a, c) => a + span(c), 0)));
-      const total = top.reduce((a, n) => a + span(n), 0);
       const rowH = []; top.forEach((n) => walk(n, (x) => { rowH[x.d] = Math.max(rowH[x.d] || 0, 2 * x.r + x.h + 18); }));
       const ROWH = (d) => rowH[d] || 0;
       const AW = W - 60, YTOP = -333.5 + 34, TLTOP = OAK.TY - 16;
       // масштаб: по ширине и по высоте (все ряды между верхом снимка и началом шкалы на стволе)
       let need = 0; for (let d = 2; d <= maxD; d++) need += ROWH(d);
-      const row1 = ROWH(1), sW = AW / total;
+      const row1 = ROWH(1), widen = (pad) => { top.forEach((n) => walk(n, (x) => { x.w = Math.max(2 * x.r + 6, x.lw + 2 * pad * x.fs) + 8; })); return top.reduce((a, n) => a + span(n), 0); };
       const sH = (TLTOP - YTOP) / (need + row1 - 14);
-      const k = Math.max(.42, Math.min(1, sW, sH));
+      // просвет между именами: чем свободнее ряд, тем шире, чтобы хватило места размытым краям; буквы ради него не уменьшаем
+      let total; for (const pad of [.85, .6, .35, .15, 0]) { total = widen(pad); if (AW / total >= Math.min(1, sH)) break; }
+      const k = Math.max(.42, Math.min(1, AW / total, sH));
       // ряды: нижний ряд — так, чтобы подписи кончались над шкалой; выше — с запасом, если есть место
       const ys = [0], extra = Math.max(0, (TLTOP - YTOP) - k * (need + row1 - 14));
       const spare = maxD > 1 ? Math.min(60, extra / (maxD - 1)) : 0;
@@ -2578,18 +2621,20 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     // боковые ветви: старшие братья и сёстры слева, младшие справа
     const sibs = siblingsOf(f).filter((s) => !L.has(s.id));
     // каждый следующий — на ветви повыше, чтобы ветви не перекрывали друг друга
+    const spouse = spousesOf(f).find((s) => !L.has(s.id) && !sibs.includes(s));
     const side = (list, dir) => {
       // два яруса вперемешку: соседние подписи не налезают друг на друга
       const n = list.length, gx = n > 1 ? Math.min(130, 290 / (n - 1)) : 0, k = n > 4 ? Math.max(.7, 4 / n) : 1;
-      list.forEach((s, i) => add(s, CX + dir * (170 + i * gx), 470 - (i % 2) * 112 * k, 32 * k, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
+      // справа внизу стоит супруг: табличка над ним не должна задевать его портрет
+      const low = (s) => dir > 0 && spouse ? Math.min(470, 606 - 33 - 8 - 32 * k - oakLabelBox(s, 32 * k, "sib").h) : 470;
+      list.forEach((s, i) => add(s, CX + dir * (170 + i * gx), low(s) - (i % 2) * 112 * k, 32 * k, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
     };
     const fy = year(f.birthDate), left = [], right = [];
     for (const s of sibs) { const y = year(s.birthDate); (y && fy ? (y <= fy ? left : right) : (left.length <= right.length ? left : right)).push(s); }
     const bk = (a, b) => sortKey(a).localeCompare(sortKey(b));
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
-    const spouse = spousesOf(f).find((s) => !L.has(s.id));
-    if (spouse) add(spouse, CX + 172, 606, 30, "spouse", f.id);
+    if (spouse) add(spouse, CX + Math.max(172, (oakLabelBox(f, 50, "me").w + oakLabelBox(spouse, 30, "spouse").w) / 2 + 18), 606, 30, "spouse", f.id);
     return L;
   }
 
@@ -2724,7 +2769,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       sv("rect", { x: -200, y: G + 2, width: W + 400, height: 70, fill: "url(#humus)" }));
     const mk = (c) => sv("g", { class: c });
     const dusk = sv("rect", { class: "oak-dusk", x: -200, y: OAK.PY0 - 10, width: W + 400, height: OAK.PH + 10, fill: "url(#duskG)" });
-    oak.L = { roots: mk("oak-roots"), branches: mk("oak-branches"), tl: mk("oak-tl"), leaves: mk("oak-leaves"), hit: mk("oak-hitg"), medals: mk("oak-medals") };
+    oak.L = { roots: mk("oak-roots"), branches: mk("oak-branches"), tl: mk("oak-tl"), leaves: mk("oak-leaves"), hit: mk("oak-hitg"), glows: mk("oak-glows"), medals: mk("oak-medals") };
     // большие боковые корни от комля расходятся вправо и влево под газоном
     const sideR = sv("g", { class: "oak-sideroots" }), CXs = OAK.CX;
     const SR = [
@@ -2739,7 +2784,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       const r = rootGeom(g, sd, { many: .8, every: 40, letLen: 1.2, wob: 10 });
       sideR.append(sv("path", { class: "r-lets", d: r.lets }), sv("path", { class: "r-body", d: r.body }), sv("path", { class: "r-sh", d: r.sh }), sv("path", { class: "r-hl", d: r.hl }), sv("path", { class: "r-hair", d: r.hairs }));
     }
-    svg.append(soil, sideR, oak.L.roots, dusk, oak.L.branches, oak.L.tl, oak.L.leaves, oak.L.hit, oak.L.medals);
+    svg.append(soil, sideR, oak.L.roots, dusk, oak.L.branches, oak.L.tl, oak.L.leaves, oak.L.glows, oak.L.hit, oak.L.medals);
     return svg;
   }
 
@@ -2857,14 +2902,15 @@ void main() {
         : sv("image", { href: purl(ph), x: -R, y: -R, width: R * 2, height: R * 2, "clip-path": `url(#${cid})`, preserveAspectRatio: "xMidYMid slice", referrerpolicy: "no-referrer" }))
         : sv("text", { class: "ini", "text-anchor": "middle", dy: "0.35em", "font-size": R * .7 }, document.createTextNode(initials(p))));
     const me = n.kind === "me";
-    // подпись: белая «подложка» отдельным текстом под буквами — в Safari обводка у paint-order
-    // рисуется по буквам и налезает на соседние, поэтому обводку и заливку разносим по двум слоям
-    const fs = oakLabelFont(n.lr || 40, n.kind), L = oakLabelLines(p, me);
-    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(15 * Math.min(1, fs / 13)), "font-size": f1(fs) });
-    L.lines.forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
+    // подпись: тёмный текст на мягком белом свечении, чтобы читался поверх листвы, корней и земли
+    const B = oakLabelBox(p, n.lr || 40, n.kind), fs = B.fs, L = oakLabelLines(p, me);
+    oakMeasure.font = `600 ${fs}px Inter, system-ui, sans-serif`;
+    const rows = L.lines.filter(Boolean).map((t, i) => [oakMeasure.measureText(t).width, B.base + (i * 1.15 - .35) * fs]);
+    if (L.yr) rows.push([oakMeasure.measureText(L.yr).width * .9, B.base + (rows.length * 1.15 - .33) * fs]);
+    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(B.base), "font-size": f1(fs) });
+    L.lines.filter(Boolean).forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
     if (L.yr) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(L.yr)));
-    const halo = label.cloneNode(true); halo.setAttribute("class", "lbl halo"); halo.setAttribute("aria-hidden", "true");
-    n.disk = disk; n.lbl = sv("g", {}, halo, label);
+    n.disk = disk; n.own = sv("g", {}); n.lbl = sv("g", {}, n.own, label); n.rows = rows; n.fs = fs;
     n.inner.replaceChildren(disk, n.lbl);
     n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), avKey(p), n.kind, n.lr].join("|");
   }
@@ -2911,6 +2957,7 @@ void main() {
       c.x = lerp(a.x, b.x, k); c.y = lerp(a.y, b.y, k); c.r = lerp(a.r, b.r, k); c.op = lerp(a.op, b.op, b.op ? Math.min(1, t * 1.6) : Math.min(1, t * 2)); c.lop = b.lop > a.lop ? lerp(a.lop, b.lop, Math.max(0, (t - .45) / .55)) : lerp(a.lop, b.lop, Math.min(1, t / .4));
       n.g.setAttribute("transform", `translate(${f1(c.x)} ${f1(c.y)})`); n.g.style.opacity = c.op.toFixed(3);
       n.disk.setAttribute("transform", `scale(${(c.r / OAK.R0).toFixed(3)})`); n.lbl.setAttribute("transform", `translate(0 ${f1(c.r)})`);
+      n.glow.setAttribute("transform", `translate(${f1(c.x)} ${f1(c.y + c.r)})`); n.glow.style.opacity = c.op.toFixed(3);
       if (n.leaf) { n.leaf.setAttribute("transform", `translate(${f1(c.x)} ${f1(c.y)}) scale(${(c.r / 36).toFixed(3)})`); n.leaf.style.opacity = (c.lop * c.op).toFixed(3); }
     }
     for (const e of oak.edges.values()) {
@@ -2927,7 +2974,7 @@ void main() {
   }
 
   function oakSettle() {
-    for (const [id, n] of oak.nodes) if (!n.to.op) { n.g.remove(); if (n.leaf) n.leaf.remove(); oak.nodes.delete(id); }
+    for (const [id, n] of oak.nodes) if (!n.to.op) { n.g.remove(); n.glow.remove(); if (n.leaf) n.leaf.remove(); oak.nodes.delete(id); }
     for (const [key, e] of oak.edges) if (!e.op1) { e.el.remove(); oak.edges.delete(key); }
     if (oak.hover) oakHover(oak.hover);
   }
@@ -3093,8 +3140,15 @@ void main() {
     if (oak.svg) oak.svg.classList.toggle("gone", grey > .5);
     if (oak.wind) { oak.wind.season = season; oak.wind.grey = grey; }
   }
-  // текст с белой подложкой: подложка — отдельный элемент под буквами (в Safari обводка налезает на соседние буквы)
-  const haloText = (attrs, t) => [sv("text", { ...attrs, class: attrs.class + " halo", "aria-hidden": "true" }, document.createTextNode(t)), sv("text", attrs, document.createTextNode(t))];
+  // год на стволе: текст на мягком свечении
+  const plateText = (attrs, t) => {
+    oakMeasure.font = "600 12.5px Inter, system-ui, sans-serif";
+    const w = oakMeasure.measureText(t).width + 8, x = +attrs.x, end = attrs["text-anchor"] === "end";
+    const x0 = end ? x - w + 4 : x - 4; // надпись по центру таблички
+    const bg = sv("g", {}), cx = x0 + w / 2, rows = [[w - 8, +attrs.y - 4.4]];
+    oak.yrGlows.push({ x: cx, y: 0, rows, fs: 12.5, put: (e) => bg.replaceChildren(oakGlow(cx, rows, 12.5, e)) });
+    return [bg, sv("text", { ...attrs, x: f1(x0 + w / 2), "text-anchor": "middle" }, document.createTextNode(t))];
+  };
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
     const ly = lifeYears().get(f.id) || {};
@@ -3116,12 +3170,12 @@ void main() {
     for (let Y = Math.ceil((b + 1) / step) * step; Y < e; Y += step) {
       const y = tl.y(Y), hw = birchHW(y);
       layer.append(sv("path", { class: "tl-mark", d: `M ${f1(xOf(y) - hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y - 2.2)} ${f1(xOf(y) + hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y + 2.2)} ${f1(xOf(y) - hw * .62)} ${f1(y)}Z` }));
-      if (Y % 10 === 0) layer.append(...haloText({ class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, String(Y)));
+      if (Y % 10 === 0) layer.append(...plateText({ class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, String(Y)));
     }
-    layer.append(...haloText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
-    layer.append(...haloText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e));
+    layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
+    layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e));
     // события страны — короткие насечки слева, семейные — точки на коре
-    for (const [Y, , mood] of EVENTS) if (Y > b && Y < e) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev" + (mood === "+" ? " good" : mood === "-" ? " bad" : ""), x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
+    for (const [Y] of EVENTS) if (Y > b && Y < e) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
     for (const ev of fam) { const y = tl.y(ev.y); layer.append(sv("circle", { class: "tl-dot " + ev.kind, cx: f1(xOf(y) + (ev.kind === "death" ? 6 : -6)), cy: f1(y), r: 4.2 })); }
     const guide = sv("line", { class: "tl-guide", visibility: "hidden" });
     hitg.append(guide);
@@ -3141,9 +3195,7 @@ void main() {
       if (oak.lastY !== Y) { oak.lastY = Y; if (fam.some((x) => x.y === Y && x.kind === "death")) oakLeafFall(10); }
       const age = Y - b, rows = [el("b", { text: (approx ? "≈ " : "") + Y + (age > 0 ? " · " + f.firstName + ": " + age + " " + yearsWord(age) : "") })];
       for (const x of fam) if (x.y === Y) rows.push(el("span", { class: "tip-fam " + x.kind, text: x.text }));
-      // события страны: в этот год, а если нет — ближайшие (±2 года)
-      let bestY = null; for (const [Yy] of EVENTS) if (Math.abs(Yy - Y) <= 2 && (bestY === null || Math.abs(Yy - Y) < Math.abs(bestY - Y))) bestY = Yy;
-      for (const [Yy, t, mood] of EVENTS) if (Yy === bestY) rows.push(el("span", { class: "tip-ev" + (mood === "+" ? " good" : mood === "-" ? " bad" : ""), text: (Yy !== Y ? Yy + ": " : "") + t }));
+      if (EV.has(Y)) rows.push(el("span", { class: "tip-ev", text: EV.get(Y) }));
       oak.tip.replaceChildren(...rows); oak.tip.hidden = false;
       const wrap = oak.tip.parentNode, wr = wrap.getBoundingClientRect(), p2 = oak.svg.createSVGPoint(); p2.x = xOf(y) + hw + 14; p2.y = y;
       const c = p2.matrixTransform(oak.svg.getScreenCTM());
@@ -3183,6 +3235,7 @@ void main() {
     const hasK = [...L.values()].some((t) => t.kind === "crown" || t.kind === "sib");
     oak.empty.textContent = hasK ? "" : "Крона пока пустая: здесь появятся дети, внуки, братья и сёстры.";
     oak.empty.hidden = hasK;
+    oak.yrGlows = [];
     oakTimeline(f);
     // откуда растут новые медальоны: из текущего места родителя на дереве
     const startOf = (t, depth = 0) => {
@@ -3199,6 +3252,7 @@ void main() {
         const s = startOf(t);
         n = { id, cur: { x: s.x, y: s.y, r: t.r * .35, op: 0, lop: 0 } };
         n.g = sv("g", { class: "oak-medal", tabindex: 0, role: "button" }); n.inner = sv("g", {}); n.g.append(n.inner);
+        n.glow = sv("g", {}); oak.L.glows.append(n.glow);
         n.g.addEventListener("click", () => oakGo(id));
         n.g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); oakGo(id); } });
         n.g.addEventListener("mouseenter", () => { oakHover(id); oakShow(id, n); });
@@ -3216,6 +3270,10 @@ void main() {
       n.to = { x: t.x, y: t.y, r: t.r, op: 1, lop: leafy ? 1 : 0 };
       oak.L.medals.append(n.g); // порядок: ствол сверху остальных
     }
+    oakGlowFit([...oak.yrGlows, ...[...L].map(([id, t]) => {
+      const n = oak.nodes.get(id);
+      return { x: t.x, y: t.y + t.r, rows: n.rows, fs: n.fs, put: (e) => { n.glow.replaceChildren(oakGlow(0, n.rows, n.fs, e)); n.own.replaceChildren(oakGlow(0, n.rows, n.fs, e)); } };
+    })]);
     const meNode = oak.nodes.get(f.id); if (meNode) oak.L.medals.append(meNode.g);
     for (const [id, n] of oak.nodes) if (!L.has(id)) { n.to = { ...n.cur, r: n.cur.r * .5, op: 0, lop: 0 }; n.g.classList.remove("hl"); }
     // ветви: ключ = кто, откуда и какой формы; старые гаснут, новые прорастают
@@ -3243,7 +3301,7 @@ void main() {
     for (const [key, e] of oak.edges) if (!want.has(key)) { e.op0 = e.op; e.op1 = 0; e.el.classList.remove("hl"); }
     // рамка: верх по самой высокой ветви, низ по самому глубокому корню
     const top = OAK.PY0; let bot = OAK.G + 90;
-    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + 80);
+    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + oakLabelBox(t.p, t.r, t.kind).h + 18);
     const target = [top, bot - top];
     oak.vb = { from: oak.vb ? oak.vb.cur : target, to: target, cur: oak.vb ? oak.vb.cur : target };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3264,71 +3322,165 @@ void main() {
   // Вертикальная ось — годы. Каждый человек — полоса от рождения до смерти.
   // Слева родня отца, справа родня матери, посередине «я» и мои братья и сёстры.
   const NOW = new Date().getFullYear();
-  // События страны и края: [год, что было, "+" радостное / "-" тяжёлое / "" просто важное]
+  // События страны и края, по одному на каждый год: [год, что было]
   const EVENTS = [
-    [1891, "Голод в Черноземье и Поволжье, в том числе в Воронежской губернии", "-"],
-    [1904, "Русско-японская война (1904–1905)", "-"],
-    [1905, "Первая русская революция", ""],
-    [1906, "Столыпинская аграрная реформа: крестьяне могут выйти из общины и получить свой надел", ""],
-    [1913, "Последний мирный год перед войной: с ним потом долго сравнивали урожаи и заводы", ""],
-    [1914, "Начало Первой мировой войны", "-"],
-    [1917, "Февральская и Октябрьская революции", ""],
-    [1918, "Гражданская война (1918–1922). Ростов и Дон несколько раз переходят из рук в руки", "-"],
-    [1920, "План ГОЭЛРО: в города и сёла начинают проводить электричество", "+"],
-    [1921, "Голод в Поволжье и на юге (1921–1922)", "-"],
-    [1921, "НЭП: снова разрешены торговля и своё небольшое дело", "+"],
-    [1922, "Образован СССР", ""],
-    [1924, "Смерть Ленина", ""],
-    [1928, "Первая пятилетка: строят заводы, электростанции, города", ""],
-    [1929, "Начало сплошной коллективизации, раскулачивание", "-"],
-    [1931, "Начало Карагандинского угольного бассейна и Карлага", ""],
-    [1932, "Голод 1932–1933 годов: Дон, Кубань, Украина, Поволжье, Казахстан", "-"],
-    [1934, "Образована Воронежская область. Караганда получает статус города", ""],
-    [1935, "Отменены хлебные карточки. В Москве открыто метро", "+"],
-    [1937, "Образована Ростовская область. Большой террор (1937–1938)", "-"],
-    [1939, "Начало Второй мировой войны. Советско-финская война (1939–1940)", "-"],
-    [1941, "22 июня — начало Великой Отечественной войны. 29 ноября освобождён Ростов, бои под Ростовом зимой 1941-го", "-"],
-    [1942, "Летом снова оккупированы Ростов и часть Воронежа. В Змиёвской балке в Ростове расстреляны тысячи мирных жителей. Сталинградская битва", "-"],
-    [1943, "Освобождены Воронеж (25 января) и Ростов-на-Дону (14 февраля)", "+"],
-    [1945, "9 мая — Победа", "+"],
-    [1946, "Голод 1946–1947 годов", "-"],
-    [1947, "Отменены продуктовые карточки, денежная реформа", "+"],
-    [1950, "Начато строительство Волго-Донского канала, рядом появляется посёлок — будущий Волгодонск", ""],
-    [1952, "Открыт Волго-Донской канал, создано Цимлянское водохранилище", "+"],
-    [1953, "Смерть Сталина, амнистия", ""],
-    [1954, "Освоение целины: в Казахстан, в том числе в Карагандинскую область, едут сотни тысяч человек. В Обнинске пущена первая в мире АЭС", "+"],
-    [1956, "XX съезд: осуждён культ личности, начинается «оттепель», репрессированных реабилитируют. Волгодонск получает статус города", "+"],
-    [1957, "Запущен первый искусственный спутник Земли. В Москве — Всемирный фестиваль молодёжи", "+"],
-    [1961, "Полёт Гагарина. Денежная реформа", "+"],
-    [1962, "Новочеркасский расстрел (Ростовская область). Карибский кризис", "-"],
-    [1963, "Валентина Терешкова — первая женщина в космосе", "+"],
-    [1965, "Алексей Леонов первым вышел в открытый космос. 9 Мая снова выходной день", "+"],
-    [1967, "Пятидневная рабочая неделя: два выходных", "+"],
-    [1970, "С конвейера ВАЗа сходят первые «Жигули»", "+"],
-    [1975, "Полёт «Союз — Аполлон». Начало строительства завода «Атоммаш» в Волгодонске", "+"],
-    [1979, "Ввод советских войск в Афганистан", "-"],
-    [1980, "Олимпиада в Москве", "+"],
-    [1985, "Начало перестройки", ""],
-    [1986, "Авария на Чернобыльской АЭС", "-"],
-    [1988, "Землетрясение в Спитаке (Армения)", "-"],
-    [1989, "Вывод советских войск из Афганистана", "+"],
-    [1991, "Распад СССР. Казахстан и Россия — разные государства", ""],
-    [1992, "Отпуск цен, гиперинфляция, приватизация", "-"],
-    [1993, "Октябрьский кризис в Москве. Принята Конституция России", ""],
-    [1994, "Начало первой чеченской войны", "-"],
-    [1998, "Деноминация рубля, в августе — дефолт и обвал рубля", "-"],
-    [1999, "16 сентября — теракт в Волгодонске: взрыв жилого дома на Октябрьском шоссе", "-"],
-    [2001, "Пущен первый блок Ростовской АЭС в Волгодонске", "+"],
-    [2002, "Теракт в театральном центре на Дубровке («Норд-Ост»)", "-"],
-    [2004, "Теракт в школе Беслана", "-"],
-    [2007, "Появился материнский капитал за второго ребёнка", "+"],
-    [2008, "Мировой финансовый кризис. Война в Южной Осетии", "-"],
-    [2010, "Аномальная жара и лесные пожары", "-"],
-    [2014, "Олимпиада в Сочи", "+"],
-    [2014, "Обвал рубля в декабре", "-"],
-    [2018, "Чемпионат мира по футболу, матчи и в Ростове-на-Дону", "+"],
-    [2020, "Пандемия COVID-19", "-"],
-    [2022, "Начало военных действий на Украине, осенью — частичная мобилизация", "-"],
+    [1870, "Железная дорога соединила Харьков с Ростовом-на-Дону"],
+    [1871, "Лондонская конвенция: Россия снова может держать военный флот на Чёрном море"],
+    [1872, "В Москве основан Исторический музей и открыт Политехнический"],
+    [1873, "Хивинский поход: Хивинское ханство переходит под покровительство России"],
+    [1874, "Введена всеобщая воинская повинность вместо рекрутских наборов"],
+    [1875, "По договору с Японией Сахалин отходит к России, Курильские острова — к Японии"],
+    [1876, "Вышла полная Библия на русском языке (Синодальный перевод)"],
+    [1877, "Начало Русско-турецкой войны (1877–1878). В Москве впервые поставлено «Лебединое озеро»"],
+    [1878, "Сан-Стефанский мир и Берлинский конгресс. В Петербурге открыты Бестужевские курсы для женщин"],
+    [1879, "Братья Нобель основали нефтяное товарищество в Баку"],
+    [1880, "В Москве открыт памятник Пушкину"],
+    [1881, "Убит Александр II, на престол вступил Александр III"],
+    [1882, "Введена фабричная инспекция, следившая за условиями труда на фабриках"],
+    [1883, "Освящён храм Христа Спасителя. Начал работу Крестьянский поземельный банк"],
+    [1884, "Открыта железная дорога, связавшая Донбасс с Криворожьем"],
+    [1885, "Морозовская стачка ткачей в Орехово-Зуеве"],
+    [1886, "Закон о найме рабочих: появились расчётные книжки"],
+    [1887, "Упразднено Таганрогское градоначальство, существовавшее с 1802 года"],
+    [1888, "Крушение царского поезда у станции Борки. В Томске открыт первый университет Сибири"],
+    [1889, "Михаил Доливо-Добровольский построил трёхфазный электродвигатель, без которого не было бы современных заводов"],
+    [1890, "Чехов едет на Сахалин"],
+    [1891, "Голод в Черноземье и Поволжье, в том числе в Воронежской губернии. Начато строительство Транссиба"],
+    [1892, "Павел Третьяков подарил Москве свою картинную галерею"],
+    [1893, "У моста через Обь основан посёлок — будущий Новосибирск"],
+    [1894, "Умер Александр III, на престол вступил Николай II"],
+    [1895, "Александр Попов показал свой радиоприёмник"],
+    [1896, "Коронация Николая II и давка на Ходынском поле"],
+    [1897, "Первая всеобщая перепись населения: в империи около 126 миллионов человек"],
+    [1898, "Открыты Русский музей в Петербурге и Художественный театр в Москве"],
+    [1899, "В Москве пошёл первый электрический трамвай. В Художественном театре поставили «Дядю Ваню»"],
+    [1900, "В Петербурге спущен на воду крейсер «Аврора»"],
+    [1901, "Вручены первые Нобелевские премии"],
+    [1902, "Всеобщая стачка в Ростове-на-Дону"],
+    [1903, "На Волге появился первый в мире теплоход «Вандал». Циолковский опубликовал теорию полёта ракет в космос"],
+    [1904, "Русско-японская война (1904–1905)"],
+    [1905, "Первая русская революция"],
+    [1906, "Столыпинская аграрная реформа: крестьяне могут выйти из общины и получить свой надел. Собрана первая Государственная дума"],
+    [1907, "В Петербурге пошёл электрический трамвай. Распущена вторая Государственная дума"],
+    [1908, "Падение Тунгусского метеорита"],
+    [1909, "В Москве открыт памятник Гоголю к столетию писателя"],
+    [1910, "Умер Лев Толстой"],
+    [1911, "В Киеве убит Пётр Столыпин. Глеб Котельников придумал ранцевый парашют"],
+    [1912, "В Москве открыт Музей изящных искусств, нынешний Пушкинский"],
+    [1913, "Последний мирный год перед войной: с ним потом долго сравнивали урожаи и заводы. 300 лет дому Романовых"],
+    [1914, "Начало Первой мировой войны"],
+    [1915, "В Ростов-на-Дону эвакуирован Варшавский университет, из него вырос Ростовский"],
+    [1916, "Брусиловский прорыв"],
+    [1917, "Февральская и Октябрьская революции"],
+    [1918, "Гражданская война (1918–1922). Ростов и Дон несколько раз переходят из рук в руки"],
+    [1919, "Декрет о ликвидации безграмотности: взрослых учат читать и писать"],
+    [1920, "План ГОЭЛРО: в города и сёла начинают проводить электричество"],
+    [1921, "НЭП: снова разрешены торговля и своё небольшое дело. Голод в Поволжье и на юге (1921–1922)"],
+    [1922, "Образован СССР"],
+    [1923, "В Москве прошла первая Всероссийская сельскохозяйственная выставка"],
+    [1924, "Смерть Ленина. Начало регулярного радиовещания"],
+    [1925, "На экраны вышел «Броненосец „Потёмкин“»"],
+    [1926, "Первая всесоюзная перепись населения"],
+    [1927, "Начато строительство Днепрогэса и Туркестано-Сибирской железной дороги"],
+    [1928, "Первая пятилетка: строят заводы, электростанции, города"],
+    [1929, "Начало сплошной коллективизации, раскулачивание. В Ростове пущен Ростсельмаш"],
+    [1930, "Введено всеобщее обязательное начальное обучение. Открыт Турксиб"],
+    [1931, "Начало Карагандинского угольного бассейна и Карлага"],
+    [1932, "Голод 1932–1933 годов: Дон, Кубань, Украина, Поволжье, Казахстан. Введены паспорта"],
+    [1933, "Открыт Беломорско-Балтийский канал"],
+    [1934, "Образована Воронежская область. Караганда получает статус города"],
+    [1935, "Отменены хлебные карточки. В Москве открыто метро"],
+    [1936, "Принята Конституция СССР. Казахстан становится союзной республикой"],
+    [1937, "Образована Ростовская область. Открыт канал Москва — Волга. Большой террор (1937–1938)"],
+    [1938, "Со льдины сняты папанинцы — первая дрейфующая станция «Северный полюс»"],
+    [1939, "Начало Второй мировой войны. Советско-финская война (1939–1940)"],
+    [1940, "Введены восьмичасовой рабочий день и семидневная неделя, уход с работы по своей воле запрещён"],
+    [1941, "22 июня — начало Великой Отечественной войны. 29 ноября освобождён Ростов, бои под Ростовом зимой 1941-го"],
+    [1942, "Летом снова оккупированы Ростов и часть Воронежа. В Змиёвской балке в Ростове расстреляны тысячи мирных жителей. Сталинградская битва"],
+    [1943, "Освобождены Воронеж (25 января) и Ростов-на-Дону (14 февраля)"],
+    [1944, "Полностью снята блокада Ленинграда"],
+    [1945, "9 мая — Победа"],
+    [1946, "Голод 1946–1947 годов"],
+    [1947, "Отменены продуктовые карточки, денежная реформа"],
+    [1948, "План защитных лесополос в степях, в том числе на Дону. Начато строительство Волго-Донского канала"],
+    [1949, "Первое испытание советской атомной бомбы под Семипалатинском"],
+    [1950, "У стройки Цимлянской ГЭС основан посёлок — будущий Волгодонск"],
+    [1951, "Идёт строительство Волго-Дона и Цимлянской плотины, станицы переселяют из зоны затопления"],
+    [1952, "Открыт Волго-Донской канал, создано Цимлянское водохранилище"],
+    [1953, "Смерть Сталина, амнистия"],
+    [1954, "Освоение целины: в Казахстан, в том числе в Карагандинскую область, едут сотни тысяч человек. В Обнинске пущена первая в мире АЭС"],
+    [1955, "Решено строить в Казахстане космодром Байконур. В Ленинграде открыто метро"],
+    [1956, "XX съезд: осуждён культ личности, начинается «оттепель», репрессированных реабилитируют. Волгодонск получает статус города"],
+    [1957, "Запущен первый искусственный спутник Земли. В Москве — Всемирный фестиваль молодёжи"],
+    [1958, "В Москве прошёл первый конкурс имени Чайковского"],
+    [1959, "«Луна-3» впервые сфотографировала обратную сторону Луны"],
+    [1960, "Казахстанская Магнитка в Темиртау под Карагандой дала первый чугун. Белка и Стрелка вернулись из космоса"],
+    [1961, "Полёт Гагарина. Денежная реформа"],
+    [1962, "Новочеркасский расстрел (Ростовская область). Карибский кризис"],
+    [1963, "Валентина Терешкова — первая женщина в космосе"],
+    [1964, "Принят закон о пенсиях колхозникам. Хрущёва сменил Брежнев"],
+    [1965, "Алексей Леонов первым вышел в открытый космос. 9 Мая снова выходной день. В Ростове открыт Ворошиловский мост"],
+    [1966, "«Луна-9» впервые мягко села на Луну. Землетрясение в Ташкенте"],
+    [1967, "Пятидневная рабочая неделя: два выходных"],
+    [1968, "Ввод войск в Чехословакию. Первый полёт сверхзвукового Ту-144"],
+    [1969, "Американские астронавты высадились на Луне"],
+    [1970, "С конвейера ВАЗа сходят первые «Жигули»"],
+    [1971, "Запущена первая в мире орбитальная станция «Салют»"],
+    [1972, "Хоккейная суперсерия СССР — Канада"],
+    [1973, "По телевидению впервые показали «Семнадцать мгновений весны»"],
+    [1974, "Начато строительство БАМа. Решено выдать паспорта всем жителям сёл"],
+    [1975, "Полёт «Союз — Аполлон». В Волгодонске поднята первая колонна главного корпуса «Атоммаша»"],
+    [1976, "1 января впервые показали «Иронию судьбы»"],
+    [1977, "Новая Конституция СССР. В Волгодонске пошли троллейбусы"],
+    [1978, "Принята первая очередь завода «Атоммаш» в Волгодонске"],
+    [1979, "Ввод советских войск в Афганистан"],
+    [1980, "Олимпиада в Москве"],
+    [1981, "«Атоммаш» отправил первый корпус реактора. «Москва слезам не верит» получила «Оскар»"],
+    [1982, "Умер Брежнев, страну возглавил Андропов"],
+    [1983, "Над Сахалином сбит южнокорейский «Боинг»"],
+    [1984, "Светлана Савицкая — первая женщина в открытом космосе. На БАМе уложено «золотое звено»"],
+    [1985, "Начало перестройки"],
+    [1986, "Авария на Чернобыльской АЭС. Запущена орбитальная станция «Мир»"],
+    [1987, "СССР и США подписали договор о ликвидации ракет средней и меньшей дальности"],
+    [1988, "Землетрясение в Спитаке (Армения). Отмечено тысячелетие крещения Руси"],
+    [1989, "Вывод советских войск из Афганистана"],
+    [1990, "Россия приняла Декларацию о суверенитете. В Москве открылся первый «Макдоналдс»"],
+    [1991, "Распад СССР. Казахстан и Россия — разные государства"],
+    [1992, "Отпуск цен, гиперинфляция, приватизация"],
+    [1993, "Октябрьский кризис в Москве. Принята Конституция России"],
+    [1994, "Начало первой чеченской войны"],
+    [1995, "50 лет Победы: в Москве открыт монумент в парке Победы"],
+    [1996, "Выборы президента в два тура. Хасавюртовские соглашения"],
+    [1997, "Москва отметила 850-летие"],
+    [1998, "Деноминация рубля, в августе — дефолт и обвал рубля"],
+    [1999, "16 сентября — теракт в Волгодонске: взрыв жилого дома на Октябрьском шоссе"],
+    [2000, "Президентом избран Владимир Путин. Гибель подводной лодки «Курск»"],
+    [2001, "Пущен первый блок Ростовской АЭС в Волгодонске"],
+    [2002, "Теракт в театральном центре на Дубровке («Норд-Ост»). Всероссийская перепись населения"],
+    [2003, "Петербургу исполнилось 300 лет"],
+    [2004, "Теракт в школе Беслана"],
+    [2005, "Льготы заменены денежными выплатами. Казань отметила тысячелетие"],
+    [2006, "В Петербурге прошёл саммит «Большой восьмёрки»"],
+    [2007, "Появился материнский капитал за второго ребёнка"],
+    [2008, "Мировой финансовый кризис. Война в Южной Осетии"],
+    [2009, "Выпускники школ сдают ЕГЭ. Открылся портал госуслуг. «Евровидение» в Москве"],
+    [2010, "Аномальная жара и лесные пожары. Пущен второй блок Ростовской АЭС"],
+    [2011, "Милиция переименована в полицию. Отменён перевод часов на зимнее время"],
+    [2012, "Россия вступила во Всемирную торговую организацию"],
+    [2013, "Над Челябинском взорвался метеорит. Универсиада в Казани"],
+    [2014, "Олимпиада в Сочи. Обвал рубля в декабре"],
+    [2015, "70 лет Победы: «Бессмертный полк» прошёл по Красной площади"],
+    [2016, "Первый запуск ракеты с космодрома Восточный"],
+    [2017, "Под Ростовом открыт аэропорт Платов"],
+    [2018, "Чемпионат мира по футболу, матчи и в Ростове-на-Дону. Пущен четвёртый блок Ростовской АЭС"],
+    [2019, "Страна перешла на цифровое телевидение"],
+    [2020, "Пандемия COVID-19"],
+    [2021, "На МКС сняли первый художественный фильм в космосе — «Вызов»"],
+    [2022, "Начало военных действий на Украине, осенью — частичная мобилизация"],
+    [2023, "24 июня — мятеж «Вагнера», его колонны вошли в Ростов-на-Дону"],
+    [2024, "Теракт в «Крокус Сити Холле». Год семьи в России"],
+    [2025, "80 лет Победы. Встреча президентов России и США на Аляске"],
+    [2026, "Год единства народов России. Зимняя Олимпиада в Италии"],
   ];
   const EV = new Map(); for (const [y, t] of EVENTS) EV.set(y, EV.has(y) ? EV.get(y) + ". " + t : t);
   const life = { scroll: null, col: 128, yr: 8 };
@@ -3491,7 +3643,6 @@ void main() {
     // ось годов и события
     const axis = el("div", { class: "life-axis", style: `height:${H}px` });
     for (let yr = y0; yr <= y1; yr += 10) axis.append(el("span", { class: "tick", style: `top:${yOf(yr) - 8}px`, text: String(yr) }));
-    for (const [yr] of EVENTS) if (yr >= y0 && yr <= y1) axis.append(el("span", { class: "ev", style: `top:${yOf(yr) - 4}px` }));
     const guide = el("div", { class: "life-guide", hidden: true });
     const tip = el("div", { class: "life-tip", hidden: true });
     canvas.append(guide);
