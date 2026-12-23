@@ -2509,18 +2509,18 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
   // Рисуется картинкой, а не фильтром: размытие внутри SVG в Safari работает не везде.
   const glowCache = new Map();
   function oakGlow(x, rows, fs) {
-    const S = .85, q = 8; // ширина размытого края и точек картинки на один размер букв
-    const hw = Math.round((Math.max(...rows.map((r) => r[0])) / fs / 2 + .1 + S) * 8) / 8;
-    const y0 = rows[0][1] / fs - .42 - S, hgt = Math.round((rows[rows.length - 1][1] / fs + .42 + S - y0) * 20) / 20;
+    const S = 1.7, q = 6; // ширина размытого края и точек картинки на один размер букв
+    const hw = Math.round((Math.max(...rows.map((r) => r[0])) / fs / 2 - .1 + S) * 8) / 8;
+    const y0 = rows[0][1] / fs - .25 - S, hgt = Math.round((rows[rows.length - 1][1] / fs + .25 + S - y0) * 20) / 20;
     const key = hw + "x" + hgt;
     let href = glowCache.get(key);
     if (!href) {
       const c = document.createElement("canvas"), W = c.width = Math.ceil(2 * hw * q), H = c.height = Math.ceil(hgt * q);
-      const g = c.getContext("2d"), img = g.createImageData(W, H), R = S + .25;
+      const g = c.getContext("2d"), img = g.createImageData(W, H), R = S + .1;
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
         const dx = Math.max(0, Math.abs((i + .5) / W - .5) * 2 * hw - hw + R), dy = Math.max(0, Math.abs((j + .5) / H - .5) * hgt - hgt / 2 + R);
         const t = Math.max(0, Math.min(1, (R - Math.hypot(dx, dy)) / S)), k = (j * W + i) * 4;
-        img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = 255 * .78 * t * t * (3 - 2 * t);
+        img.data[k] = img.data[k + 1] = img.data[k + 2] = 255; img.data[k + 3] = 255 * .82 * t * t * (3 - 2 * t);
       }
       g.putImageData(img, 0, 0); href = c.toDataURL(); glowCache.set(key, href);
     }
