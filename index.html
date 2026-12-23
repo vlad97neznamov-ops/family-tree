@@ -353,7 +353,7 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-tlset { animation: tlIn .7s ease .45s backwards; }
 .tl-mark { fill: #2c2723; fill-opacity: .35; }
 .tl-yr { font-family: var(--f-data); font-size: 12.5px; fill: #1d1d1f; font-weight: 600; }
-.tl-yr.halo { fill: rgb(255 255 255 / .95); stroke: rgb(255 255 255 / .95); stroke-width: 4px; stroke-linejoin: round; }
+.tl-plate { fill: #fff; fill-opacity: .92; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
 .tl-ev { stroke: #c0883a; stroke-width: 1.4; stroke-opacity: .45; stroke-linecap: round; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
@@ -377,8 +377,9 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-medal.m .face { fill: #eef2f8; } .oak-medal.f .face { fill: #f8eef2; }
 .oak-medal .ini { fill: #8a8a8f; font-family: var(--f-display); font-weight: 600; letter-spacing: -0.02em; }
 .oak-medal .lbl { fill: #1d1d1f; font-family: var(--f-body); font-weight: 600; letter-spacing: 0; }
-.oak-medal .lbl.halo, .oak-medal .lbl.halo .yr { fill: rgb(255 255 255 / .94); stroke: rgb(255 255 255 / .94); stroke-width: .34em; stroke-linejoin: round; }
-.oak-medal .lbl .yr { font-family: var(--f-data); fill: #6e6e73; font-weight: 500; font-size: .9em; }
+.oak-medal .plate { fill: #fff; fill-opacity: .95; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .28)); }
+.oak-medal:hover .plate, .oak-medal.hl .plate { fill-opacity: 1; }
+.oak-medal .lbl .yr { font-family: var(--f-data); fill: #48484d; font-weight: 500; font-size: .9em; }
 .oak-medal.me .ring { stroke: rgb(255 255 255 / .9); stroke-width: 3; filter: drop-shadow(0 6px 18px rgb(60 40 20 / .35)); }
 
 .oak-medal:hover .ring, .oak-medal.hl .ring, .oak-medal:focus-visible .ring { filter: drop-shadow(0 0 0 2px #e0a93b) drop-shadow(0 4px 12px rgb(224 169 59 / .55)); }
@@ -2517,8 +2518,10 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     const fs = oakLabelFont(r, kind), L = oakLabelLines(p, kind === "me");
     oakMeasure.font = `600 ${fs}px Inter, system-ui, sans-serif`;
     let w = 0; for (const t of L.lines) w = Math.max(w, oakMeasure.measureText(t).width);
-    if (L.yr) { oakMeasure.font = `500 ${fs * .9}px "PT Mono", monospace`; w = Math.max(w, oakMeasure.measureText(L.yr).width); }
-    return { w: w + 8, h: (L.lines.length + (L.yr ? 1 : 0)) * fs * 1.15 + 6, fs };
+    if (L.yr) { oakMeasure.font = `500 ${fs * .9}px Inter, system-ui, sans-serif`; w = Math.max(w, oakMeasure.measureText(L.yr).width); }
+    // подложка: поля по бокам .4 строки; top — зазор под медальоном, base — базовая линия первой строки
+    const n = L.lines.filter(Boolean).length + (L.yr ? 1 : 0), top = 4 * Math.min(1, fs / 13), ph = (n * 1.15 + .27) * fs;
+    return { w: w + fs * .8, h: top + ph, fs, top, ph, base: top + fs * .98 };
   }
   function oakLayout(f) {
     const { W, G, CX, CY } = OAK, L = new Map();
@@ -2526,11 +2529,16 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     add(f, CX, CY, 50, "me", null);
     // корни: предки по нумерации Аненталя (отец 2k, мать 2k+1)
     const rootR = [0, 40, 34, 29, 25], anc = new Map([[1, f]]);
-    for (let g = 1; g <= 4; g++) for (let k = 2 ** g; k < 2 ** (g + 1); k++) {
-      const child = anc.get(k >> 1); if (!child) continue;
-      const par = P(k % 2 ? child.motherId : child.fatherId); if (!par) continue;
-      const x = 40 + ((k - 2 ** g + .5) / 2 ** g) * (W - 80);
-      if (add(par, x, G + [0, 124, 234, 362, 500][g] + (g === 4 && k % 2 ? 76 : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.set(k, par);
+    // глубина ряда — не меньше, чем нужно, чтобы таблички с именами не задевали портреты следующего ряда
+    let rowY = G, rowB = 0;
+    for (let g = 1; g <= 4; g++) {
+      const row = [];
+      for (let k = 2 ** g; k < 2 ** (g + 1); k++) { const c = anc.get(k >> 1), par = c && P(k % 2 ? c.motherId : c.fatherId); if (par) { row.push([k, c, par]); anc.set(k, par); } }
+      const rowH = Math.max(0, ...row.map(([, , p]) => oakLabelBox(p, rootR[g], "root").h));
+      rowY = Math.max(G + [0, 124, 234, 362, 500][g], rowB + rootR[g] + 10);
+      rowB = rowY + rootR[g] + rowH;
+      const step = Math.max(76, 2 * rootR[g] + rowH + 8);
+      for (const [k, child, par] of row) if (!add(par, 40 + ((k - 2 ** g + .5) / 2 ** g) * (W - 80), rowY + (g === 4 && k % 2 ? step : 0), rootR[g], "root", g === 1 ? (k === 2 ? "@baseL" : "@baseR") : child.id)) anc.delete(k);
     }
     // верхние ветви: все потомки, сколько бы ни было поколений.
     // Ширина каждой ветви — по ширине подписей её потомков, чтобы имена не налезали друг на друга;
@@ -2578,18 +2586,20 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     // боковые ветви: старшие братья и сёстры слева, младшие справа
     const sibs = siblingsOf(f).filter((s) => !L.has(s.id));
     // каждый следующий — на ветви повыше, чтобы ветви не перекрывали друг друга
+    const spouse = spousesOf(f).find((s) => !L.has(s.id) && !sibs.includes(s));
     const side = (list, dir) => {
       // два яруса вперемешку: соседние подписи не налезают друг на друга
       const n = list.length, gx = n > 1 ? Math.min(130, 290 / (n - 1)) : 0, k = n > 4 ? Math.max(.7, 4 / n) : 1;
-      list.forEach((s, i) => add(s, CX + dir * (170 + i * gx), 470 - (i % 2) * 112 * k, 32 * k, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
+      // справа внизу стоит супруг: табличка над ним не должна задевать его портрет
+      const low = (s) => dir > 0 && spouse ? Math.min(470, 606 - 33 - 8 - 32 * k - oakLabelBox(s, 32 * k, "sib").h) : 470;
+      list.forEach((s, i) => add(s, CX + dir * (170 + i * gx), low(s) - (i % 2) * 112 * k, 32 * k, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
     };
     const fy = year(f.birthDate), left = [], right = [];
     for (const s of sibs) { const y = year(s.birthDate); (y && fy ? (y <= fy ? left : right) : (left.length <= right.length ? left : right)).push(s); }
     const bk = (a, b) => sortKey(a).localeCompare(sortKey(b));
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
-    const spouse = spousesOf(f).find((s) => !L.has(s.id));
-    if (spouse) add(spouse, CX + 172, 606, 30, "spouse", f.id);
+    if (spouse) add(spouse, CX + Math.max(172, (oakLabelBox(f, 50, "me").w + oakLabelBox(spouse, 30, "spouse").w) / 2 + 10), 606, 30, "spouse", f.id);
     return L;
   }
 
@@ -2857,14 +2867,13 @@ void main() {
         : sv("image", { href: purl(ph), x: -R, y: -R, width: R * 2, height: R * 2, "clip-path": `url(#${cid})`, preserveAspectRatio: "xMidYMid slice", referrerpolicy: "no-referrer" }))
         : sv("text", { class: "ini", "text-anchor": "middle", dy: "0.35em", "font-size": R * .7 }, document.createTextNode(initials(p))));
     const me = n.kind === "me";
-    // подпись: белая «подложка» отдельным текстом под буквами — в Safari обводка у paint-order
-    // рисуется по буквам и налезает на соседние, поэтому обводку и заливку разносим по двум слоям
-    const fs = oakLabelFont(n.lr || 40, n.kind), L = oakLabelLines(p, me);
-    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(15 * Math.min(1, fs / 13)), "font-size": f1(fs) });
-    L.lines.forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
+    // подпись: тёмный текст на сплошной белой табличке, чтобы читался поверх листвы, корней и земли
+    const B = oakLabelBox(p, n.lr || 40, n.kind), fs = B.fs, L = oakLabelLines(p, me);
+    const plate = sv("rect", { class: "plate", x: f1(-B.w / 2), y: f1(B.top), width: f1(B.w), height: f1(B.ph), rx: f1(fs * .42) });
+    const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(B.base), "font-size": f1(fs) });
+    L.lines.filter(Boolean).forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
     if (L.yr) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(L.yr)));
-    const halo = label.cloneNode(true); halo.setAttribute("class", "lbl halo"); halo.setAttribute("aria-hidden", "true");
-    n.disk = disk; n.lbl = sv("g", {}, halo, label);
+    n.disk = disk; n.lbl = sv("g", {}, plate, label);
     n.inner.replaceChildren(disk, n.lbl);
     n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), avKey(p), n.kind, n.lr].join("|");
   }
@@ -3093,8 +3102,12 @@ void main() {
     if (oak.svg) oak.svg.classList.toggle("gone", grey > .5);
     if (oak.wind) { oak.wind.season = season; oak.wind.grey = grey; }
   }
-  // текст с белой подложкой: подложка — отдельный элемент под буквами (в Safari обводка налезает на соседние буквы)
-  const haloText = (attrs, t) => [sv("text", { ...attrs, class: attrs.class + " halo", "aria-hidden": "true" }, document.createTextNode(t)), sv("text", attrs, document.createTextNode(t))];
+  // год на стволе: текст на белой табличке
+  const plateText = (attrs, t) => {
+    oakMeasure.font = "600 12.5px Inter, system-ui, sans-serif";
+    const w = oakMeasure.measureText(t).width + 8, x = +attrs.x, end = attrs["text-anchor"] === "end";
+    return [sv("rect", { class: "tl-plate", x: f1(end ? x - w + 4 : x - 4), y: f1(+attrs.y - 12), width: f1(w), height: 16, rx: 5 }), sv("text", attrs, document.createTextNode(t))];
+  };
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
     const ly = lifeYears().get(f.id) || {};
@@ -3116,10 +3129,10 @@ void main() {
     for (let Y = Math.ceil((b + 1) / step) * step; Y < e; Y += step) {
       const y = tl.y(Y), hw = birchHW(y);
       layer.append(sv("path", { class: "tl-mark", d: `M ${f1(xOf(y) - hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y - 2.2)} ${f1(xOf(y) + hw * .62)} ${f1(y)} Q ${f1(xOf(y))} ${f1(y + 2.2)} ${f1(xOf(y) - hw * .62)} ${f1(y)}Z` }));
-      if (Y % 10 === 0) layer.append(...haloText({ class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, String(Y)));
+      if (Y % 10 === 0) layer.append(...plateText({ class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, String(Y)));
     }
-    layer.append(...haloText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
-    layer.append(...haloText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e));
+    layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
+    layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e));
     // события страны — короткие насечки слева, семейные — точки на коре
     for (const [Y, , mood] of EVENTS) if (Y > b && Y < e) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev" + (mood === "+" ? " good" : mood === "-" ? " bad" : ""), x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
     for (const ev of fam) { const y = tl.y(ev.y); layer.append(sv("circle", { class: "tl-dot " + ev.kind, cx: f1(xOf(y) + (ev.kind === "death" ? 6 : -6)), cy: f1(y), r: 4.2 })); }
@@ -3243,7 +3256,7 @@ void main() {
     for (const [key, e] of oak.edges) if (!want.has(key)) { e.op0 = e.op; e.op1 = 0; e.el.classList.remove("hl"); }
     // рамка: верх по самой высокой ветви, низ по самому глубокому корню
     const top = OAK.PY0; let bot = OAK.G + 90;
-    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + 80);
+    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + oakLabelBox(t.p, t.r, t.kind).h + 18);
     const target = [top, bot - top];
     oak.vb = { from: oak.vb ? oak.vb.cur : target, to: target, cur: oak.vb ? oak.vb.cur : target };
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
