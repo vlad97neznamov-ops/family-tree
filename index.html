@@ -437,6 +437,43 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
 .kin.big b { font-size: 24px; }
 .chain { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 13px; }
 .chain .arr { color: var(--muted); font-size: 14px; }
+
+/* ===== Проще: главное на виду, остальное — в «Ещё» ===== */
+.linkish { background: none; border: 0; padding: 0 2px; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.hero .about { max-width: 640px; margin: 4px auto 0; font-size: 14px; }
+.tab-more { display: none !important; }
+.tab-menu { position: fixed; z-index: 60; background: #fff; border-radius: 14px; box-shadow: 0 8px 30px rgb(0 0 0 / .18); padding: 6px; display: flex; flex-direction: column; min-width: 170px; }
+.tab-menu[hidden] { display: none; }
+.tab-menu button { border: 0; background: transparent; text-align: left; padding: 10px 14px; border-radius: 10px; font-size: 16px; justify-content: flex-start; }
+.tab-menu button:hover { background: rgb(0 0 0 / .05); }
+@media (max-width: 700px) {
+  .nav .tabs button.t2:not([aria-pressed="true"]) { display: none; }
+  .nav .tabs .tab-more { display: inline-flex !important; }
+}
+.tgroups { display: grid; gap: 14px; }
+.tgroups h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.trow { display: grid; grid-template-columns: minmax(200px, auto) 1fr; gap: 4px 12px; align-items: center; padding: 4px 0; }
+.trow .tool { justify-content: flex-start; text-align: left; }
+.trow:has(> button[hidden]) { display: none; }
+.tgroups section:not(:has(.trow > button:not([hidden]))) { display: none; }
+@media (max-width: 560px) { .trow { grid-template-columns: 1fr; padding: 2px 0 8px; } .trow .meta { padding-left: 4px; } }
+details.how summary { cursor: pointer; list-style-position: inside; }
+details.how[open] summary { margin-bottom: 4px; }
+.home-dates .lbl { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.home-dates .lbl .linkish { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+.home-dates > .meta { width: 100%; text-align: center; }
+/* окно «Напоминания на телефон» */
+.push-sec { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.push-sec > b { font-size: 15px; }
+.push-sec > .meta { margin: 0; }
+dialog .push-opt, .push-opt { display: flex; flex-direction: row; gap: 10px; align-items: center; justify-content: flex-start; text-align: left; font-size: 15px; font-weight: 400; color: var(--ink); cursor: pointer; margin: 0; }
+.push-opt input { width: 18px; height: 18px; margin: 0; flex: none; }
+.push-state { padding: 10px 14px; border-radius: 12px; background: rgb(0 0 0 / .045); font-weight: 600; margin-top: 6px; }
+.push-state.on { background: #e7f4ea; color: #1e6b34; }
+.push-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.push-warn { color: #a5432a; }
+.push-steps ol { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 4px; }
+.push-admin { font-size: 13px; color: var(--muted); }
 </style>
 
 <style>
@@ -799,6 +836,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 }
 </style>
 <link rel="stylesheet" href="more.css">
+<div class="tab-menu" id="tab-menu" role="menu" hidden></div>
 <header class="nav">
   <div class="nav-in">
     <a class="brand" href="#" aria-label="Семейное древо">
@@ -807,12 +845,13 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     </a>
     <div class="tabs" role="group" aria-label="Вид">
       <button data-view="oak" aria-pressed="true">Древо</button>
-      <button data-view="tree" aria-pressed="false">Ветвь</button>
-      <button data-view="fan" aria-pressed="false">Веер</button>
-      <button data-view="map" aria-pressed="false">Карта</button>
+      <button data-view="tree" class="t2" aria-pressed="false">Ветвь</button>
+      <button data-view="fan" class="t2" aria-pressed="false">Веер</button>
+      <button data-view="map" class="t2" aria-pressed="false">Карта</button>
       <button data-view="list" aria-pressed="false">Список</button>
       <button data-view="photos" aria-pressed="false">Фото</button>
-      <button data-view="faces" aria-pressed="false">Кто это?</button>
+      <button data-view="faces" class="t2" aria-pressed="false">Кто это?</button>
+      <button type="button" class="tab-more" id="tab-more" aria-haspopup="menu" aria-expanded="false">Ещё ▾</button>
     </div>
     <div class="nav-actions">
       <div class="search">
@@ -831,7 +870,8 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 <div class="wrap">
   <section class="hero">
     <h1>Семейное древо</h1>
-    <p class="sub">Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа скрыты места рождения, заметки и соцсети.</p>
+    <p class="sub">Наша семья: люди, даты, фотографии и воспоминания. <button type="button" class="linkish" id="btn-about" aria-expanded="false">Кто что видит?</button></p>
+    <p class="sub about" id="about" hidden>Смотреть может каждый, у кого есть ссылка. Добавлять людей, даты и фотографии можно по личному коду. У живых родственников без входа скрыты места рождения, заметки и соцсети.</p>
     <div id="status" class="status" role="status">Загружаю семью…</div>
   </section>
 
@@ -844,13 +884,8 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     <div class="home-me" id="home-me"></div>
     <div class="home-tools">
       <button type="button" id="btn-big" class="tool" aria-pressed="false"><b class="aa">Аа</b> Крупнее</button>
-      <button type="button" id="btn-simple" class="tool" aria-pressed="false">Простой вид</button>
-      <button type="button" id="btn-install" class="tool" hidden>📱 На экран телефона</button>
-      <button type="button" id="btn-anketa" class="tool">✍️ Анкета для родных</button>
-      <button type="button" id="btn-book" class="tool">📖 Семейная книга</button>
-      <button type="button" id="btn-check" class="tool">🔎 Проверка древа</button>
-      <button type="button" id="btn-history" class="tool" hidden>↩️ История правок</button>
-      <button type="button" id="btn-tg" class="tool" hidden>🔔 Напоминания в Telegram</button>
+      <button type="button" id="btn-push" class="tool">🔔 Напоминания</button>
+      <button type="button" id="btn-tools" class="tool" aria-haspopup="dialog">Ещё возможности…</button>
     </div>
     <div class="home-q" id="home-q" hidden></div>
     <div class="home-dates" id="home-dates" hidden></div>
@@ -1043,6 +1078,30 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
   <form method="dialog" class="stack">
     <h2 id="share-title">Поделиться</h2>
     <div id="share-body"></div>
+    <div class="formfoot"><span></span><div class="actions"><button type="submit">Закрыть</button></div></div>
+  </form>
+</dialog>
+
+<!-- Все возможности сайта в одном окне: на главной остаются только самые нужные кнопки -->
+<dialog id="toolsdlg" class="wide">
+  <form method="dialog" class="stack">
+    <h2>Возможности древа</h2>
+    <div class="tgroups">
+      <section><h3>Удобство</h3>
+        <div class="trow"><button type="button" id="btn-simple" class="tool" aria-pressed="false">Простой вид</button><span class="meta">Меньше вкладок и кнопок, всё крупнее и спокойнее</span></div>
+        <div class="trow"><button type="button" id="btn-install" class="tool" hidden>📱 На экран телефона</button><span class="meta">Иконка с берёзой рядом с приложениями, работает и без интернета</span></div>
+        <div class="trow"><button type="button" class="tool" data-open="push">🔔 Напоминания на телефон</button><span class="meta">Дни рождения и памятные даты вашей родни, вопрос недели</span></div>
+      </section>
+      <section><h3>Собрать историю семьи</h3>
+        <div class="trow"><button type="button" id="btn-anketa" class="tool">✍️ Анкета для родных</button><span class="meta">Ссылка, по которой родственник сам расскажет о себе</span></div>
+        <div class="trow"><button type="button" id="btn-book" class="tool">📖 Семейная книга</button><span class="meta">Всё древо одной книгой — распечатать или сохранить PDF</span></div>
+        <div class="trow"><button type="button" id="btn-check" class="tool">🔎 Проверка древа</button><span class="meta">Где не хватает дат или что-то не сходится</span></div>
+      </section>
+      <section class="tg-edit"><h3>Для тех, кто ведёт древо</h3>
+        <div class="trow"><button type="button" id="btn-history" class="tool" hidden>↩️ История правок</button><span class="meta">Кто что менял, и отмена ошибок</span></div>
+        <div class="trow"><button type="button" id="btn-tg" class="tool" hidden>💬 Напоминания в Telegram</button><span class="meta">Даты и вопрос недели в семейный чат</span></div>
+      </section>
+    </div>
     <div class="formfoot"><span></span><div class="actions"><button type="submit">Закрыть</button></div></div>
   </form>
 </dialog>
@@ -3312,7 +3371,7 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("span", { class: "meta", text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Нажмите на любого, и он встанет к стволу." })),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
@@ -4439,6 +4498,29 @@ void main() {
   });
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
+  // ---------- проще: «Ещё возможности», «Кто что видит?», вкладка «Ещё» на телефоне ----------
+  const toolsDlg = $("toolsdlg");
+  $("btn-tools").addEventListener("click", () => toolsDlg.showModal());
+  // нажали возможность — окно закрывается, и открывается то, что выбрали
+  toolsDlg.addEventListener("click", (e) => { const b = e.target.closest("button.tool"); if (b) toolsDlg.close(); }, true);
+  toolsDlg.querySelector('[data-open="push"]').addEventListener("click", () => FT.openPush && FT.openPush());
+  $("btn-about").addEventListener("click", () => { const ab = $("about"); ab.hidden = !ab.hidden; $("btn-about").setAttribute("aria-expanded", String(!ab.hidden)); });
+  {
+    const more = $("tab-more"), menu = $("tab-menu");
+    const close = () => { menu.hidden = true; more.setAttribute("aria-expanded", "false"); };
+    more.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!menu.hidden) return close();
+      menu.replaceChildren(...[...document.querySelectorAll(".nav .tabs button.t2")].filter((b) => getComputedStyle(b).display === "none" && !(document.body.classList.contains("simple") && (b.dataset.view === "tree" || b.dataset.view === "faces"))).map((b) =>
+        el("button", { type: "button", role: "menuitem", onclick: () => { close(); b.click(); } }, b.textContent)));
+      const r = more.getBoundingClientRect();
+      menu.style.top = (r.bottom + 6) + "px"; menu.style.right = Math.max(8, innerWidth - r.right) + "px";
+      menu.hidden = false; more.setAttribute("aria-expanded", "true");
+    });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+    addEventListener("scroll", close, { passive: true });
+  }
+
   // ---------- «Кто вы?» и ближайшие даты ----------
   function openMe() {
     pickOne($("me-pick"), { value: state.me, placeholder: "Ваша фамилия или имя", onPick: (id) => { if (id) { setMe(id); $("medlg").close(); } } });
@@ -4469,9 +4551,16 @@ void main() {
         el("button", { type: "button", class: "chip", onclick: () => openRel(state.focus && state.focus !== me.id ? state.focus : state.prevFocus, me.id) }, "Кем мне приходится…"),
         el("button", { type: "button", class: "chip", onclick: openMe }, "Это не я")]
       : [el("span", { text: "Отметьте себя — и у каждого будет написано, кем он вам приходится." }), el("button", { type: "button", class: "chip", onclick: openMe }, "Кто вы? Найти себя")]));
-    const list = upcomingDates(30).slice(0, 6), hd = $("home-dates");
-    hd.hidden = !list.length;
-    hd.replaceChildren(el("div", { class: "lbl", text: "Ближайшие даты" }), ...list.map((x) => {
+    // если человек отметил себя — показываем даты только его родни (как и в уведомлениях)
+    const kin = me && FT.kinIds && lsGet("ft-dates-all") !== "1" ? FT.kinIds(me.id) : null;
+    const canKin = !!(me && FT.kinIds);
+    const list = upcomingDates(30).filter((x) => !kin || kin.has(x.p.id)).slice(0, 6), hd = $("home-dates");
+    hd.hidden = !list.length && !canKin;
+    const flip = () => { lsSet("ft-dates-all", kin ? "1" : null); renderHome(); };
+    hd.replaceChildren(el("div", { class: "lbl" }, kin ? "Ближайшие даты вашей родни" : "Ближайшие даты",
+      canKin ? el("button", { type: "button", class: "linkish", onclick: flip }, kin ? "все" : "только родня") : null,
+      el("button", { type: "button", class: "linkish", onclick: () => FT.openPush && FT.openPush() }, "🔔 присылать мне")),
+      ...(list.length ? [] : [el("span", { class: "meta", text: "В ближайший месяц памятных дат нет." })]), ...list.map((x) => {
       const when = x.inDays === 0 ? "сегодня" : x.inDays === 1 ? "завтра" : x.day + " " + MONTHS[x.mon];
       const what = x.kind === "bd" ? "🎂 " : "🕯 ";
       const tail = x.kind === "bd" ? yrsN(x.n) : x.kind === "mem-b" ? yrsN(x.n) + " со дня рождения" : "день памяти, " + yrsN(x.n);
@@ -4995,7 +5084,7 @@ void main() {
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord,
     generations, ancestry, kinWord, purl, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
-    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE });
+    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();
   anketaRoute();
@@ -5048,6 +5137,7 @@ void main() {
 </script>
 <script src="vendor/qrcode.js" defer></script>
 <script src="more.js"></script>
+<script src="push.js"></script>
 
 </body>
 </html>
