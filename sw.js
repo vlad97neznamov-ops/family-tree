@@ -1,8 +1,8 @@
 // Семейное древо: работа без интернета.
 // Страница и настройки — сначала из сети (чтобы обновления приходили сразу), без сети — из памяти телефона.
 // Картинки сайта, шрифты и уже просмотренные фото — из памяти, в фоне обновляются.
-const V = "ft-v3";
-const SHELL = ["./", "index.html", "config.js", "more.js", "more.css", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
+const V = "ft-v4";
+const SHELL = ["./", "index.html", "config.js", "more.js", "more.css", "push.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
 const PHOTOS = "ft-photos";
 const MAX_PHOTOS = 600;
 
@@ -39,10 +39,46 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
-    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
+    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
     else e.respondWith(staleWhileRevalidate(req, V));
     return;
   }
   if (/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) { e.respondWith(staleWhileRevalidate(req, V)); return; }
   if (u.hostname === "drive.google.com" && u.pathname === "/thumbnail") { e.respondWith(staleWhileRevalidate(req, PHOTOS)); return; }
+});
+
+// ---------- уведомления: дни рождения, памятные даты, вопрос недели ----------
+// Сервер присылает пустой «звонок», а текст лежит у него по адресу ?pushmsg=<номер подписки>.
+self.window = self; // config.js записывает адрес сервера в window.TREE_API
+try { importScripts("config.js"); } catch (e) {}
+const SITE = new URL("./", self.registration.scope).href;
+async function subId() {
+  const s = await self.registration.pushManager.getSubscription();
+  if (!s) return "";
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s.endpoint));
+  return "s" + [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 24);
+}
+async function onPush(data) {
+  let items = [];
+  try { if (data) items = data.json().items || []; } catch (e) {}
+  if (!items.length && self.TREE_API) {
+    try {
+      const id = await subId();
+      const r = await fetch(self.TREE_API + (self.TREE_API.includes("?") ? "&" : "?") + "pushmsg=" + id + "&t=" + Date.now(), { cache: "no-store" });
+      items = (await r.json()).items || [];
+    } catch (e) {}
+  }
+  if (!items.length) items = [{ title: "🌳 Семейное древо", body: "Сегодня в семье памятный день — откройте древо.", url: SITE, tag: "ft" }];
+  await Promise.all(items.map((it) => self.registration.showNotification(it.title || "🌳 Семейное древо", {
+    body: it.body || "", tag: it.tag || "ft", icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: it.url || SITE } })));
+}
+self.addEventListener("push", (e) => e.waitUntil(onPush(e.data)));
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || SITE;
+  e.waitUntil((async () => {
+    const all = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) if (c.url.startsWith(SITE) && "focus" in c) { try { await c.navigate(url); } catch (err) {} return c.focus(); }
+    return clients.openWindow(url);
+  })());
 });
