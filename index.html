@@ -603,7 +603,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
 @media (max-width: 1180px) { .nav-actions { margin-left: 0; flex-wrap: wrap; } }
 @media (max-width: 860px) {
   .layout, body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr); }
-  #side { position: static; max-height: none; }
+  #side { position: static; max-height: none; overflow: visible; }
 }
 @media (max-width: 640px) {
   .nav-in { gap: 10px; padding-block: 8px; }
@@ -750,7 +750,7 @@ dialog form.stack > p { margin: 0; }
 :root[data-big="1"] #sources, :root[data-big="2"] #sources,
 :root[data-big="1"] dialog > form, :root[data-big="2"] dialog > form,
 :root[data-big="1"] body:not(.view-oak) #main, :root[data-big="2"] body:not(.view-oak) #main { zoom: var(--z); }
-:root[data-big] #side { max-height: calc((100vh - 96px) / var(--z, 1)); top: calc(76px / var(--z, 1)); }
+@media (min-width: 861px) { :root[data-big] #side { max-height: calc((100vh - 96px) / var(--z, 1)); top: calc(76px / var(--z, 1)); } }
 
 /* Простой вид: без анимаций, без сложных вкладок, кнопки крупнее */
 body.simple *, body.simple *::before, body.simple *::after { animation: none !important; transition: none !important; }
@@ -2541,6 +2541,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     { me: 42, R: [35, 31, 28, 25], F: [19, 18, 17, 16.5], sur: true, yr: true },
     { me: 40, R: [33, 29, 26, 24], F: [18.5, 17.5, 16.5, 16.5], sur: true, yr: false },
     { me: 38, R: [31, 27, 25, 23], F: [18, 17, 16.5, 16.5], sur: false, yr: false }];
+  const oakSX = (sy) => Math.max(OAK.VW / OAK.W + .02, sy * .8); // ширина картинки на телефоне: не уже экрана
   // сколько пикселей по высоте свободно под шапкой сайта
   function oakFitH() {
     const pr = el("div", { style: "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden" }); document.body.append(pr);
@@ -2767,7 +2768,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       for (const it of l) add(it.p, it.x, y, r, "crown", it.parent, it.more);
       y -= r + 12 + g + mh(l);
     }
-    OAK.SY = (G - ft) / (G - OAK.PY0); OAK.SX = Math.max(VW / W + .02, OAK.SY * .8);
+    OAK.SY = (G - ft) / (G - OAK.PY0); OAK.SX = oakSX(OAK.SY);
     return L;
   }
   function oakLayout(f) {
@@ -3192,7 +3193,9 @@ void main() {
     const v = oak.vb, top = lerp(v.from[0], v.to[0], k), h = lerp(v.from[1], v.to[1], k);
     v.cur = [top, h]; oak.svg.setAttribute("viewBox", `${OAK.VX} ${f1(top)} ${OAK.VW} ${f1(h)}`);
     // картинка дерева стоит на той же линии земли, что и рисунок
-    const { CX, G, PY0, W, PH, SX, SY, VX, VW } = OAK, c = oak.cv.style;
+    const { CX, G, PY0, W, PH, VX, VW } = OAK, c = oak.cv.style;
+    // на телефоне у каждого человека своя высота древа: картинка меняет размер вместе с рамкой, чтобы сверху не открывалась пустота
+    const SY = OAK.N ? (G - top) / (G - PY0) : OAK.SY, SX = OAK.N ? oakSX(SY) : OAK.SX;
     c.left = ((CX - CX * SX - VX) / VW * 100).toFixed(3) + "%"; c.width = (W * SX / VW * 100).toFixed(3) + "%";
     c.top = ((G - (G - PY0) * SY - top) / h * 100).toFixed(3) + "%"; c.aspectRatio = `${(W * SX).toFixed(1)} / ${(PH * SY).toFixed(1)}`;
   }
@@ -3252,7 +3255,10 @@ void main() {
     if (id === state.focus) return;
     if (oak.trail[oak.trail.length - 1] === id) oak.trail.pop(); else oak.trail.push(state.focus);
     state.focus = id; history.replaceState(null, "", "#" + id);
+    const y0 = OAK.N ? oak.wrap.getBoundingClientRect().top : 0;
     render(); oakZoomReset(true);
+    // заголовок над древом мог стать выше или ниже — страница не должна прыгать
+    if (OAK.N) window.scrollBy({ top: oak.wrap.getBoundingClientRect().top - y0, behavior: "instant" });
     if (OAK.N) oak.wrap.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
