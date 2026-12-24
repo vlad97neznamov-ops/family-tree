@@ -943,7 +943,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <span></span>
       <label>Дата рождения<input id="f-bdate" type="hidden"><span class="dctl" id="d-bdate"></span><span class="hint">Если точной даты нет, выберите «Только год» или «Около года»</span></label>
       <label>Место рождения<input id="f-bplace" placeholder="с. Красное, Тамбовская губ." autocomplete="off"><span class="geo" data-geo="f-bgeo" data-from="f-bplace"></span></label>
-      <label>Дата смерти<input id="f-ddate" type="hidden"><span class="dctl" id="d-ddate"></span></label>
+      <label>Дата смерти<input id="f-ddate" type="hidden"><span class="dctl" id="d-ddate"></span><span class="hint">Если человека уже нет, а дата неизвестна, выберите «Умер(ла), дата неизвестна»</span></label>
       <label>Место смерти<input id="f-dplace" autocomplete="off"><span class="geo" data-geo="f-dgeo" data-from="f-dplace"></span></label>
     </div>
     <details class="rel" id="f-burial">
@@ -1328,6 +1328,19 @@ const SheetDB = (() => {
     if (!b && !d) return p.deathDate ? "† ?" : "";
     return (b || "?") + (d ? " – " + d : (p.deathDate ? " – ?" : ""));
   };
+  // «?» в дате смерти — человека уже нет, но дата неизвестна
+  const NO_DATE = /^(\?|†\s*\??|умер(ла)?|неизвестн[оа]|дата неизвестна)$/i;
+  const deathText = (p) => (NO_DATE.test(String(p.deathDate || "").trim()) ? "дата неизвестна" : p.deathDate);
+  // Отметить, что человека уже нет (дата неизвестна), или снять такую отметку.
+  async function markGone(id, gone, btn) {
+    if (!state.canWrite) return askLogin(() => markGone(id, gone));
+    const p = P(id); if (!p || (gone ? p.deathDate : !NO_DATE.test(String(p.deathDate || "").trim()))) return;
+    if (btn) btn.disabled = true;
+    try {
+      await state.db.collection("people").doc(id).update({ deathDate: gone ? "?" : "", updatedBy: state.myName, updatedAt: new Date().toISOString() });
+      setStatus(gone ? shortName(p) + ": отмечено, что " + relWord(p, "умер", "умерла", "умер(ла)") + ", дата неизвестна." : shortName(p) + ": отметка снята.");
+    } catch (e) { if (btn) btn.disabled = false; if (noAccess(e)) return lostAccess(); setStatus("Не удалось сохранить. Проверьте интернет.", true); }
+  }
   const sortKey = (p) => year(p.birthDate) || "9999";
   const byBirth = (a, b) => sortKey(a).localeCompare(sortKey(b)) || shortName(a).localeCompare(shortName(b), "ru");
 
@@ -1619,7 +1632,7 @@ const SheetDB = (() => {
       const letter = (p.lastName || "Без фамилии")[0].toUpperCase();
       const head = letter !== lastLetter ? '<tr class="letter"><td colspan="5">' + esc(lastLetter = letter) + "</td></tr>" : "";
       const socs = socialLinks(p.socials).map((x) => (x.url ? '<a href="' + esc(x.url) + '" target="_blank">' + esc(x.label) + "</a>" : esc(x.label))).join(" · ");
-      const death = [line("Дата", esc(p.deathDate)), line("Место", esc(p.deathPlace) + geoA(p.deathGeo)), line("Кладбище", esc(p.burialPlace)), line("Участок", esc(p.burialPlot)),
+      const death = [line("Дата", esc(deathText(p))), line("Место", esc(p.deathPlace) + geoA(p.deathGeo)), line("Кладбище", esc(p.burialPlace)), line("Участок", esc(p.burialPlot)),
         line("Могила", geoA(p.burialGeo, true).trim()), line("Как найти", nl(p.burialNote))].join("");
       const fam = [line("Родители", parentsOf(p).map(link).join(", ")), line("Супруги", spousesOf(p).map(link).join(", ")), line("Дети", childrenOf(p.id).map(link).join(", "))].join("");
       return head + '<tr id="' + esc(p.id) + '"><td class="n">' + (i + 1) + '</td><td class="who"><b>' + esc(fullName(p)) + "</b>" +
@@ -1726,7 +1739,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       facts.append(el("dt", { text: k }), el("dd", {}, name || fmtGeo(g), g ? " " : null, g ? mapA(g) : null));
     };
     fact("Родился(ась)", p.birthDate, "d"); place("Место рождения", p.birthPlace, p.birthGeo);
-    fact("Умер(ла)", p.deathDate, "d"); place("Место смерти", p.deathPlace, p.deathGeo);
+    fact("Умер(ла)", deathText(p), "d"); place("Место смерти", p.deathPlace, p.deathGeo);
     const bg = parseGeo(p.burialGeo);
     const burial = (p.burialPlace || p.burialPlot || p.burialNote || bg) ? el("div", { class: "burial" },
       el("div", { class: "eyebrow", text: "Захоронение" }),
@@ -1763,6 +1776,8 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       el("div", { class: "side-head" }, avCircle(p, "big"), el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) }))),
       kin,
       facts.children.length ? facts : null,
+      state.canWrite && !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
+      state.canWrite && deathText(p) === "дата неизвестна" ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, false, e.currentTarget) }, "Снять отметку о смерти")) : null,
       burial,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
       storiesBlock(p),
@@ -2297,7 +2312,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       else if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/))) { mode.value = "d"; dd.value = v; }
       else if ((m = v.match(/^(\d{4})\s*(г\.?|год)?$/i))) { mode.value = "y"; yy.value = m[1]; }
       else if ((m = v.match(/^(около|ок\.?|примерно|приблизительно|~|≈|после|до)\s*(\d{4})/i))) { mode.value = "a"; yy.value = m[2]; }
-      else if (death && /^(\?|†\s*\??|умер.*)$/i.test(v)) mode.value = "q";
+      else if (death && NO_DATE.test(v)) mode.value = "q";
       else { mode.value = "raw"; rawText = v; raw.textContent = "Записано: «" + v + "». Можно выбрать точную дату или год."; }
       show(); write();
     } };
@@ -2455,6 +2470,8 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
     const siblingIds = [...$("f-siblings").querySelectorAll("input:checked")].map((i) => i.value);
     const { id: _i, private: _p, ...keep } = old; // поля, которых нет в форме, не теряем
     const geoVal = (id) => { const g = parseGeo($(id).value); return g ? fmtGeo(g) : $(id).value.trim(); };
+    // указано место смерти или захоронения — значит, человека уже нет, даже если дата неизвестна
+    const goneByPlace = ["f-dplace", "f-dgeo", "f-burplace", "f-burplot", "f-burgeo"].some((k) => $(k).value.trim());
     const doc = {
       ...keep,
       birthGeo: geoVal("f-bgeo"), deathGeo: geoVal("f-dgeo"),
@@ -2462,7 +2479,7 @@ ${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead>
       socials: $("f-socials").value.trim(),
       firstName: first, lastName: $("f-last").value.trim(), middleName: $("f-middle").value.trim(), maidenName: $("f-maiden").value.trim(),
       gender: $("f-gender").value, birthDate: $("f-bdate").value.trim(), birthPlace: $("f-bplace").value.trim(),
-      deathDate: $("f-ddate").value.trim(), deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
+      deathDate: $("f-ddate").value.trim() || (goneByPlace ? "?" : ""), deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
       fatherId: $("f-father").value || "", motherId: $("f-mother").value || "", spouseIds, siblingIds,
       avPhoto: old.avPhoto || "", avX: old.avX || "", avY: old.avY || "", avZ: old.avZ || "", avA: old.avA || "",
       createdBy: old.createdBy || state.myName, createdAt: old.createdAt || new Date().toISOString(),
@@ -3408,7 +3425,7 @@ void main() {
       if (Y % lab === 0) layer.append(...plateText({ class: "tl-yr", x: f1(xOf(y) + hw + 7), y: f1(y + 3.5) }, String(Y)));
     }
     layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
-    layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : (ly.endKind === "unknown" ? "≈" : "") + e));
+    layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : ly.endKind === "unknown" ? "† ?" : String(e)));
     // события страны — короткие насечки слева, семейные — точки на коре
     for (const [Y] of EVENTS) if (Y > b && Y < e && Y % tick === 0) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
     for (const ev of fam) { const y = tl.y(ev.y); layer.append(sv("circle", { class: "tl-dot " + ev.kind, cx: f1(xOf(y) + (ev.kind === "death" ? 6 : -6)), cy: f1(y), r: 4.2 })); }
@@ -5175,7 +5192,7 @@ void main() {
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
-  Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord,
+  Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
     generations, ancestry, kinWord, purl, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 

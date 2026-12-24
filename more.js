@@ -265,7 +265,7 @@
     for (const p of all) {
       const b = when(p.birthDate), d = when(p.deathDate), nm = shortName(p), B = b && !b.bad ? b : null, D = d && !d.bad ? d : null;
       if (b && b.bad) add("bd", [p.id], `Дата рождения записана непонятно: «${p.birthDate}».`);
-      if (d && d.bad && !/^[?\s]*$/.test(p.deathDate)) add("dd", [p.id], `Дата смерти записана непонятно: «${p.deathDate}».`);
+      if (d && d.bad && FT.deathText(p) !== "дата неизвестна") add("dd", [p.id], `Дата смерти записана непонятно: «${p.deathDate}».`);
       if (B && (B.day ? B.day > new Date() : B.from > now)) add("bf", [p.id], "Дата рождения ещё не наступила.");
       if (D && (D.day ? D.day > new Date() : D.from > now)) add("df", [p.id], "Дата смерти ещё не наступила.");
       if (B && D && (B.day && D.day ? D.day < B.day : D.to < B.from)) add("bd>dd", [p.id], `Дата смерти (${p.deathDate}) раньше даты рождения (${p.birthDate}).`);
@@ -308,6 +308,23 @@
   }
   FT.checkTree = checkTree;
   const openGaps = new Set();
+  // Кого уже нет: у кого не указана дата смерти, тот показан живым. Старшие — первыми.
+  let goneAll = false;
+  function goneBlock() {
+    const Y = FT.lifeYears(), born = (p) => (Y.get(p.id) || {}).b || 9999, all = people().sort((a, b) => born(a) - born(b));
+    const open = all.filter((p) => !String(p.deathDate || "").trim()), done = all.filter((p) => FT.deathText(p) === "дата неизвестна"), show = goneAll ? open : open.slice(0, 12);
+    const row = (p, gone) => el("div", { class: "ck-gone" },
+      el("div", {}, el("button", { type: "button", class: "ck-nm", onclick: () => setFocus(p.id) }, fullName(p)),
+        el("div", { class: "meta", text: born(p) === 9999 ? "год рождения неизвестен" : (year(p.birthDate) ? "" : "примерно ") + born(p) + " г. р." })),
+      el("button", { type: "button", class: "chip", onclick: (e) => FT.markGone(p.id, gone, e.currentTarget) }, gone ? "Уже нет в живых" : "Снять отметку"));
+    const d = el("details", { class: "ck-gap", open: openGaps.has("gone") }, el("summary", {}, "Кого уже нет в живых?", el("span", { class: "meta", text: "отметить без даты смерти" })),
+      el("p", { class: "hint", text: "У этих людей не указана дата смерти. Если человека уже нет, нажмите «Уже нет в живых»: дату знать не нужно, её можно вписать позже." }),
+      ...show.map((p) => row(p, true)),
+      open.length > show.length ? el("button", { type: "button", class: "chip", onclick: () => { goneAll = true; FT.render(); } }, "Показать всех · " + open.length) : null,
+      done.length ? el("h4", { text: "Отмечены, дата неизвестна" }) : null, ...done.map((p) => row(p, false)));
+    d.addEventListener("toggle", () => { if (d.open) openGaps.add("gone"); else openGaps.delete("gone"); });
+    return d;
+  }
   FT.views.check = () => {
     const { bad, gaps, pct } = checkTree();
     const person = (id) => el("button", { type: "button", class: "chip", onclick: () => setFocus(id) }, shortName(P(id)));
@@ -323,6 +340,7 @@
     $("main").replaceChildren(
       el("div", { class: "tree-head" }, el("h2", { text: "Проверка древа" }), el("button", { type: "button", class: "chip", onclick: () => go("oak") }, "Вернуться к древу")),
       el("div", { class: "ck-top" }, el("b", { text: pct + "%" }), el("div", {}, el("div", { class: "ck-bar" }, el("i", { style: "width:" + pct + "%" })), el("span", { class: "meta", text: "столько основных сведений уже собрано: имя, дата и место рождения, фото" }))),
+      goneBlock(),
       el("h3", { class: "ck-h", text: bad.length ? "Стоит проверить · " + bad.length : "Ошибок в датах и родстве не нашлось" }),
       ...bad.map((w) => el("div", { class: "ck-row" }, el("div", {}, el("b", { text: fullName(P(w.ids[0])) }), el("p", { text: w.text })), el("div", { class: "links" }, ...w.ids.map(person), el("button", { type: "button", class: "chip", onclick: () => FT.openForm(w.ids[0]) }, "Исправить"), okBtn(w)))),
       el("h3", { class: "ck-h", text: "Чего не хватает" }),
@@ -542,7 +560,7 @@
     const entry = (p) => {
       const facts = el("dl", { class: "bk-f" }), row = (k, v) => v && facts.append(el("dt", { text: k }), el("dd", { text: v })), died = !!String(p.deathDate || "").trim();
       row("Девичья фамилия", p.maidenName !== p.lastName && p.maidenName); row(relWord(p, "Родился", "Родилась", "Рождение"), [p.birthDate, p.birthPlace].filter(Boolean).join(", "));
-      if (died) row(relWord(p, "Умер", "Умерла", "Смерть"), [p.deathDate === "?" ? "дата неизвестна" : p.deathDate, p.deathPlace].filter(Boolean).join(", ")); row("Место захоронения", [p.burialPlace, p.burialPlot].filter(Boolean).join(", "));
+      if (died) row(relWord(p, "Умер", "Умерла", "Смерть"), [FT.deathText(p), p.deathPlace].filter(Boolean).join(", ")); row("Место захоронения", [p.burialPlace, p.burialPlot].filter(Boolean).join(", "));
       row("Родители", names4(parentsOf(p))); row(relWord(p, "Жена", "Муж", "В браке"), names4(spousesOf(p))); row("Дети", names4(childrenOf(p.id)));
       const phs = o.photos ? photosOf(p.id).filter((ph) => purl(ph) && (ph.people || []).includes(p.id) && !used.has(ph.id)).slice(0, 6) : []; phs.forEach((ph) => used.add(ph.id));
       const st = o.stories ? [...state.stories.values()].filter((s) => s.personId === p.id) : [];
