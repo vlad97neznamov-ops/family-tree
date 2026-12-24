@@ -1,7 +1,7 @@
 // Семейное древо: работа без интернета.
 // Страница и настройки — сначала из сети (чтобы обновления приходили сразу), без сети — из памяти телефона.
 // Картинки сайта, шрифты и уже просмотренные фото — из памяти, в фоне обновляются.
-const V = "ft-v4";
+const V = "ft-v5";
 const SHELL = ["./", "index.html", "config.js", "more.js", "more.css", "push.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
 const PHOTOS = "ft-photos";
 const MAX_PHOTOS = 600;

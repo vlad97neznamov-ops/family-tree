@@ -55,6 +55,7 @@ label.pl-cb { flex-direction: row; align-items: center; justify-content: flex-st
 .ck-h { font-size: 19px; margin: 26px 0 8px; }
 .ck-row { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .ck-row p { margin: 2px 0 0; }
+.ck-gone { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); } .ck-gone .chip { flex: none; } .ck-nm { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; text-align: left; color: inherit; cursor: pointer; white-space: normal; min-height: 0; }
 .ck-gap { border-bottom: 1px solid var(--line); padding: 12px 0; } .ck-gap summary { cursor: pointer; font-weight: 500; } .ck-gap summary .meta { margin-left: 8px; } .ck-gap .links { margin-top: 10px; }
 .arch a { text-decoration: none; color: var(--ink); } .arch .chip { background: #fff; }
 
