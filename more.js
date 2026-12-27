@@ -218,6 +218,8 @@
   function drawMap(ev, f) {
     const L = window.L;
     if (!M.map) {
+      // просто колёсико прокручивает страницу, с Ctrl/⌘ или щипком на трекпаде — приближает карту
+      M.box.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) e.stopImmediatePropagation(); }, { capture: true, passive: true });
       M.map = L.map(M.box, { scrollWheelZoom: true, worldCopyJump: true, minZoom: 2 }).setView([50, 50], 4);
       M.map.attributionControl.setPrefix(false);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(M.map);

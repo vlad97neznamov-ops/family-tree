@@ -313,7 +313,8 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .tree-cut .pith { fill: #8a6a42; }
 .oak-wrap { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #eef3ea 0%, #f3efe6 50%, #f7f4ef 100%); }
 .oak-svg { display: block; width: 100%; height: auto; position: relative; }
-.oak-wrap { touch-action: pan-y; cursor: grab; }
+.oak-wrap { touch-action: pan-y; }
+.oak-wrap.zoomed { cursor: grab; }
 .oak-wrap.dragging { cursor: grabbing; }
 .oak-wrap.dragging .oak-medal { cursor: grabbing; }
 .oak-stage { position: relative; transform-origin: 0 0; will-change: transform; }
@@ -576,7 +577,9 @@ button.ghostbtn, #btn-rel, #btn-logout { background: transparent; border-color: 
 .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
 body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr) 320px; }
 .panel { border: 0; border-radius: 22px; padding: 28px; box-shadow: var(--shadow); }
-#side { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+/* своей прокрутки у карточки нет: она едет вместе со страницей. Отступы считает sideFit() */
+#side { position: sticky; top: var(--side-top, 76px); margin-top: var(--side-gap, 0px); overflow-anchor: none; }
+#side .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* и при крупном тексте в два столбца, иначе карточка вдвое длиннее */
 .tree-head { margin-bottom: 18px; align-items: center; }
 .tree-head h2 { font-size: 24px; }
 .meta { font-size: 13px; }
@@ -631,7 +634,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
 @media (max-width: 1180px) { .nav-actions { margin-left: 0; flex-wrap: wrap; } }
 @media (max-width: 860px) {
   .layout, body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr); }
-  #side { position: static; max-height: none; overflow: visible; }
+  #side { position: static; margin-top: 0; }
 }
 @media (max-width: 640px) {
   .nav-in { gap: 10px; padding-block: 8px; }
@@ -778,7 +781,6 @@ dialog form.stack > p { margin: 0; }
 :root[data-big="1"] #sources, :root[data-big="2"] #sources,
 :root[data-big="1"] dialog > form, :root[data-big="2"] dialog > form,
 :root[data-big="1"] body:not(.view-oak) #main, :root[data-big="2"] body:not(.view-oak) #main { zoom: var(--z); }
-@media (min-width: 861px) { :root[data-big] #side { max-height: calc((100vh - 96px) / var(--z, 1)); top: calc(76px / var(--z, 1)); } }
 
 /* Простой вид: без анимаций, без сложных вкладок, кнопки крупнее */
 body.simple *, body.simple *::before, body.simple *::after { animation: none !important; transition: none !important; }
@@ -1769,7 +1771,30 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   }
 
   let confirmDelete = false;
+  // Карточка справа развёрнута целиком и прокручивается вместе со страницей.
+  // Длинная доезжает до своего конца и там останавливается, короткая остаётся на виду.
+  // Если человека выбрали внизу страницы, карточка начинается на уровне экрана, а не осталась далеко вверху.
+  const SIDE = { gap: 0, key: "" };
+  function sideFit(fresh) {
+    const side = $("side"), root = side.style;
+    if (innerWidth <= 860) { SIDE.gap = 0; root.removeProperty("--side-top"); root.removeProperty("--side-gap"); return; }
+    const nav = document.querySelector(".nav"), top = Math.round(nav.getBoundingClientRect().height) + 16;
+    const zoom = parseFloat(getComputedStyle(side).zoom) || 1, h = side.getBoundingClientRect().height, room = innerHeight - top - 20;
+    const above = Math.max(0, top - side.parentElement.getBoundingClientRect().top); // насколько начало карточки ушло вверх
+    SIDE.gap = h <= room ? 0 : fresh ? above : Math.min(SIDE.gap, above);
+    root.setProperty("--side-top", Math.min(top, innerHeight - h - 20) / zoom + "px");
+    root.setProperty("--side-gap", SIDE.gap / zoom + "px");
+  }
+  addEventListener("scroll", () => { if (SIDE.gap) sideFit(false); }, { passive: true });
+  addEventListener("resize", () => sideFit(false));
+  if (window.ResizeObserver) new ResizeObserver(() => sideFit(false)).observe($("side"));
+
   async function renderSide() {
+    fillSide();
+    const key = state.view + "|" + state.focus, fresh = key !== SIDE.key;
+    SIDE.key = key; sideFit(fresh);
+  }
+  function fillSide() {
     const side = $("side"); const p = P(state.focus);
     confirmDelete = false;
     if (!p) { side.replaceChildren(el("p", { class: "meta", text: "Выберите человека в древе." })); return; }
@@ -3372,7 +3397,7 @@ void main() {
     if (OAK.N) oak.wrap.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // ---------- древо как карта: тянуть, колёсико, щипок ----------
+  // ---------- древо как карта: тянуть, щипок, Ctrl/⌘ + колёсико (просто колёсико прокручивает страницу) ----------
   // Сцена (фото + SVG) двигается и масштабируется целиком; рамка остаётся на месте.
   function oakZ() {
     const W = oak.wrap.clientWidth, sw = oak.stage.offsetWidth || W;
@@ -3408,10 +3433,14 @@ void main() {
       return { c, d, x: oak.z.x, y: oak.z.y, s: oak.z.s, n: v.length };
     };
     wrap.addEventListener("wheel", (e) => {
-      if (!oak.z) return; e.preventDefault();
+      if (!oak.z || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); // щипок на трекпаде приходит как Ctrl + колёсико
       const [x, y] = local(e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       oakZoomAt(Math.exp(-dy * (e.ctrlKey ? .01 : .0018)), x, y, false);
     }, { passive: false });
+    // Safari на Mac: щипок на трекпаде приходит отдельными событиями
+    let gs = 1;
+    wrap.addEventListener("gesturestart", (e) => { if (pts.size) return; e.preventDefault(); gs = 1; });
+    wrap.addEventListener("gesturechange", (e) => { if (pts.size || !oak.z) return; e.preventDefault(); const [x, y] = local(e); oakZoomAt(e.scale / gs, x, y, false); gs = e.scale; });
     wrap.addEventListener("pointerdown", (e) => {
       if (!oak.z || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".oak-zoom, .oak-tip, .oak-back")) return;
       pts.set(e.pointerId, local(e)); start = snap(); if (pts.size === 1) { moved = false; scrub = e.pointerType === "touch" && e.target.classList.contains("oak-hit"); }
@@ -3579,7 +3608,7 @@ void main() {
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
-          oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
+          oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Приблизить — кнопками + и − или щипком на трекпаде"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
         window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), b: tl.b, e: tl.e, approx: tl.approx } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
       oakWind(oak.cv);
