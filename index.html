@@ -870,6 +870,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 }
 </style>
 <link rel="stylesheet" href="more.css">
+<link rel="stylesheet" href="chat.css">
 <div class="tab-menu" id="tab-menu" role="menu" hidden></div>
 <header class="nav">
   <div class="nav-in">
@@ -892,6 +893,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
         <input id="q" type="search" placeholder="Найти человека" autocomplete="off" aria-label="Найти человека">
         <div id="results" class="results" hidden></div>
       </div>
+      <button id="btn-chat" type="button" aria-label="Сообщения">💬<b class="chat-badge" hidden></b></button>
       <button id="btn-rel" type="button">Кем приходится?</button>
       <button id="btn-add" class="primary" hidden>+ Добавить</button>
       <button id="btn-login" type="button" hidden>Войти</button>
@@ -918,6 +920,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     <div class="home-me" id="home-me"></div>
     <div class="home-tools">
       <button type="button" id="btn-big" class="tool" aria-pressed="false"><b class="aa">Аа</b> Крупнее</button>
+      <button type="button" id="btn-chat2" class="tool">💬 Сообщения<b class="chat-badge" hidden></b></button>
       <button type="button" id="btn-push" class="tool">🔔 Напоминания</button>
       <button type="button" id="btn-tools" class="tool" aria-haspopup="dialog">Ещё возможности…</button>
     </div>
@@ -1844,6 +1847,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     $("btn-tg").hidden = !state.admin;
     if (document.body.classList.contains("anketa-mode")) return;
     renderInboxBtn(); renderHome();
+    if (FT.onRender) FT.onRender();
     $("btn-history").hidden = !state.canWrite;
     if (FT.renderQuestion) FT.renderQuestion();
     $("btn-rel").hidden = state.people.size < 2;
@@ -5307,13 +5311,13 @@ void main() {
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
   try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "fan", "map", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
-  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=)/.test(h0)) state.focus = decodeURIComponent(h0);
+  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=|chat(=|$))/.test(h0)) state.focus = decodeURIComponent(h0);
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
     generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
-    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
+    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();
   anketaRoute();
@@ -5367,6 +5371,7 @@ void main() {
 <script src="vendor/qrcode.js" defer></script>
 <script src="more.js"></script>
 <script src="push.js"></script>
+<script src="chat.js"></script>
 
 </body>
 </html>

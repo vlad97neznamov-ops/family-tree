@@ -73,8 +73,10 @@
       body.replaceChildren(intro, el("p", { class: "push-warn", text: "Этот браузер не умеет показывать уведомления сайтов. Откройте древо в Chrome, Яндекс Браузере или Safari (на iPhone — с экрана «Домой»). А ещё можно получать напоминания в семейном чате Telegram — спросите Влада." }));
       return;
     }
-    const sub = await currentSub().catch(() => null);
     const pr = pref();
+    // уведомления включены только ради переписки (chat.js) — для напоминаний это «пока выключено»
+    if (pr.dates === false && pr.question === false) pr.dates = pr.question = true, pr.chatOnly = true;
+    const sub = pr.chatOnly ? null : await currentSub().catch(() => null);
     let who = pr.personId && P(pr.personId) ? pr.personId : (state.me && P(state.me) ? state.me : "");
     let scope = pr.scope || "kin", dates = pr.dates !== false, question = pr.question !== false;
     const denied = Notification.permission === "denied";
@@ -152,7 +154,7 @@
   async function disable() {
     const sub = await currentSub();
     if (sub) { await call({ op: "unsub", endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
-    const pr = pref(); delete pr.synced; savePref(pr);
+    const pr = pref(); delete pr.synced; savePref(pr); lsSet("ft-chat-push", null);
   }
 
   // Раз в неделю напоминаем серверу о подписке: адрес у телефона иногда меняется.
@@ -163,6 +165,7 @@
   })();
 
   FT.openPush = open;
+  FT.pushApi = { supported, currentSub, enable }; // для уведомлений о сообщениях (chat.js)
   const b = $("btn-push"); if (b) b.addEventListener("click", open);
   if (/^#?push$/.test(location.hash)) setTimeout(open, 800);
 })();
