@@ -373,6 +373,7 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .tl-yr { font-family: var(--f-data); font-size: 12.5px; fill: #1d1d1f; font-weight: 600; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
 .tl-ev { stroke: #fff; stroke-width: 1.2; stroke-opacity: .6; stroke-linecap: round; }
+.tl-rt { fill: #8a5cc2; stroke: #fff; stroke-width: 1; } .tl-rt.down { fill: #c2503f; } .tl-rt.diff { fill: #c98a1b; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -383,6 +384,23 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-tip .tip-fam.birth::before, .oak-tip .tip-fam.self::before { color: #8fd07a; }
 .oak-tip .tip-fam.death::before { color: #b8b8bd; }
 .oak-tip .tip-ev { opacity: .85; margin-top: 2px; }
+.oak-tip .tip-rt { margin-top: 2px; }
+.oak-tip .tip-rt::before { content: "◆ "; color: #c3a2ee; } .oak-tip .tip-rt.down::before { color: #f0907f; } .oak-tip .tip-rt.diff::before { color: #eebb5c; }
+.oak-below { margin: 12px 0 0; }
+.oak-below button { display: inline-flex; align-items: center; gap: 9px; text-align: left; }
+.rt-dot { flex: none; display: inline-block; width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; background: #8a5cc2; }
+.down .rt-dot { background: #c2503f; } .diff .rt-dot { background: #c98a1b; }
+#rightsdlg section { display: flex; flex-direction: column; gap: 12px; }
+#rightsdlg h3 { margin: 0; font-size: 18px; } #rightsdlg h4 { margin: 0 0 4px; font-size: 15px; } #rightsdlg p { margin: 0; }
+.rt-now { background: var(--bg); border-radius: 16px; padding: 16px 18px; }
+.rt-group ul { margin: 0; padding-left: 18px; } .rt-group li { margin: 5px 0; line-height: 1.45; }
+.rt-src { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.rt-tabs { display: flex; flex-wrap: wrap; gap: 8px; } .rt-tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.rt-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); } .rt-key span { display: inline-flex; align-items: center; gap: 8px; }
+.rt-row { display: grid; grid-template-columns: 86px 10px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.45; }
+.rt-row:first-child { border-top: 0; } .rt-row .rt-dot { margin-top: 6px; }
+.rt-y b { display: block; } .rt-y small { font-size: 12px; color: var(--muted); }
+@media (max-width: 640px) { .rt-row { grid-template-columns: 68px 10px 1fr; gap: 9px; } .rt-now { padding: 14px; } }
 .oak-medal { cursor: pointer; }
 .oak-medal:focus { outline: none; }
 .oak-medal .ring { fill: #fff; filter: drop-shadow(0 2px 6px rgb(0 0 0 / .18)); transition: filter .25s; }
@@ -1144,6 +1162,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 
 <script src="config.js"></script>
 <script src="contacts.js"></script>
+<script src="rights.js"></script>
 <script>
 // ---------- база: Google Таблица через Apps Script ----------
 // Тот же интерфейс, что был у базы в Claude: collection(..).doc(..).set/update/delete и onSnapshot.
@@ -3491,6 +3510,8 @@ void main() {
     layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : ly.endKind === "unknown" ? "† ?" : String(e)));
     // события страны — короткие насечки слева, семейные — точки на коре
     for (const [Y] of EVENTS) if (Y > b && Y < e && Y % tick === 0) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
+    // права мужчин и женщин — ромбики левее насечек; тесно стоящие и те, что задели бы крайние годы, пропускаем: в подсказке они есть
+    if (window.RIGHTS) { let last = Infinity; for (const [Y, rs] of RIGHTS.byYear) if (Y > b && Y < e) { const y = tl.y(Y), r = OAK.N ? 5 : 3.6, x = xOf(y) - birchHW(y) - 9 - r; if (last - y < r * 1.7 || BY - y < OAK.YF + r || y - TY < OAK.YF + r) continue; last = y; layer.append(sv("path", { class: "tl-rt " + (rs.length > 1 ? "diff" : rs[0].cls), d: `M ${f1(x)} ${f1(y - r)} l ${r} ${r} l ${-r} ${r} l ${-r} ${-r}Z` })); } }
     for (const ev of fam) { const y = tl.y(ev.y); layer.append(sv("circle", { class: "tl-dot " + ev.kind, cx: f1(xOf(y) + (ev.kind === "death" ? 6 : -6)), cy: f1(y), r: 4.2 })); }
     const guide = sv("line", { class: "tl-guide", visibility: "hidden" });
     hitg.append(guide);
@@ -3514,6 +3535,7 @@ void main() {
       const age = Y - b, rows = [el("b", { text: (approx ? "≈ " : "") + Y + (age > 0 ? " · " + f.firstName + ": " + age + " " + yearsWord(age) : "") })];
       for (const x of fam) if (x.y === Y) rows.push(el("span", { class: "tip-fam " + x.kind, text: x.text }));
       if (EV.has(Y)) rows.push(el("span", { class: "tip-ev", text: EV.get(Y) }));
+      for (const x of window.RIGHTS && RIGHTS.byYear.get(Y) || []) rows.push(el("span", { class: "tip-rt " + x.cls, text: x.text }));
       oak.tip.classList.toggle("dock", OAK.N);
       if (OAK.N) {
         // телефон: узкая полоска внизу древа, соседние годы — стрелками
@@ -3542,12 +3564,13 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки." }))),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
-          oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))), oak.empty);
+          oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
+        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), b: tl.b, e: tl.e, approx: tl.approx } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
       oakWind(oak.cv);
       oakAmbient();
       oakPanZoom(oak.wrap);
