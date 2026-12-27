@@ -297,7 +297,7 @@
         const a = year(p.birthDate), c = year(s.birthDate); if (!a || !c || a === c) add("dup" + s.id, [p.id, s.id], `Возможно, один человек записан дважды: ${fullName(p)}.`);
       }
       if (!parentsOf(p).length && !childrenOf(p.id).length && !spousesOf(p).length && !siblingsOf(p).length && all.length > 1) add("alone", [p.id], "Не связан(а) ни с кем в древе.");
-      if (B) for (const ph of state.photos.values()) { const y = +year(ph.year); if (y && (ph.people || []).includes(p.id) && y < B.from) { add("ph" + ph.id, [p.id], `На фото ${y} года, хотя по дате рождения ещё не родился(ась).`); } }
+      if (B) for (const ph of state.photos.values()) { const y = +year(ph.year); if (y && !FT.isDoc(ph) && (ph.people || []).includes(p.id) && y < B.from) { add("ph" + ph.id, [p.id], `На фото ${y} года, хотя по дате рождения ещё не родился(ась).`); } }
     }
     const G = [["birth", "Нет даты рождения", (p) => !year(p.birthDate)], ["place", "Нет места рождения", (p) => !p.birthPlace && !p.private], ["mid", "Нет отчества", (p) => !p.middleName], ["last", "Нет фамилии", (p) => !p.lastName],
       ["sex", "Не указан пол", (p) => !p.gender], ["photo", "Нет фотографии", (p) => !avOf(p)], ["par", "Неизвестны оба родителя", (p) => !parentsOf(p).length],
@@ -484,7 +484,7 @@
   // =====================================================================
   const FIELD = { firstName: "имя", lastName: "фамилия", middleName: "отчество", maidenName: "девичья фамилия", gender: "пол", birthDate: "дата рождения", birthPlace: "место рождения", deathDate: "дата смерти", deathPlace: "место смерти", notes: "заметки",
     fatherId: "отец", motherId: "мать", spouseIds: "супруги", siblingIds: "братья и сёстры", birthGeo: "точка рождения на карте", deathGeo: "точка смерти на карте", burialPlace: "кладбище", burialPlot: "место на кладбище", burialGeo: "координаты могилы", burialNote: "как найти могилу",
-    socials: "соцсети", avPhoto: "миниатюра", checkOk: "отметка «всё верно»", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
+    socials: "соцсети", avPhoto: "миниатюра", kind: "фото или документ", checkOk: "отметка «всё верно»", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
   const nameOf = (id, extra) => { const p = P(id) || extra.get(id); return p ? shortName(p) : "удалённый человек"; };
   function showVal(f, v, extra) {
     if (v == null || v === "" || v === "[]") return "пусто";
@@ -492,6 +492,7 @@
     if (["spouseIds", "siblingIds", "people", "guessPeople"].includes(f)) { try { return JSON.parse(v).map((x) => nameOf(x, extra)).join(", ") || "пусто"; } catch (e) { return v; } }
     if (f === "gender") return v === "m" ? "мужской" : v === "f" ? "женский" : v;
     if (f === "avPhoto") return "другое фото";
+    if (f === "kind") return v === "doc" ? "документ" : "фотография";
     return v.length > 90 ? v.slice(0, 89) + "…" : v;
   }
   async function openHistory(docId) {
@@ -577,7 +578,7 @@
       return el("section", { class: "bk-ch" }, el("h2", {}, "Поколение " + (i + 1), ys.length ? el("small", { text: Math.min(...ys) === Math.max(...ys) ? "родились в " + ys[0] : "родились в " + Math.min(...ys) + "–" + Math.max(...ys) }) : null), ...order.map(entry));
     });
     const fanId = o.who || (state.me && P(state.me) && inBook.has(state.me) ? state.me : list.slice().sort((a, b) => FT.ancestry(b.id).dist.size - FT.ancestry(a.id).dist.size)[0].id), depth = Math.max(2, Math.min(5, Math.max(...FT.ancestry(fanId).dist.values())));
-    const cover = o.who && avOf(P(o.who)) ? avOf(P(o.who)).ph : [...state.photos.values()].filter((ph) => purl(ph) && (ph.people || []).filter((x) => inBook.has(x)).length > 1).sort((a, b) => b.people.length - a.people.length)[0];
+    const cover = o.who && avOf(P(o.who)) ? avOf(P(o.who)).ph : [...state.photos.values()].filter((ph) => purl(ph) && !FT.isDoc(ph) && (ph.people || []).filter((x) => inBook.has(x)).length > 1).sort((a, b) => b.people.length - a.people.length)[0];
     const dates = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"].map((m, i) => [m, list.flatMap((p) => { const w = when(p.birthDate); return w && w.day && w.day.getMonth() === i ? [[w.day.getDate(), shortName(p), w.from]] : []; }).sort((a, b) => a[0] - b[0])]).filter((x) => x[1].length);
     const status = el("span", { class: "meta" }), print = el("button", { type: "button", class: "primary", onclick: () => window.print() }, "Печать или PDF");
     const old = document.title, close = () => { book.remove(); document.body.classList.remove("book-mode"); document.title = old; };
