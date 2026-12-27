@@ -266,6 +266,9 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .pgrid.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .thumb { padding: 4px; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; border-radius: 6px; }
 .thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; background: var(--bg); }
+.thumb.doc img { object-fit: contain; background: #fff; border: 1px solid var(--line); }
+.pdocs { margin-top: 10px; }
+.ph-kind { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
 .thumb .cap { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
 .thumb .q { font-size: 11px; color: var(--other); }
 .phbig { width: 100%; max-height: 52vh; object-fit: contain; background: var(--bg); border-radius: 8px; }
@@ -1007,11 +1010,12 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     <img id="ph-img" class="phbig" alt="">
     <div class="grid2">
       <label>Подпись<input id="ph-title" autocomplete="off"></label>
-      <label>Год съёмки<input id="ph-year" placeholder="1964 или около 1975" autocomplete="off"><span class="hint">Можно прикинуть по возрасту: «папе тут лет 7»</span></label>
+      <label><span id="ph-year-l">Год съёмки</span><input id="ph-year" placeholder="1964 или около 1975" autocomplete="off"><span class="hint" id="ph-year-h">Можно прикинуть по возрасту: «папе тут лет 7»</span></label>
       <label>Место<input id="ph-place" autocomplete="off"></label>
     </div>
-    <fieldset><legend>Кто на фото</legend><div class="picker" id="ph-people"></div></fieldset>
-    <fieldset><legend>Возможно, на фото (под вопросом)</legend><div class="picker" id="ph-guess"></div></fieldset>
+    <label class="ph-kind"><input type="checkbox" id="ph-doc"> Это документ, а не фотография</label>
+    <fieldset><legend id="ph-people-l">Кто на фото</legend><div class="picker" id="ph-people"></div></fieldset>
+    <fieldset><legend id="ph-guess-l">Возможно, на фото (под вопросом)</legend><div class="picker" id="ph-guess"></div></fieldset>
     <label>Заметки<textarea id="ph-note"></textarea></label>
     <div class="meta" id="ph-src"></div>
     <div class="formfoot">
@@ -1641,8 +1645,9 @@ const SheetDB = (() => {
         "<td>" + (death || (p.deathDate ? "" : '<span class="none">жив(а) или нет сведений</span>')) + "</td>" +
         "<td>" + fam + (p.notes ? '<div class="note">' + nl(p.notes) + "</div>" : "") + (socs ? line("Соцсети", socs) : "") + "</td></tr>";
     }).join("");
-    const photos = [...state.photos.values()].sort((a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")));
-    const prow = photos.map((ph) => "<tr><td>" + esc(ph.title || "") + '</td><td class="yrs">' + esc(ph.year || "") + "</td><td>" + esc(ph.place || "") + "</td><td>" +
+    const shots = [...state.photos.values()].sort((a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")));
+    const photos = shots.filter((ph) => !isDoc(ph)), docs = shots.filter(isDoc);
+    const prows = (list) => list.map((ph) => "<tr><td>" + esc(phTitle(ph)) + '</td><td class="yrs">' + esc(ph.year || "") + "</td><td>" + esc(ph.place || "") + "</td><td>" +
       (ph.people || []).map(P).filter(Boolean).map(link).join(", ") + ((ph.guessPeople || []).length ? ' <span class="sub">(возможно: ' + ph.guessPeople.map(P).filter(Boolean).map(link).join(", ") + ")</span>" : "") +
       "</td><td>" + (ph.driveId ? '<a href="https://drive.google.com/file/d/' + esc(ph.driveId) + '/view" target="_blank">открыть</a>' : ph.src ? '<a href="' + esc(ph.src) + '" target="_blank">открыть</a>' : "") + "</td></tr>").join("");
     const json = JSON.stringify(data).replace(/</g, "\\u003c");
@@ -1676,7 +1681,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
 <div class="stats"><div class="stat"><b>${people.length}</b><span>человек</span></div><div class="stat"><b>${photos.length}</b><span>фотографий</span></div>${span ? '<div class="stat"><b>' + esc(span) + "</b><span>годы рождения</span></div>" : ""}</div></header>
 <div class="bar"><input id="q" type="search" placeholder="Найти по имени, месту, кладбищу…"></div>
 <div class="card"><table><thead><tr><th>№</th><th>Человек</th><th>Рождение</th><th>Смерть и память</th><th>Семья и заметки</th></tr></thead><tbody id="rows">${rows}</tbody></table></div>
-${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead><tr><th>Подпись</th><th>Год</th><th>Место</th><th>Кто на фото</th><th>Снимок</th></tr></thead><tbody>' + prow + "</tbody></table></div>" : ""}
+${photos.length ? '<h2>Фотографии</h2><div class="card"><table><thead><tr><th>Подпись</th><th>Год</th><th>Место</th><th>Кто на фото</th><th>Снимок</th></tr></thead><tbody>' + prows(photos) + "</tbody></table></div>" : ""}
+${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr><th>Подпись</th><th>Год</th><th>Место</th><th>О ком</th><th>Снимок</th></tr></thead><tbody>' + prows(docs) + "</tbody></table></div>" : ""}
 <h2>Как восстановить древо из этого файла</h2>
 <div class="how"><p><b>Этот файл — полная копия древа.</b> Внутри, кроме таблицы, лежат все записи в машинном виде (блок <code>${ARCH_ID}</code>, формат JSON): люди, родство, даты, места, координаты, захоронения, подписи к фото.</p>
 <p>Чтобы вернуть всё на сайт: войдите с кодом администратора → вкладка «Список» → «Восстановить из архива» → выберите этот файл. Записи добавятся или обновятся, ничего не удалится. Если сайта больше нет, любой программист перенесёт данные из блока JSON в новую базу.</p>
@@ -3954,14 +3960,21 @@ void main() {
   // Фото хранятся на Google Диске (driveId) или по прямой ссылке (src).
   const purl = (ph, big) => ph.driveId ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(ph.driveId) + "&sz=w" + (big ? 1600 : 400) : (ph.src || "");
   const byYear = (a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")) || String(a.title || "").localeCompare(String(b.title || ""), "ru");
-  const photosOf = (id) => [...state.photos.values()].filter((ph) => (ph.people || []).includes(id) || (ph.guessPeople || []).includes(id)).sort(byYear);
+  // Документы (сканы, справки, выписки) лежат в той же таблице, но с фотографиями нигде не смешиваются:
+  // отметка kind = "doc"; у старых записей без отметки документ узнаём по подписи «Документ: …».
+  const isDoc = (ph) => ph.kind ? ph.kind === "doc" : /^Документ:/.test(ph.title || "");
+  const phTitle = (ph) => isDoc(ph) ? cap1((ph.title || "").replace(/^Документ:\s*/, "")) : ph.title || "";
+  const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  const shotsOf = (id) => [...state.photos.values()].filter((ph) => (ph.people || []).includes(id) || (ph.guessPeople || []).includes(id)).sort(byYear);
+  const photosOf = (id) => shotsOf(id).filter((ph) => !isDoc(ph));
+  const docsOf = (id) => shotsOf(id).filter(isDoc);
   // миниатюра человека: выбранный снимок и кадр (центр x/y, приближение z, пропорции a = ширина/высота)
   function avOf(p) {
     if (!p) return null;
     const ph = p.avPhoto && state.photos.get(p.avPhoto);
     if (ph && purl(ph)) return { ph, x: +p.avX || .5, y: +p.avY || .5, z: Math.max(1, +p.avZ || 1), a: +p.avA || 0 };
-    // сканы документов («Документ: …») сами портретом не становятся, только если их выбрали вручную
-    const d = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x) && !/^Документ:/.test(x.title || ""));
+    // документ сам портретом не становится
+    const d = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x) && !isDoc(x));
     return d ? { ph: d, x: .5, y: .5, z: 1, a: 0 } : null;
   }
   const avKey = (p) => { const v = avOf(p); return v ? [purl(v.ph), v.x, v.y, v.z, v.a].join(",") : ""; };
@@ -4014,33 +4027,35 @@ void main() {
   }
   const photoThumb = (ph, pid, list) => {
     const guess = pid && !(ph.people || []).includes(pid);
-    return el("button", { class: "thumb", type: "button", onclick: () => list && purl(ph) ? openViewer(list, ph.id) : openPhoto(ph.id) },
+    return el("button", { class: "thumb" + (isDoc(ph) ? " doc" : ""), type: "button", onclick: () => list && purl(ph) ? openViewer(list, ph.id) : openPhoto(ph.id) },
       el("img", { src: purl(ph), alt: ph.title || "Фото", loading: "lazy", referrerpolicy: "no-referrer" }),
-      el("span", { class: "cap", text: (ph.year ? ph.year + " · " : "") + (ph.title || "Без подписи") }),
+      el("span", { class: "cap", text: (ph.year ? ph.year + " · " : "") + (phTitle(ph) || "Без подписи") }),
       guess ? el("span", { class: "q", text: "под вопросом" }) : null);
   };
-  function uploadButton(personId) {
+  function uploadButton(personId, doc) {
     if (!state.assets) return null;
-    if (!state.canWrite) return el("button", { type: "button", onclick: () => askLogin(() => upMsg("Вы вошли. Теперь нажмите «+ Добавить фото» и выберите снимок.")) }, "+ Добавить фото");
+    const label = doc ? "+ Добавить документ" : "+ Добавить фото";
+    if (!state.canWrite) return el("button", { type: "button", onclick: () => askLogin(() => upMsg("Вы вошли. Теперь нажмите «" + label + "» и выберите снимок.")) }, label);
     const inp = el("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
-    inp.addEventListener("change", () => uploadPhotos([...inp.files], personId));
-    return el("div", { class: "upwrap" }, el("label", { class: "btn" }, "+ Добавить фото", inp), el("p", { class: "status up-status" + (state.upWarn ? " warn" : ""), role: "status", text: state.upMsg || "" }));
+    inp.addEventListener("change", () => uploadPhotos([...inp.files], personId, doc));
+    const mine = !!state.upDoc === !!doc; // сообщение показываем под той кнопкой, которую нажали
+    return el("div", { class: "upwrap" }, el("label", { class: "btn" }, label, inp), el("p", { class: "status up-status" + (mine && state.upWarn ? " warn" : ""), "data-doc": doc ? "1" : "", role: "status", text: mine && state.upMsg || "" }));
   }
   // сообщение о загрузке видно и наверху, и прямо под кнопкой «Добавить фото»
   function upMsg(t, warn) {
     state.upMsg = t; state.upWarn = !!warn; setStatus(t, warn);
-    for (const e of document.querySelectorAll(".up-status")) { e.textContent = t; e.classList.toggle("warn", !!warn); }
+    for (const e of document.querySelectorAll(".up-status")) { const mine = !!e.dataset.doc === !!state.upDoc; e.textContent = mine ? t : ""; e.classList.toggle("warn", mine && !!warn); }
   }
-  async function uploadPhotos(files, personId) {
-    let i = 0;
+  async function uploadPhotos(files, personId, doc) {
+    let i = 0; state.upDoc = !!doc;
     for (const f of files) {
       i++;
       try {
-        upMsg("Загружаю фото " + i + " из " + files.length + "…");
+        upMsg((doc ? "Загружаю документ " : "Загружаю фото ") + i + " из " + files.length + "…");
         const a = await state.assets.upload(f);
         const id = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const now = new Date().toISOString();
-        await state.db.collection("photos").doc(id).set({ driveId: a.id, title: f.name.replace(/\.[^.]+$/, ""), year: "", place: "", note: "", people: personId ? [personId] : [], guessPeople: [], source: "Загружено со страницы", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
+        await state.db.collection("photos").doc(id).set({ driveId: a.id, title: f.name.replace(/\.[^.]+$/, ""), year: "", place: "", note: "", people: personId ? [personId] : [], guessPeople: [], source: "Загружено со страницы", kind: doc ? "doc" : "photo", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
       } catch (e) {
         if (noAccess(e)) return lostAccess();
         console.warn("upload", e);
@@ -4048,26 +4063,39 @@ void main() {
         upMsg("Не удалось загрузить «" + f.name + "»." + why + " Попробуйте ещё раз или сохраните снимок как JPG.", true); return;
       }
     }
-    upMsg(files.length > 1 ? "Фото добавлены: " + files.length + "." : "Фото добавлено.");
+    upMsg(doc ? (files.length > 1 ? "Документы добавлены: " + files.length + "." : "Документ добавлен.") : files.length > 1 ? "Фото добавлены: " + files.length + "." : "Фото добавлено.");
     setTimeout(() => { if (!state.upWarn) { state.upMsg = ""; for (const e of document.querySelectorAll(".up-status")) e.textContent = ""; } }, 8000);
   }
   function photoBlock(p) {
-    const list = photosOf(p.id);
+    const list = photosOf(p.id), docs = docsOf(p.id);
     return el("div", { class: "pblock" },
       el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
       list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id, list))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
-      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать миниатюру") : null, uploadButton(p.id)));
+      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать миниатюру") : null, uploadButton(p.id)),
+      docs.length || state.canWrite ? el("div", { class: "meta pdocs", text: "Документы" + (docs.length ? " · " + docs.length : "") }) : null,
+      docs.length ? el("div", { class: "pgrid" }, docs.map((ph) => photoThumb(ph, p.id, docs))) : null,
+      state.canWrite ? el("div", { class: "pbtns" }, uploadButton(p.id, true)) : null);
   }
   function renderPhotos() {
     const main = $("main"); main.replaceChildren();
-    const all = [...state.photos.values()];
-    const f = state.pf;
-    const list = all.filter((ph) => f === "all" || (f === "noyear" && !ph.year) || (f === "nopeople" && !(ph.people || []).length)).sort(byYear);
-    const fb = (k, t) => el("button", { type: "button", "aria-pressed": String(f === k), onclick: () => { state.pf = k; render(); } }, t);
+    const every = [...state.photos.values()], all = every.filter((ph) => !isDoc(ph)), docs = every.filter(isDoc).sort(byYear);
+    const f = state.pf, onDocs = f === "docs";
+    const list = onDocs ? docs : all.filter((ph) => f === "all" || (f === "noyear" && !ph.year) || (f === "nopeople" && !(ph.people || []).length)).sort(byYear);
+    const tab = (on, k, t) => el("button", { type: "button", "aria-pressed": String(on), onclick: () => { state.pf = k; render(); } }, t), fb = (k, t) => tab(f === k, k, t);
     main.append(
-      el("div", { class: "tree-head" }, el("h2", { text: "Фотоархив" }), el("span", { class: "meta", text: state.canWrite ? "Нажмите на снимок, чтобы указать год, место и кто на нём" : "Нажмите на снимок, чтобы открыть его" })),
-      el("div", { class: "listbar" }, el("div", { class: "tabs" }, fb("all", "Все · " + all.length), fb("noyear", "Без года"), fb("nopeople", "Без людей")), uploadButton(null)),
-      list.length ? photoYears(list) : el("p", { class: "meta", text: "Здесь пока пусто." }));
+      el("div", { class: "tree-head" }, el("h2", { text: onDocs ? "Документы" : "Фотоархив" }), el("span", { class: "meta", text: onDocs ? "Сканы, справки и выписки из архивов" : state.canWrite ? "Нажмите на снимок, чтобы указать год, место и кто на нём" : "Нажмите на снимок, чтобы открыть его" })),
+      el("div", { class: "listbar" }, el("div", { class: "tabs" }, tab(!onDocs, "all", "Фото · " + all.length), tab(onDocs, "docs", "Документы · " + docs.length)),
+        onDocs ? null : el("div", { class: "tabs" }, fb("all", "Все"), fb("noyear", "Без года"), fb("nopeople", "Без людей")), uploadButton(null, onDocs)),
+      !list.length ? el("p", { class: "meta", text: "Здесь пока пусто." }) : onDocs ? docPeople(list) : photoYears(list));
+  }
+  // документы сгруппированы по людям; листаются только между собой
+  function docPeople(list) {
+    const groups = new Map();
+    for (const ph of list) { const p = [...(ph.people || []), ...(ph.guessPeople || [])].map(P).find(Boolean), k = p ? p.id : ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(ph); }
+    const gs = [...groups].sort((a, b) => !a[0] - !b[0] || fullName(P(a[0]) || {}).localeCompare(fullName(P(b[0]) || {}), "ru")), flat = gs.flatMap((g) => g[1]);
+    return el("div", { class: "pyears" }, gs.flatMap(([id, g]) => [
+      el("h3", { class: "pyear" }, id ? fullName(P(id)) : "Человек не указан", el("span", { class: "meta", text: g.length + " " + plural(g.length, "документ", "документа", "документов") })),
+      el("div", { class: "pgrid big" }, g.map((ph) => photoThumb(ph, null, flat)))]));
   }
   // квадратная сетка по годам; нажмёшь — откроется просмотр со свайпами по всем снимкам подряд
   function photoYears(list) {
@@ -4082,11 +4110,20 @@ void main() {
     }
     return el("div", { class: "pyears" }, out);
   }
+  // подписи полей в окне снимка: для фотографии и для документа
+  function phLabels() {
+    const d = $("ph-doc").checked;
+    $("ph-year-l").textContent = d ? "Год документа" : "Год съёмки"; $("ph-year-h").hidden = d;
+    $("ph-people-l").textContent = d ? "О ком документ" : "Кто на фото"; $("ph-guess-l").textContent = d ? "Возможно, о ком (под вопросом)" : "Возможно, на фото (под вопросом)";
+    $("ph-del").textContent = d ? "Удалить документ" : "Удалить фото";
+  }
+  $("ph-doc").addEventListener("change", phLabels);
   function openPhoto(id) {
     const ph = state.photos.get(id); if (!ph) return;
     state.editPhoto = id;
     $("ph-img").src = purl(ph, true); $("ph-img").alt = ph.title || ""; $("ph-img").referrerPolicy = "no-referrer";
     $("ph-title").value = ph.title || ""; $("ph-year").value = ph.year || ""; $("ph-place").value = ph.place || ""; $("ph-note").value = ph.note || "";
+    $("ph-doc").checked = isDoc(ph); phLabels();
     $("ph-src").textContent = ph.source ? "Источник: " + ph.source : "";
     picker($("ph-people"), ph.people || []); picker($("ph-guess"), ph.guessPeople || []);
     $("ph-del").hidden = !state.canWrite; $("ph-del-ask").hidden = true;
@@ -4104,7 +4141,7 @@ void main() {
     try {
       for (const o of state.people.values()) if (o.avPhoto === id) await state.db.collection("people").doc(o.id).update({ avPhoto: "", avX: "", avY: "", avZ: "", avA: "" });
       await state.db.collection("photos").doc(id).delete();
-      $("phdlg").close(); setStatus("Фото удалено."); render();
+      $("phdlg").close(); setStatus($("ph-doc").checked ? "Документ удалён." : "Фото удалено."); render();
     } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось удалить. Попробуйте ещё раз."; }
     $("ph-del-yes").disabled = false;
   });
@@ -4116,7 +4153,7 @@ void main() {
     const people = ids("ph-people"); const guess = ids("ph-guess").filter((x) => !people.includes(x));
     $("ph-save").disabled = true; $("ph-err").textContent = "Сохраняю…";
     try {
-      await state.db.collection("photos").doc(id).update({ title: $("ph-title").value.trim(), year: $("ph-year").value.trim(), place: $("ph-place").value.trim(), note: $("ph-note").value.trim(), people, guessPeople: guess });
+      await state.db.collection("photos").doc(id).update({ title: $("ph-title").value.trim(), year: $("ph-year").value.trim(), place: $("ph-place").value.trim(), note: $("ph-note").value.trim(), people, guessPeople: guess, kind: $("ph-doc").checked ? "doc" : "photo" });
       $("phdlg").close(); render();
     } catch (err) { if (noAccess(err)) return lostAccess(); $("ph-err").textContent = "Не удалось сохранить. Попробуйте ещё раз."; $("ph-save").disabled = false; }
   });
@@ -5194,7 +5231,7 @@ void main() {
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
-    generations, ancestry, kinWord, purl, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
+    generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();
