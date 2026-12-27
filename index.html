@@ -267,7 +267,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .thumb { padding: 4px; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; border-radius: 6px; }
 .thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; background: var(--bg); }
 .thumb.doc img { object-fit: contain; background: #fff; border: 1px solid var(--line); }
-.pdocs { margin-top: 10px; }
 .ph-kind { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
 .thumb .cap { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
 .thumb .q { font-size: 11px; color: var(--other); }
@@ -591,6 +590,19 @@ body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0,
 .kin { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
 .kin b { font-family: var(--f-display); color: var(--accent); font-weight: 600; letter-spacing: -0.01em; }
 .notes { background: var(--bg); border-radius: 14px; padding: 12px 14px; line-height: 1.55; }
+/* подробности в карточке открываются по нажатию */
+.folds { display: flex; flex-direction: column; border-block: 1px solid var(--line); }
+.fold + .fold { border-top: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 500; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(-45deg); transition: transform .2s; }
+.fold[open] > summary::after { transform: rotate(45deg); }
+.fold > summary:hover { color: var(--accent); }
+.fold > summary .n { color: var(--muted); font-weight: 400; }
+.fold > summary .pre { flex: 1; min-width: 0; display: flex; justify-content: flex-end; gap: 4px; }
+.fold > summary .pre img { width: 32px; height: 32px; border-radius: 7px; object-fit: cover; background: var(--bg); }
+.fold[open] > summary .pre img { visibility: hidden; }
+.fold-in { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 16px; }
 .facts { gap: 8px 16px; }
 .facts .d { font-family: var(--f-data); font-size: 14px; }
 
@@ -781,6 +793,10 @@ dialog form.stack > p { margin: 0; }
 :root[data-big="1"] #sources, :root[data-big="2"] #sources,
 :root[data-big="1"] dialog > form, :root[data-big="2"] dialog > form,
 :root[data-big="1"] body:not(.view-oak) #main, :root[data-big="2"] body:not(.view-oak) #main { zoom: var(--z); }
+
+@media (min-width: 1180px) { :root[data-big] body.view-oak .layout, :root[data-big] .layout { grid-template-columns: minmax(0, 1fr) calc(320px * var(--z, 1)); } } /* крупный текст — шире и карточка */
+#side .side-head > div { min-width: 0; }
+#side .full { overflow-wrap: anywhere; }
 
 /* Простой вид: без анимаций, без сложных вкладок, кнопки крупнее */
 body.simple *, body.simple *::before, body.simple *::after { animation: none !important; transition: none !important; }
@@ -1774,20 +1790,32 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   // Карточка справа развёрнута целиком и прокручивается вместе со страницей.
   // Длинная доезжает до своего конца и там останавливается, короткая остаётся на виду.
   // Если человека выбрали внизу страницы, карточка начинается на уровне экрана, а не осталась далеко вверху.
-  const SIDE = { gap: 0, key: "" };
-  function sideFit(fresh) {
+  const SIDE = { gap: 0, key: "", hold: null };
+  function sideFit(fresh, grown) {
     const side = $("side"), root = side.style;
     if (innerWidth <= 860) { SIDE.gap = 0; root.removeProperty("--side-top"); root.removeProperty("--side-gap"); return; }
     const nav = document.querySelector(".nav"), top = Math.round(nav.getBoundingClientRect().height) + 16;
     const zoom = parseFloat(getComputedStyle(side).zoom) || 1, h = side.getBoundingClientRect().height, room = innerHeight - top - 20;
     const above = Math.max(0, top - side.parentElement.getBoundingClientRect().top); // насколько начало карточки ушло вверх
-    SIDE.gap = h <= room ? 0 : fresh ? above : Math.min(SIDE.gap, above);
+    // открыли пункт, и карточка стала выше экрана: оставляем её там, где она была, чтобы пункт не уехал из-под мыши
+    if (grown && SIDE.hold != null) { SIDE.gap = SIDE.hold - side.parentElement.getBoundingClientRect().top; SIDE.hold = null; }
+    SIDE.gap = h <= room ? 0 : fresh ? above : Math.max(0, Math.min(SIDE.gap, above));
     root.setProperty("--side-top", Math.min(top, innerHeight - h - 20) / zoom + "px");
     root.setProperty("--side-gap", SIDE.gap / zoom + "px");
   }
   addEventListener("scroll", () => { if (SIDE.gap) sideFit(false); }, { passive: true });
   addEventListener("resize", () => sideFit(false));
-  if (window.ResizeObserver) new ResizeObserver(() => sideFit(false)).observe($("side"));
+  $("side").addEventListener("click", (e) => { SIDE.hold = e.target.closest("summary") ? $("side").getBoundingClientRect().top : null; }, true); // место карточки до раскрытия пункта
+  if (window.ResizeObserver) new ResizeObserver(() => sideFit(false, true)).observe($("side"));
+
+  // Пункт карточки, который открывается по нажатию. Что открыто, помним и для следующего человека.
+  const foldsOpen = new Set();
+  function fold(key, title, n, body, pre) {
+    const d = el("details", { class: "fold", "data-fold": key }, el("summary", {}, title, n ? el("span", { class: "n", text: String(n) }) : null, el("span", { class: "pre", "aria-hidden": "true" }, pre || null)), el("div", { class: "fold-in" }, body));
+    d.open = foldsOpen.has(key);
+    d.addEventListener("toggle", () => { if (d.isConnected) foldsOpen[d.open ? "add" : "delete"](key); });
+    return d;
+  }
 
   async function renderSide() {
     fillSide();
@@ -1816,7 +1844,6 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     fact("Умер(ла)", deathText(p), "d"); place("Место смерти", p.deathPlace, p.deathGeo);
     const bg = parseGeo(p.burialGeo);
     const burial = (p.burialPlace || p.burialPlot || p.burialNote || bg) ? el("div", { class: "burial" },
-      el("div", { class: "eyebrow", text: "Захоронение" }),
       p.burialPlace ? el("div", { class: "bur-name", text: p.burialPlace }) : null,
       p.burialPlot ? el("div", { class: "bur-plot", text: p.burialPlot }) : null,
       p.burialNote ? el("p", { class: "bur-note", text: p.burialNote }) : null,
@@ -1829,6 +1856,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const socBlock = String(p.socials || "").trim() ? el("div", { class: "ct-box" }, el("div", { class: "eyebrow", text: gone ? "Страницы и контакты" : "Как связаться" }), FTContacts.block(p.socials))
       : state.canWrite && !gone ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: () => { openForm(p.id); $("f-soc").open = true; setTimeout(() => $("f-soc").scrollIntoView({ block: "start" }), 60); } }, "+ Добавить телефон, почту или соцсети")) : null;
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
+    const rel = [relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id))].filter(Boolean);
+    const hasSoc = !!String(p.socials || "").trim(), pics = photosOf(p.id), docs = docsOf(p.id), stories = storiesBlock(p);
+    const extras = (FT.sideExtras ? FT.sideExtras(p) : []).filter(Boolean);
     const meta = el("div", { class: "meta" });
     const delBtn = el("button", { class: "danger", type: "button" }, "Удалить");
     delBtn.addEventListener("click", async () => {
@@ -1848,19 +1878,26 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
     side.replaceChildren(el("div", { class: "detail" },
       el("div", { class: "side-head" }, avCircle(p, "big"), el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) }))),
-      socBlock,
+      hasSoc ? socBlock : null,
       kin,
       facts.children.length ? facts : null,
-      state.canWrite && !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
-      state.canWrite && deathText(p) === "дата неизвестна" ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, false, e.currentTarget) }, "Снять отметку о смерти")) : null,
-      burial,
-      p.notes ? el("p", { class: "notes", text: p.notes }) : null,
-      storiesBlock(p),
       p.private ? el("p", { class: "meta", text: "Телефон, почта, соцсети, место рождения и заметки живых родственников видны после входа с кодом." }) : null,
-      photoBlock(p),
-      ...(FT.sideExtras ? FT.sideExtras(p) : []),
-      relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
-      el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), state.canWrite ? delBtn : null),
+      ...extras.filter((x) => x.tagName !== "DETAILS"),
+      el("div", { class: "folds" },
+        rel.length ? fold("kin", "Родные", parentsOf(p).length + spousesOf(p).length + siblingsOf(p).length + childrenOf(p.id).length, rel) : null,
+        fold("photos", "Фотографии", pics.length, photoBlock(p, pics), pics.filter((ph) => purl(ph)).slice(0, 3).map((ph) => el("img", { src: purl(ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }))),
+        docs.length || state.canWrite ? fold("docs", "Документы", docs.length, docBlock(p, docs)) : null,
+        stories ? fold("stories", "Воспоминания", [...state.stories.values()].filter((x) => x.personId === p.id).length, stories) : null,
+        p.notes ? fold("notes", "Заметки", 0, el("p", { class: "notes", text: p.notes })) : null,
+        burial ? fold("burial", "Захоронение", 0, burial) : null,
+        extras.filter((x) => x.tagName === "DETAILS").map((x) => fold("arch", x.querySelector("summary").textContent, 0, [...x.querySelector(".relbody").childNodes])),
+        state.canWrite ? fold("edit", "Ещё действия", 0, [
+          hasSoc ? null : socBlock,
+          !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
+          deathText(p) === "дата неизвестна" ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, false, e.currentTarget) }, "Снять отметку о смерти")) : null,
+          FT.sideMore ? FT.sideMore(p) : null,
+          el("div", { class: "links" }, delBtn)]) : null),
+      el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать")),
       meta));
     if (p.updatedBy && !/^u_/.test(p.updatedBy) && state.canWrite) meta.textContent = "Последнее изменение: " + p.updatedBy;
 
@@ -4186,13 +4223,13 @@ void main() {
     upMsg(doc ? (files.length > 1 ? "Документы добавлены: " + files.length + "." : "Документ добавлен.") : files.length > 1 ? "Фото добавлены: " + files.length + "." : "Фото добавлено.");
     setTimeout(() => { if (!state.upWarn) { state.upMsg = ""; for (const e of document.querySelectorAll(".up-status")) e.textContent = ""; } }, 8000);
   }
-  function photoBlock(p) {
-    const list = photosOf(p.id), docs = docsOf(p.id);
+  function photoBlock(p, list) {
     return el("div", { class: "pblock" },
-      el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
       list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id, list))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
-      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать миниатюру") : null, uploadButton(p.id)),
-      docs.length || state.canWrite ? el("div", { class: "meta pdocs", text: "Документы" + (docs.length ? " · " + docs.length : "") }) : null,
+      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать миниатюру") : null, uploadButton(p.id)));
+  }
+  function docBlock(p, docs) {
+    return el("div", { class: "pblock" },
       docs.length ? el("div", { class: "pgrid" }, docs.map((ph) => photoThumb(ph, p.id, docs))) : null,
       state.canWrite ? el("div", { class: "pbtns" }, uploadButton(p.id, true)) : null);
   }
@@ -4924,7 +4961,6 @@ void main() {
     const addBtn = el("button", { type: "button", class: "chip", onclick: () => openStory(p.id) }, "🎙 Добавить воспоминание");
     if (!list.length && !state.canWrite) return null;
     return el("div", { class: "stories" },
-      el("div", { class: "eyebrow", text: "Воспоминания" + (list.length ? " · " + list.length : "") }),
       ...list.map((s) => {
         let ask = false;
         const del = state.canWrite ? el("button", { type: "button", class: "chip danger" }, "Удалить") : null;

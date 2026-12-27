@@ -596,7 +596,8 @@
   }
   $("btn-history").addEventListener("click", () => openHistory(""));
   const pathBtn = (p) => placesOf(p).length ? el("div", { class: "links" }, el("button", { type: "button", class: "chip", onclick: () => FT.showPath(p.id) }, "Путь на карте")) : null;
-  FT.sideExtras = (p) => [pathBtn(p), archiveLinks(p), state.canWrite ? el("div", { class: "links" }, el("button", { type: "button", class: "chip", onclick: () => openHistory(p.id) }, "История правок")) : null];
+  FT.sideExtras = (p) => [pathBtn(p), archiveLinks(p)];
+  FT.sideMore = (p) => el("div", { class: "links" }, el("button", { type: "button", class: "chip", onclick: () => openHistory(p.id) }, "История правок"));
 
   // =====================================================================
   // ---------- семейная книга ----------
