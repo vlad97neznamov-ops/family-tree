@@ -1,8 +1,8 @@
 // Семейное древо: работа без интернета.
 // Страница и настройки — сначала из сети (чтобы обновления приходили сразу), без сети — из памяти телефона.
 // Картинки сайта, шрифты и уже просмотренные фото — из памяти, в фоне обновляются.
-const V = "ft-v7";
-const SHELL = ["./", "index.html", "config.js", "more.js", "more.css", "push.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
+const V = "ft-v10";
+const SHELL = ["./", "index.html", "config.js", "more.js", "more.css", "push.js", "chat.js", "chat.css", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
 const PHOTOS = "ft-photos";
 const MAX_PHOTOS = 600;
 
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
-    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
+    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js|chat\.js|chat\.css)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
     else e.respondWith(staleWhileRevalidate(req, V));
     return;
   }
@@ -70,7 +70,7 @@ async function onPush(data) {
   }
   if (!items.length) items = [{ title: "🌳 Семейное древо", body: "Сегодня в семье памятный день — откройте древо.", url: SITE, tag: "ft" }];
   await Promise.all(items.map((it) => self.registration.showNotification(it.title || "🌳 Семейное древо", {
-    body: it.body || "", tag: it.tag || "ft", icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: it.url || SITE } })));
+    body: it.body || "", tag: it.tag || "ft", renotify: !!it.renotify, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: it.url || SITE } })));
 }
 self.addEventListener("push", (e) => e.waitUntil(onPush(e.data)));
 self.addEventListener("notificationclick", (e) => {
