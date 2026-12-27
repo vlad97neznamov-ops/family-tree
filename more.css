@@ -119,3 +119,4 @@ label.pl-now { flex-direction: row; align-items: center; gap: 8px; padding-botto
 label.pl-now input { width: auto; }
 @media (max-width: 520px) { .pl-when { grid-template-columns: 1fr 1fr; } label.pl-now { grid-column: 1 / -1; padding-bottom: 0; } }
 @media (max-width: 700px) { .map-tabs .who { display: none; } }
+.map-tabs button { gap: 6px; }

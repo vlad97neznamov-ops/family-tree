@@ -189,7 +189,7 @@
     const main = $("main"), f = P(state.focus), { ev, lost } = placeEvents();
     const seg = (k, t, who) => el("button", { type: "button", "aria-pressed": String(mapMode === k), onclick: () => { mapMode = k; if (M) M.sig = ""; FT.render(); } }, t, who ? el("span", { class: "who", text: who }) : null);
     if (!M) M = { box: el("div", { class: "fmap" }), sig: "" };
-    const head = el("div", { class: "tree-head" }, el("h2", { text: mapMode === "all" ? "Карта семьи" : (mapMode === "path" ? "Путь: " : "Предки: ") + shortName(f) }), el("div", { class: "tabs map-tabs" }, seg("all", "Вся семья"), seg("line", "Предки", ": " + shortName(f)), seg("path", "Путь", ": " + shortName(f))));
+    const head = el("div", { class: "tree-head" }, el("h2", { text: mapMode === "all" ? "Карта семьи" : (mapMode === "path" ? "Путь: " : "Предки: ") + shortName(f) }), el("div", { class: "tabs map-tabs" }, seg("all", "Вся семья"), seg("line", "Предки", shortName(f)), seg("path", "Путь", shortName(f))));
     const cur = new Date().getFullYear(), ys = ev.flatMap((e) => [+e.y, e.t]).filter(Boolean), y0 = Math.min(cur - 1, ...ys);
     const yrs = yearBar(y0, cur);
     const foot = el("div", { class: "map-foot" },
