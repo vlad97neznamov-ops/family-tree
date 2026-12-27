@@ -3960,7 +3960,8 @@ void main() {
     if (!p) return null;
     const ph = p.avPhoto && state.photos.get(p.avPhoto);
     if (ph && purl(ph)) return { ph, x: +p.avX || .5, y: +p.avY || .5, z: Math.max(1, +p.avZ || 1), a: +p.avA || 0 };
-    const d = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x));
+    // сканы документов («Документ: …») сами портретом не становятся, только если их выбрали вручную
+    const d = [...state.photos.values()].find((x) => (x.people || []).includes(p.id) && purl(x) && !/^Документ:/.test(x.title || ""));
     return d ? { ph: d, x: .5, y: .5, z: 1, a: 0 } : null;
   }
   const avKey = (p) => { const v = avOf(p); return v ? [purl(v.ph), v.x, v.y, v.z, v.a].join(",") : ""; };
