@@ -885,6 +885,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 }
 </style>
 <link rel="stylesheet" href="more.css">
+<link rel="stylesheet" href="chat.css">
 <div class="tab-menu" id="tab-menu" role="menu" hidden></div>
 <header class="nav">
   <div class="nav-in">
@@ -907,6 +908,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
         <input id="q" type="search" placeholder="Найти человека" autocomplete="off" aria-label="Найти человека">
         <div id="results" class="results" hidden></div>
       </div>
+      <button id="btn-chat" type="button" aria-label="Сообщения">💬<b class="chat-badge" hidden></b></button>
       <button id="btn-rel" type="button">Кем приходится?</button>
       <button id="btn-add" class="primary" hidden>+ Добавить</button>
       <button id="btn-login" type="button" hidden>Войти</button>
@@ -933,6 +935,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     <div class="home-me" id="home-me"></div>
     <div class="home-tools">
       <button type="button" id="btn-big" class="tool" aria-pressed="false"><b class="aa">Аа</b> Крупнее</button>
+      <button type="button" id="btn-chat2" class="tool">💬 Сообщения<b class="chat-badge" hidden></b></button>
       <button type="button" id="btn-push" class="tool">🔔 Напоминания</button>
       <button type="button" id="btn-tools" class="tool" aria-haspopup="dialog">Ещё возможности…</button>
     </div>
@@ -1003,9 +1006,11 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       </div>
     </details>
     <details class="rel" id="f-soc">
-      <summary>Соцсети и контакты <span class="hint" id="f-socsum"></span></summary>
+      <summary>Как связаться <span class="hint" id="f-socsum"></span></summary>
       <div class="relbody">
-        <label>Ссылки, по одной на строку<textarea id="f-socials" rows="3" placeholder="https://vk.com/…&#10;https://t.me/…&#10;https://ok.ru/profile/…"></textarea><span class="hint">ВКонтакте, Телеграм, Одноклассники, Инстаграм и любые другие. Видны только родственникам с кодом.</span></label>
+        <div class="hint">Нажмите на нужный значок и впишите номер, почту или ссылку. Контакты видны только родственникам с кодом, гостям сайта они не показываются.</div>
+        <div id="f-contacts"></div>
+        <div class="ct-bar" id="f-contactadd"></div>
       </div>
     </details>
     <details class="rel" id="f-rel">
@@ -1174,6 +1179,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
 </dialog>
 
 <script src="config.js"></script>
+<script src="contacts.js"></script>
 <script src="rights.js"></script>
 <script>
 // ---------- база: Google Таблица через Apps Script ----------
@@ -1425,18 +1431,6 @@ const SheetDB = (() => {
   const mapUrl = (g, close) => "https://yandex.ru/maps/?pt=" + g[1] + "," + g[0] + "&z=" + (close ? 19 : 13) + "&l=" + (close ? "sat,skl" : "map");
   const routeUrl = (g) => "https://yandex.ru/maps/?rtext=~" + g[0] + "," + g[1];
   const gmapUrl = (g) => "https://www.google.com/maps/search/?api=1&query=" + g[0] + "," + g[1];
-  // Ссылки на соцсети: подписываем по адресу
-  const SOC = [[/vk\.com|vkontakte/i, "ВКонтакте"], [/t\.me|telegram/i, "Телеграм"], [/ok\.ru|odnoklassniki/i, "Одноклассники"], [/instagram/i, "Инстаграм"],
-    [/facebook|fb\.com/i, "Фейсбук"], [/youtube|youtu\.be/i, "YouTube"], [/tiktok/i, "TikTok"], [/max\.ru/i, "MAX"], [/wa\.me|whatsapp/i, "WhatsApp"], [/x\.com|twitter/i, "X"], [/linkedin/i, "LinkedIn"]];
-  function socialLinks(text) {
-    return String(text || "").split(/\n+/).map((s) => s.trim()).filter(Boolean).map((raw) => {
-      let url = raw;
-      if (/^@\w+/.test(raw)) url = "https://t.me/" + raw.slice(1);
-      else if (/^[\w.-]+\.[a-z]{2,}\//i.test(raw)) url = "https://" + raw;
-      const hit = SOC.find(([re]) => re.test(url));
-      return { url: /^https?:\/\//i.test(url) ? url : null, label: hit ? hit[1] : raw.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 40) };
-    });
-  }
   const parentsOf = (p) => [P(p.fatherId), P(p.motherId)].filter(Boolean);
   const childrenOf = (id) => [...state.people.values()].filter((c) => c.fatherId === id || c.motherId === id).sort(byBirth);
   const spousesOf = (p) => {
@@ -1643,7 +1637,7 @@ const SheetDB = (() => {
       const q = state.q.trim().toLowerCase();
       const list = [...state.people.values()].filter((p) => !q || [fullName(p), p.maidenName, p.birthPlace, p.deathPlace, placesText(p), p.notes].join(" ").toLowerCase().includes(q)).sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
       tbody.replaceChildren(...list.map((p) => el("tr", { tabindex: "0", onclick: () => { state.view = "tree"; setFocus(p.id); }, onkeydown: (e) => { if (e.key === "Enter") { state.view = "tree"; setFocus(p.id); } } },
-        el("td", {}, el("strong", { text: fullName(p) }), p.maidenName ? el("div", { class: "meta", text: "урожд. " + p.maidenName }) : null),
+        el("td", {}, el("strong", { text: fullName(p) }), p.maidenName ? el("div", { class: "meta", text: "урожд. " + p.maidenName }) : null, String(p.socials || "").trim() ? FTContacts.icons(p.socials) : null),
         el("td", { class: "d", text: years(p) || "—" }),
         el("td", { text: p.birthPlace || "—" }),
         el("td", { text: parentsOf(p).map(shortName).join(", ") || "—" }))));
@@ -1669,7 +1663,7 @@ const SheetDB = (() => {
     };
   }
   function downloadArchive() {
-    if (!state.canWrite) setStatus("Вы не вошли с кодом: в архиве не будет мест рождения, заметок и соцсетей живых. Для полной копии войдите.", true);
+    if (!state.canWrite) setStatus("Вы не вошли с кодом: в архиве не будет контактов, а также мест рождения и заметок живых. Для полной копии войдите.", true);
     saveFile("semeynoe-drevo-" + stamp() + ".html", archiveHtml(archiveData()), "text/html;charset=utf-8");
   }
   function downloadCsv() {
@@ -1678,7 +1672,7 @@ const SheetDB = (() => {
       ["Кладбище", "burialPlace"], ["Участок, ряд, место", "burialPlot"], ["Координаты могилы", "burialGeo"], ["Как найти могилу", "burialNote"],
       ["Отец", (p) => (P(p.fatherId) ? fullName(P(p.fatherId)) : "")], ["Мать", (p) => (P(p.motherId) ? fullName(P(p.motherId)) : "")],
       ["Супруги", (p) => spousesOf(p).map(fullName).join(", ")], ["Дети", (p) => childrenOf(p.id).map(fullName).join(", ")],
-      ["Соцсети", "socials"], ["Заметки", "notes"], ["id", "id"], ["id отца", "fatherId"], ["id матери", "motherId"]];
+      ["Контакты", (p) => FTContacts.text(p.socials)], ["Заметки", "notes"], ["id", "id"], ["id отца", "fatherId"], ["id матери", "motherId"]];
     const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
     const rows = [...state.people.values()].sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
     const text = "\ufeff" + [cols.map((c) => q(c[0])).join(";"), ...rows.map((p) => cols.map(([, f]) => q(typeof f === "function" ? f(p) : p[f])).join(";"))].join("\r\n");
@@ -1698,7 +1692,7 @@ const SheetDB = (() => {
     const rows = people.map((p, i) => {
       const letter = (p.lastName || "Без фамилии")[0].toUpperCase();
       const head = letter !== lastLetter ? '<tr class="letter"><td colspan="5">' + esc(lastLetter = letter) + "</td></tr>" : "";
-      const socs = socialLinks(p.socials).map((x) => (x.url ? '<a href="' + esc(x.url) + '" target="_blank">' + esc(x.label) + "</a>" : esc(x.label))).join(" · ");
+      const socs = FTContacts.parse(p.socials).map((x) => esc(FTContacts.types[x.type].name) + ": " + (x.url ? '<a href="' + esc(x.url) + '" target="_blank">' + esc(x.text) + "</a>" : esc(x.text)) + (x.note ? " (" + esc(x.note) + ")" : "")).join("<br>");
       const death = [line("Дата", esc(deathText(p))), line("Место", esc(p.deathPlace) + geoA(p.deathGeo)), line("Кладбище", esc(p.burialPlace)), line("Участок", esc(p.burialPlot)),
         line("Могила", geoA(p.burialGeo, true).trim()), line("Как найти", nl(p.burialNote))].join("");
       const fam = [line("Родители", parentsOf(p).map(link).join(", ")), line("Супруги", spousesOf(p).map(link).join(", ")), line("Дети", childrenOf(p.id).map(link).join(", "))].join("");
@@ -1706,7 +1700,7 @@ const SheetDB = (() => {
         (p.maidenName ? '<div class="sub">урожд. ' + esc(p.maidenName) + "</div>" : "") + '<div class="yrs">' + esc(years(p)) + "</div></td>" +
         "<td>" + (line("Дата", esc(p.birthDate)) + line("Место", esc(p.birthPlace) + geoA(p.birthGeo)) + line("Где жил(а)", placesOf(p).map((x) => esc(x.n) + (placeYears(x) ? " (" + esc(placeYears(x)) + ")" : "") + geoA(x.g)).join("<br>")) || '<span class="none">—</span>') + "</td>" +
         "<td>" + (death || (p.deathDate ? "" : '<span class="none">жив(а) или нет сведений</span>')) + "</td>" +
-        "<td>" + fam + (p.notes ? '<div class="note">' + nl(p.notes) + "</div>" : "") + (socs ? line("Соцсети", socs) : "") + "</td></tr>";
+        "<td>" + fam + (p.notes ? '<div class="note">' + nl(p.notes) + "</div>" : "") + (socs ? line("Контакты", socs) : "") + "</td></tr>";
     }).join("");
     const shots = [...state.photos.values()].sort((a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")));
     const photos = shots.filter((ph) => !isDoc(ph)), docs = shots.filter(isDoc);
@@ -1825,9 +1819,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
         el("a", { class: "chip", href: routeUrl(bg), target: "_blank", rel: "noopener" }, "Маршрут"),
         el("a", { class: "chip", href: gmapUrl(bg), target: "_blank", rel: "noopener" }, "Google Карты"),
         el("span", { class: "meta geo-num", text: fmtGeo(bg) })) : null) : null;
-    const socs = socialLinks(p.socials);
-    const socBlock = socs.length ? el("div", {}, el("div", { class: "meta", text: "Соцсети и контакты" }),
-      el("div", { class: "links" }, socs.map((s) => s.url ? el("a", { class: "chip soc", href: s.url, target: "_blank", rel: "noopener" }, s.label) : el("span", { class: "chip soc", text: s.label })))) : null;
+    const gone = !!String(p.deathDate || "").trim();
+    const socBlock = String(p.socials || "").trim() ? el("div", { class: "ct-box" }, el("div", { class: "eyebrow", text: gone ? "Страницы и контакты" : "Как связаться" }), FTContacts.block(p.socials))
+      : state.canWrite && !gone ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: () => { openForm(p.id); $("f-soc").open = true; setTimeout(() => $("f-soc").scrollIntoView({ block: "start" }), 60); } }, "+ Добавить телефон, почту или соцсети")) : null;
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
     const meta = el("div", { class: "meta" });
     const delBtn = el("button", { class: "danger", type: "button" }, "Удалить");
@@ -1848,6 +1842,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
     side.replaceChildren(el("div", { class: "detail" },
       el("div", { class: "side-head" }, avCircle(p, "big"), el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) }))),
+      socBlock,
       kin,
       facts.children.length ? facts : null,
       state.canWrite && !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
@@ -1855,8 +1850,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       burial,
       p.notes ? el("p", { class: "notes", text: p.notes }) : null,
       storiesBlock(p),
-      socBlock,
-      p.private ? el("p", { class: "meta", text: "Место рождения, заметки и соцсети живых родственников видны после входа с кодом." }) : null,
+      p.private ? el("p", { class: "meta", text: "Телефон, почта, соцсети, место рождения и заметки живых родственников видны после входа с кодом." }) : null,
       photoBlock(p),
       ...(FT.sideExtras ? FT.sideExtras(p) : []),
       relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
@@ -1880,6 +1874,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     $("btn-tg").hidden = !state.admin;
     if (document.body.classList.contains("anketa-mode")) return;
     renderInboxBtn(); renderHome();
+    if (FT.onRender) FT.onRender();
     $("btn-history").hidden = !state.canWrite;
     if (FT.renderQuestion) FT.renderQuestion();
     $("btn-rel").hidden = state.people.size < 2;
@@ -2412,7 +2407,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     dateUI["f-ddate"].load(p.deathDate); $("f-dplace").value = p.deathPlace || ""; $("f-notes").value = p.notes || "";
     $("f-bgeo").value = p.birthGeo || ""; $("f-dgeo").value = p.deathGeo || ""; $("f-burgeo").value = p.burialGeo || "";
     $("f-burplace").value = p.burialPlace || ""; $("f-burplot").value = p.burialPlot || ""; $("f-burnote").value = p.burialNote || "";
-    $("f-socials").value = p.socials || "";
+    contactsUI.load(p.socials);
     livedUI.load(id ? p : null);
     for (const g of document.querySelectorAll("#pform .geo")) geoUI.sync(g);
     $("f-burial").open = false; $("f-soc").open = false; extraSummary();
@@ -2432,9 +2427,11 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   function extraSummary() {
     const b = [$("f-burplace").value.trim(), $("f-burplot").value.trim(), parseGeo($("f-burgeo").value) ? "координаты есть" : ""].filter(Boolean);
     $("f-bursum").textContent = b.length ? "· " + b.join(", ") : "· кладбище, ряд и место, координаты могилы";
-    const n = socialLinks($("f-socials").value).length;
-    $("f-socsum").textContent = n ? "· ссылок: " + n : "· для живых: ВКонтакте, Телеграм и другие";
   }
+  const contactsUI = FTContacts.form($("f-contacts"), $("f-contactadd"), () => {
+    const box = $("f-contacts"), names = [...new Set([...box.querySelectorAll(".ct-edit")].map((r) => r._get()).filter((c) => c.value).map((c) => FTContacts.types[c.type].name))];
+    $("f-socsum").textContent = "· " + (names.join(", ") || "телефон, почта, мессенджеры и соцсети");
+  });
   // Поле координат: вставка ссылки с карты, поиск по названию места, «я здесь» (удобно стоя у могилы).
   const geoUI = (() => {
     for (const box of document.querySelectorAll("#pform .geo")) mount(box);
@@ -2519,7 +2516,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       },
     };
   })();
-  for (const id of ["f-burplace", "f-burplot", "f-burgeo", "f-socials"]) $(id).addEventListener("input", extraSummary);
+  for (const id of ["f-burplace", "f-burplot", "f-burgeo"]) $(id).addEventListener("input", extraSummary);
   // Краткая сводка родства в свёрнутом блоке.
   function relSummary() {
     const nm = (sel) => { const o = P($(sel).value); return o ? shortName(o) : ""; };
@@ -2592,7 +2589,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       places: livedUI.read(!!deathDate),
       birthGeo: geoVal("f-bgeo"), deathGeo: geoVal("f-dgeo"),
       burialPlace: $("f-burplace").value.trim(), burialPlot: $("f-burplot").value.trim(), burialGeo: geoVal("f-burgeo"), burialNote: $("f-burnote").value.trim(),
-      socials: $("f-socials").value.trim(),
+      socials: contactsUI.read(),
       firstName: first, lastName: $("f-last").value.trim(), middleName: $("f-middle").value.trim(), maidenName: $("f-maiden").value.trim(),
       gender: $("f-gender").value, birthDate: $("f-bdate").value.trim(), birthPlace: $("f-bplace").value.trim(),
       deathDate, deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
@@ -5163,7 +5160,7 @@ void main() {
       photoIn, photoGrid,
       el("button", { type: "button", style: "align-self:flex-start", onclick: () => photoIn.click() }, "📷 Добавить фото"),
       el("h3", { text: "Как с вами связаться" }),
-      inp("contact", "Телефон или Telegram", { placeholder: "Если захотите, чтобы вам перезвонили и расспросили подробнее" }, "Это увидят только родные, которые ведут древо."),
+      inp("contact", "Телефон, почта или мессенджер", { placeholder: "Если захотите, чтобы вам перезвонили и расспросили подробнее" }, "Это увидят только родные, которые ведут древо."),
       status, send);
     box.replaceChildren(
       el("div", {}, el("a", { href: SITE, class: "chip", onclick: (e) => { e.preventDefault(); closeAnketa(); } }, "← Открыть древо")),
@@ -5319,6 +5316,7 @@ void main() {
   async function acceptAnketa(it, f, photos, existingId) {
     const db = state.db, now = new Date().toISOString();
     const people = db.collection("people");
+    const contact = FTContacts.save(FTContacts.parse(f.contact));
     const notesAdd = [
       f.parents && "Родители: " + f.parents, f.spouse && "Супруг(а): " + f.spouse, f.children && "Дети и внуки: " + f.children,
       f.lived && "Где жил(а): " + f.lived, f.work && "Учёба и работа: " + f.work,
@@ -5331,13 +5329,13 @@ void main() {
       birthDate: normDate(f.birthDate), birthPlace: f.birthPlace,
       deathDate: f.about === "other" && f.alive === "no" ? (normDate(f.deathDate) || "?") : "", deathPlace: f.about === "other" && f.alive === "no" ? f.deathPlace : "",
       burialPlace: f.about === "other" && f.alive === "no" ? f.burial : "",
-      socials: f.contact || "",
+      socials: contact,
     };
     let id = existingId;
     if (id) {
       const old = P(id) || {}, patch = {};
       for (const [k, v] of Object.entries(fields)) if (v && !String(old[k] || "").trim()) patch[k] = v;
-      if (f.contact && old.socials && !old.socials.includes(f.contact)) patch.socials = old.socials + "\n" + f.contact;
+      if (contact && old.socials && !old.socials.includes(contact)) patch.socials = old.socials + "\n" + contact;
       if (notesAdd.length) patch.notes = [old.notes, src + ":\n" + notesAdd.join("\n")].filter(Boolean).join("\n\n");
       patch.updatedBy = state.myName; patch.updatedAt = now;
       await people.doc(id).update(patch);
@@ -5476,13 +5474,13 @@ void main() {
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
   try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "fan", "map", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
-  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=)/.test(h0)) state.focus = decodeURIComponent(h0);
+  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=|chat(=|$))/.test(h0)) state.focus = decodeURIComponent(h0);
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
     generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
-    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
+    shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();
   anketaRoute();
@@ -5536,6 +5534,7 @@ void main() {
 <script src="vendor/qrcode.js" defer></script>
 <script src="more.js"></script>
 <script src="push.js"></script>
+<script src="chat.js"></script>
 
 </body>
 </html>
