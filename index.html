@@ -949,6 +949,15 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <label>Дата смерти<input id="f-ddate" type="hidden"><span class="dctl" id="d-ddate"></span><span class="hint">Если человека уже нет, а дата неизвестна, выберите «Умер(ла), дата неизвестна»</span></label>
       <label>Место смерти<input id="f-dplace" autocomplete="off"><span class="geo" data-geo="f-dgeo" data-from="f-dplace"></span></label>
     </div>
+    <details class="rel" id="f-lived">
+      <summary>Где жил(а) и живёт <span class="hint" id="f-livedsum"></span></summary>
+      <div class="relbody">
+        <div class="hint">Добавьте города и сёла по порядку. Если точного года нет, напишите «около 1930» или оставьте пусто. Для места, где человек живёт сейчас, хватит названия: точный адрес не нужен. Места живых видны только родственникам с кодом.</div>
+        <div id="f-places"></div>
+        <div><button type="button" class="chip" id="f-placeadd">+ Добавить место</button></div>
+        <datalist id="f-placenames"></datalist>
+      </div>
+    </details>
     <details class="rel" id="f-burial">
       <summary>Захоронение <span class="hint" id="f-bursum"></span></summary>
       <div class="relbody">
@@ -1370,6 +1379,15 @@ const SheetDB = (() => {
     return null;
   }
   const fmtGeo = (g) => (g ? g[0].toFixed(6) + ", " + g[1].toFixed(6) : "");
+  // Места жизни: поле places — JSON [{n: название, f: с какого года, t: по какой год, now: живёт сейчас, g: "широта, долгота"}]
+  function placesOf(p) {
+    let a = p && p.places; if (typeof a === "string") { try { a = JSON.parse(a || "[]"); } catch (e) { a = []; } }
+    const s = (v) => String(v ?? "").trim(), gone = !!s(p && p.deathDate), key = (x) => +year(x.f) || +year(x.t) || (x.now ? 9999 : 0);
+    const list = (Array.isArray(a) ? a : []).filter((x) => x && typeof x === "object").map((x) => ({ n: s(x.n), f: s(x.f), t: s(x.t), now: !!x.now && !gone, g: s(x.g) })).filter((x) => x.n || parseGeo(x.g));
+    return list.every(key) ? list.sort((x, y) => key(x) - key(y)) : list; // без годов — в том порядке, как записали
+  }
+  const placeYears = (x) => (x.now ? (x.f ? "с " + x.f + " и сейчас" : "живёт сейчас") : x.f && x.t ? (x.f === x.t ? x.f : x.f + " – " + x.t) : x.f ? "с " + x.f : x.t ? "до " + x.t : "");
+  const placesText = (p, sep) => placesOf(p).map((x) => (x.n || x.g) + (placeYears(x) ? " (" + placeYears(x) + ")" : "")).join(sep || "; ");
   const mapUrl = (g, close) => "https://yandex.ru/maps/?pt=" + g[1] + "," + g[0] + "&z=" + (close ? 19 : 13) + "&l=" + (close ? "sat,skl" : "map");
   const routeUrl = (g) => "https://yandex.ru/maps/?rtext=~" + g[0] + "," + g[1];
   const gmapUrl = (g) => "https://www.google.com/maps/search/?api=1&query=" + g[0] + "," + g[1];
@@ -1578,7 +1596,7 @@ const SheetDB = (() => {
       el("thead", {}, el("tr", {}, ["ФИО", "Годы жизни", "Место рождения", "Родители"].map((t) => el("th", { text: t })))), tbody)));
     function fillRows() {
       const q = state.q.trim().toLowerCase();
-      const list = [...state.people.values()].filter((p) => !q || [fullName(p), p.maidenName, p.birthPlace, p.deathPlace, p.notes].join(" ").toLowerCase().includes(q)).sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
+      const list = [...state.people.values()].filter((p) => !q || [fullName(p), p.maidenName, p.birthPlace, p.deathPlace, placesText(p), p.notes].join(" ").toLowerCase().includes(q)).sort((a, b) => fullName(a).localeCompare(fullName(b), "ru"));
       tbody.replaceChildren(...list.map((p) => el("tr", { tabindex: "0", onclick: () => { state.view = "tree"; setFocus(p.id); }, onkeydown: (e) => { if (e.key === "Enter") { state.view = "tree"; setFocus(p.id); } } },
         el("td", {}, el("strong", { text: fullName(p) }), p.maidenName ? el("div", { class: "meta", text: "урожд. " + p.maidenName }) : null),
         el("td", { class: "d", text: years(p) || "—" }),
@@ -1611,7 +1629,7 @@ const SheetDB = (() => {
   }
   function downloadCsv() {
     const cols = [["Фамилия", "lastName"], ["Имя", "firstName"], ["Отчество", "middleName"], ["Девичья фамилия", "maidenName"], ["Пол", (p) => ({ m: "м", f: "ж", o: "др." })[p.gender] || ""],
-      ["Дата рождения", "birthDate"], ["Место рождения", "birthPlace"], ["Координаты рождения", "birthGeo"], ["Дата смерти", "deathDate"], ["Место смерти", "deathPlace"], ["Координаты смерти", "deathGeo"],
+      ["Дата рождения", "birthDate"], ["Место рождения", "birthPlace"], ["Координаты рождения", "birthGeo"], ["Где жил(а)", (p) => placesText(p)], ["Дата смерти", "deathDate"], ["Место смерти", "deathPlace"], ["Координаты смерти", "deathGeo"],
       ["Кладбище", "burialPlace"], ["Участок, ряд, место", "burialPlot"], ["Координаты могилы", "burialGeo"], ["Как найти могилу", "burialNote"],
       ["Отец", (p) => (P(p.fatherId) ? fullName(P(p.fatherId)) : "")], ["Мать", (p) => (P(p.motherId) ? fullName(P(p.motherId)) : "")],
       ["Супруги", (p) => spousesOf(p).map(fullName).join(", ")], ["Дети", (p) => childrenOf(p.id).map(fullName).join(", ")],
@@ -1641,7 +1659,7 @@ const SheetDB = (() => {
       const fam = [line("Родители", parentsOf(p).map(link).join(", ")), line("Супруги", spousesOf(p).map(link).join(", ")), line("Дети", childrenOf(p.id).map(link).join(", "))].join("");
       return head + '<tr id="' + esc(p.id) + '"><td class="n">' + (i + 1) + '</td><td class="who"><b>' + esc(fullName(p)) + "</b>" +
         (p.maidenName ? '<div class="sub">урожд. ' + esc(p.maidenName) + "</div>" : "") + '<div class="yrs">' + esc(years(p)) + "</div></td>" +
-        "<td>" + (line("Дата", esc(p.birthDate)) + line("Место", esc(p.birthPlace) + geoA(p.birthGeo)) || '<span class="none">—</span>') + "</td>" +
+        "<td>" + (line("Дата", esc(p.birthDate)) + line("Место", esc(p.birthPlace) + geoA(p.birthGeo)) + line("Где жил(а)", placesOf(p).map((x) => esc(x.n) + (placeYears(x) ? " (" + esc(placeYears(x)) + ")" : "") + geoA(x.g)).join("<br>")) || '<span class="none">—</span>') + "</td>" +
         "<td>" + (death || (p.deathDate ? "" : '<span class="none">жив(а) или нет сведений</span>')) + "</td>" +
         "<td>" + fam + (p.notes ? '<div class="note">' + nl(p.notes) + "</div>" : "") + (socs ? line("Соцсети", socs) : "") + "</td></tr>";
     }).join("");
@@ -1745,6 +1763,11 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       facts.append(el("dt", { text: k }), el("dd", {}, name || fmtGeo(g), g ? " " : null, g ? mapA(g) : null));
     };
     fact("Родился(ась)", p.birthDate, "d"); place("Место рождения", p.birthPlace, p.birthGeo);
+    const lived = placesOf(p);
+    if (lived.length) facts.append(el("dt", { text: "Где " + relWord(p, "жил", "жила", "жил(а)") }), el("dd", { class: "lived" }, lived.map((x) => {
+      const g = parseGeo(x.g), y = placeYears(x);
+      return el("div", {}, x.n || fmtGeo(g), y ? el("span", { class: "meta", text: " · " + y }) : null, g ? " " : null, g ? mapA(g) : null);
+    })));
     fact("Умер(ла)", deathText(p), "d"); place("Место смерти", p.deathPlace, p.deathGeo);
     const bg = parseGeo(p.burialGeo);
     const burial = (p.burialPlace || p.burialPlot || p.burialNote || bg) ? el("div", { class: "burial" },
@@ -2344,6 +2367,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     $("f-bgeo").value = p.birthGeo || ""; $("f-dgeo").value = p.deathGeo || ""; $("f-burgeo").value = p.burialGeo || "";
     $("f-burplace").value = p.burialPlace || ""; $("f-burplot").value = p.burialPlot || ""; $("f-burnote").value = p.burialNote || "";
     $("f-socials").value = p.socials || "";
+    livedUI.load(id ? p : null);
     for (const g of document.querySelectorAll("#pform .geo")) geoUI.sync(g);
     $("f-burial").open = false; $("f-soc").open = false; extraSummary();
     fillSelect($("f-father"), p.fatherId ?? prefill.fatherId, id, "m");
@@ -2367,8 +2391,8 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   }
   // Поле координат: вставка ссылки с карты, поиск по названию места, «я здесь» (удобно стоя у могилы).
   const geoUI = (() => {
-    const boxes = [...document.querySelectorAll("#pform .geo")];
-    for (const box of boxes) {
+    for (const box of document.querySelectorAll("#pform .geo")) mount(box);
+    function mount(box) {
       const grave = !!box.dataset.grave;
       const inp = el("input", { id: box.dataset.geo, autocomplete: "off", inputmode: "text", placeholder: grave ? "координаты или ссылка с карты" : "координаты (необязательно)" });
       const find = el("button", { type: "button", class: "chip" }, "Найти по названию");
@@ -2409,7 +2433,45 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       if (quiet && inp.value.trim() && !g) note.textContent = "Пока не понимаю эти координаты.";
       else if (quiet && g) note.textContent = "";
     }
-    return { sync };
+    return { sync, mount };
+  })();
+  // Список мест жизни в карточке: название, годы, «живёт сейчас» и координаты по желанию.
+  const livedUI = (() => {
+    const box = $("f-places"); let n = 0;
+    const rows = () => [...box.children].map((r) => r._get());
+    const summary = () => { const a = rows().filter((x) => x.n || x.g); $("f-livedsum").textContent = a.length ? "· " + a.map((x) => x.n.split(",")[0] || "точка на карте").join(" → ") : "· города и сёла с годами, для карты"; };
+    function add(x = {}) {
+      const k = "f-pl" + (++n);
+      const name = el("input", { id: k, value: x.n || "", list: "f-placenames", placeholder: "Караганда или с. Летник, Ростовская обл.", autocomplete: "off" });
+      const from = el("input", { value: x.f || "", placeholder: "год", autocomplete: "off" }), to = el("input", { value: x.t || "", placeholder: "год", autocomplete: "off" });
+      const now = el("input", { type: "checkbox" }); now.checked = !!x.now;
+      const geo = el("span", { class: "geo", "data-geo": k + "g", "data-from": k }); geoUI.mount(geo); geo._els.inp.value = x.g || "";
+      const sync = () => { to.disabled = now.checked; if (now.checked) to.value = ""; summary(); };
+      now.addEventListener("change", sync); name.addEventListener("input", summary); geo._els.inp.addEventListener("input", summary);
+      const row = el("div", { class: "pl-item" },
+        el("label", {}, "Место", name),
+        el("div", { class: "pl-when" }, el("label", {}, "С какого года", from), el("label", {}, "По какой год", to), el("label", { class: "pl-now" }, now, "Живёт здесь сейчас")),
+        el("label", {}, "Точка на карте", geo),
+        el("button", { type: "button", class: "chip", onclick: () => { row.remove(); summary(); } }, "Убрать это место"));
+      row._get = () => { const g = parseGeo(geo._els.inp.value); return { n: name.value.trim(), f: from.value.trim(), t: to.value.trim(), now: now.checked, g: g ? fmtGeo(g) : geo._els.inp.value.trim() }; };
+      box.append(row); geoUI.sync(geo); sync();
+      return name;
+    }
+    $("f-placeadd").addEventListener("click", () => add().focus());
+    return {
+      open() { $("f-lived").open = true; const x = box.lastElementChild ? null : add(); setTimeout(() => { $("f-lived").scrollIntoView({ block: "start" }); if (x) x.focus({ preventScroll: true }); }, 60); }, // после фокуса на имени
+      load(p) {
+        const list = p ? placesOf(p) : [], names = new Set();
+        for (const o of state.people.values()) for (const v of [o.birthPlace, ...placesOf(o).map((x) => x.n)]) if (v && v.trim()) names.add(v.trim());
+        $("f-placenames").replaceChildren(...[...names].sort((a, b) => a.localeCompare(b, "ru")).map((v) => el("option", { value: v })));
+        box.replaceChildren(); list.forEach(add); $("f-lived").open = false; summary();
+      },
+      // пустые строки не сохраняем; у ушедшего человека «сейчас» не бывает
+      read(gone) {
+        const a = rows().filter((x) => x.n || x.g).map((x) => { const o = {}; if (x.n) o.n = x.n; if (x.f) o.f = x.f; if (x.t) o.t = x.t; if (x.now && !gone) o.now = 1; if (x.g) o.g = x.g; return o; });
+        return a.length ? JSON.stringify(a) : "";
+      },
+    };
   })();
   for (const id of ["f-burplace", "f-burplot", "f-burgeo", "f-socials"]) $(id).addEventListener("input", extraSummary);
   // Краткая сводка родства в свёрнутом блоке.
@@ -2478,14 +2540,16 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const geoVal = (id) => { const g = parseGeo($(id).value); return g ? fmtGeo(g) : $(id).value.trim(); };
     // указано место смерти или захоронения — значит, человека уже нет, даже если дата неизвестна
     const goneByPlace = ["f-dplace", "f-dgeo", "f-burplace", "f-burplot", "f-burgeo"].some((k) => $(k).value.trim());
+    const deathDate = $("f-ddate").value.trim() || (goneByPlace ? "?" : "");
     const doc = {
       ...keep,
+      places: livedUI.read(!!deathDate),
       birthGeo: geoVal("f-bgeo"), deathGeo: geoVal("f-dgeo"),
       burialPlace: $("f-burplace").value.trim(), burialPlot: $("f-burplot").value.trim(), burialGeo: geoVal("f-burgeo"), burialNote: $("f-burnote").value.trim(),
       socials: $("f-socials").value.trim(),
       firstName: first, lastName: $("f-last").value.trim(), middleName: $("f-middle").value.trim(), maidenName: $("f-maiden").value.trim(),
       gender: $("f-gender").value, birthDate: $("f-bdate").value.trim(), birthPlace: $("f-bplace").value.trim(),
-      deathDate: $("f-ddate").value.trim() || (goneByPlace ? "?" : ""), deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
+      deathDate, deathPlace: $("f-dplace").value.trim(), notes: $("f-notes").value.trim(),
       fatherId: $("f-father").value || "", motherId: $("f-mother").value || "", spouseIds, siblingIds,
       avPhoto: old.avPhoto || "", avX: old.avX || "", avY: old.avY || "", avZ: old.avZ || "", avA: old.avA || "",
       createdBy: old.createdBy || state.myName, createdAt: old.createdAt || new Date().toISOString(),
@@ -5230,7 +5294,7 @@ void main() {
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
-  Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
+  Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
     generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 

@@ -2,7 +2,7 @@
 // вопрос недели, история правок и семейная книга. Общие функции берутся из index.html через window.FT.
 (() => {
   const FT = window.FT;
-  const { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, parentsOf, childrenOf, spousesOf, siblingsOf, relWord,
+  const { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, parentsOf, childrenOf, spousesOf, siblingsOf, relWord,
     purl, photosOf, avOf, avCircle, setFocus, setStatus, plural, SITE, lsGet, lsSet } = FT;
   const enc = encodeURIComponent;
   const newId = (k) => k + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -135,15 +135,51 @@
   const KINDS = [["birthPlace", "birthGeo", "родился", "родилась", "рождение", "birthDate"], ["deathPlace", "deathGeo", "умер", "умерла", "смерть", "deathDate"], ["burialPlace", "burialGeo", "похоронен", "похоронена", "захоронение", null]];
   function placeEvents() {
     const known = new Map(), ev = [], lost = new Map();
-    for (const p of people()) for (const [pl, geo] of KINDS) { const g = parseGeo(p[geo]); if (g && p[pl] && pl !== "burialPlace") known.set(placeKey(p[pl]), g); }
-    for (const p of people()) for (const [pl, geo, m, f, word, date] of KINDS) {
-      const name = String(p[pl] || "").trim(), g = parseGeo(p[geo]) || (name && known.get(placeKey(name)));
-      if (g) ev.push({ p, g, name: name || "Место без названия", kind: pl, geo, verb: relWord(p, m, f, m + "(а)"), y: date ? year(p[date]) : "" });
-      else if (name) { const k = placeKey(name); if (!lost.has(k)) lost.set(k, { name, uses: [] }); lost.get(k).uses.push({ id: p.id, geo }); }
+    for (const p of people()) {
+      for (const [pl, geo] of KINDS) { const g = parseGeo(p[geo]); if (g && p[pl] && pl !== "burialPlace") known.set(placeKey(p[pl]), g); }
+      // нынешний дом другим людям не подставляем: там может быть точный адрес
+      for (const x of placesOf(p)) { const g = parseGeo(x.g), k = placeKey(x.n); if (g && k && !x.now && !known.has(k)) known.set(k, g); }
+    }
+    const miss = (name, use) => { const k = placeKey(name); if (!lost.has(k)) lost.set(k, { name, uses: [] }); lost.get(k).uses.push(use); };
+    for (const p of people()) {
+      for (const [pl, geo, m, f, word, date] of KINDS) {
+        const name = String(p[pl] || "").trim(), g = parseGeo(p[geo]) || (name && known.get(placeKey(name)));
+        if (g) ev.push({ p, g, name: name || "Место без названия", kind: pl, geo, verb: relWord(p, m, f, m + "(а)"), y: date ? year(p[date]) : "" });
+        else if (name) miss(name, { id: p.id, geo });
+      }
+      for (const x of placesOf(p)) {
+        const g = parseGeo(x.g) || known.get(placeKey(x.n)), ys = placeYears(x);
+        if (g) ev.push({ p, g, name: x.n || "Место без названия", kind: "lived", now: x.now, y: year(x.f) || year(x.t), f: +year(x.f) || 0, t: +year(x.t) || 0,
+          text: x.now ? "живёт" + (x.f ? " с " + x.f : " сейчас") : relWord(p, "жил", "жила", "жил(а)") + (ys ? (x.f && x.t ? ", " + ys : " " + ys) : "") });
+        else if (x.n) miss(x.n, { id: p.id, geo: "places", key: placeKey(x.n) });
+      }
     }
     return { ev, lost: [...lost.values()] };
   }
-  let M = null, mapMode = "all", leafletP = null;
+  // Где человек был в выбранном году. Берём только записанное: место жизни действует до следующего места, до смерти
+  // или до последней известной даты; место рождения — до следующего места, но не дольше детства.
+  const CHILDHOOD = 16;
+  function atYear(ev, Y) {
+    const by = new Map(), out = [], cur = new Date().getFullYear();
+    for (const e of ev) if (e.kind !== "burialPlace" && (e.y || e.now)) { if (!by.has(e.p.id)) by.set(e.p.id, []); by.get(e.p.id).push(e); }
+    for (const [id, all] of by) {
+      const p = P(id), born = +year(p.birthDate) || 0, died = +year(p.deathDate) || 0, gone = !!String(p.deathDate || "").trim();
+      if (died && Y > died) continue;
+      const death = all.find((e) => e.kind === "deathPlace"), start = (e) => (e.kind === "lived" ? e.f || (e.now ? cur : e.t) : +e.y);
+      if (death && +death.y === Y) out.push(death);
+      const list = all.filter((e) => e !== death).sort((a, b) => start(a) - start(b) || (a.kind === "lived") - (b.kind === "lived"));
+      const last = gone ? died || Math.max(...list.map((e) => Math.max(start(e), e.t || 0)), ...childrenOf(id).map((c) => +year(c.birthDate) || 0)) : cur;
+      const here = list.filter((e, i) => {
+        const s = start(e), next = list.slice(i + 1).map(start).find((x) => x > s);
+        let end = e.t || (e.now ? cur : next ? next - 1 : last);
+        if (e.kind === "birthPlace") end = Math.max(s, Math.min(end, born + CHILDHOOD, next ? next - 1 : 9999));
+        return s <= Y && Y <= end;
+      });
+      out.push(...(here.some((e) => e.kind === "lived") ? here.filter((e) => e.kind === "lived") : here));
+    }
+    return out;
+  }
+  let M = null, mapMode = "all", mapYear = 0, leafletP = null;
   const loadLeaflet = () => leafletP || (leafletP = new Promise((ok, bad) => {
     document.head.append(el("link", { rel: "stylesheet", href: "vendor/leaflet/leaflet.css" }));
     const s = el("script", { src: "vendor/leaflet/leaflet.js" }); s.onload = ok; s.onerror = () => { leafletP = null; s.remove(); bad(); }; document.head.append(s);
@@ -151,18 +187,34 @@
   const lineOf = (id) => new Set([...FT.ancestry(id).dist.keys()]);
   FT.views.map = () => {
     const main = $("main"), f = P(state.focus), { ev, lost } = placeEvents();
-    const seg = (k, t) => el("button", { type: "button", "aria-pressed": String(mapMode === k), onclick: () => { mapMode = k; if (M) M.sig = ""; FT.render(); } }, t);
+    const seg = (k, t, who) => el("button", { type: "button", "aria-pressed": String(mapMode === k), onclick: () => { mapMode = k; if (M) M.sig = ""; FT.render(); } }, t, who ? el("span", { class: "who", text: who }) : null);
     if (!M) M = { box: el("div", { class: "fmap" }), sig: "" };
-    const head = el("div", { class: "tree-head" }, el("h2", { text: "Карта семьи" }), el("div", { class: "tabs" }, seg("all", "Вся семья"), seg("line", "Предки: " + shortName(f))));
+    const head = el("div", { class: "tree-head" }, el("h2", { text: mapMode === "all" ? "Карта семьи" : (mapMode === "path" ? "Путь: " : "Предки: ") + shortName(f) }), el("div", { class: "tabs map-tabs" }, seg("all", "Вся семья"), seg("line", "Предки", shortName(f)), seg("path", "Путь", shortName(f))));
+    const cur = new Date().getFullYear(), ys = ev.flatMap((e) => [+e.y, e.t]).filter(Boolean), y0 = Math.min(cur - 1, ...ys);
+    const yrs = yearBar(y0, cur);
     const foot = el("div", { class: "map-foot" },
-      el("p", { class: "meta", text: ev.length ? "Нажмите на кружок, чтобы увидеть, кто там родился или жил. Линии ведут от места рождения родителей к месту рождения детей." : "На карте пока нет ни одной точки." }),
+      el("p", { class: "meta", text: ev.length ? mapMode === "path" ? "Весь путь человека: где родился, где жил, где умер и похоронен. Стрелки идут по порядку лет." : "Нажмите на кружок, чтобы увидеть, кто там родился или жил. Линии ведут от места рождения родителей к месту рождения детей." + (ev.some((e) => e.now) ? " Оранжевые кружки: там родные живут сейчас." : "") : "На карте пока нет ни одной точки." }),
+      state.canWrite ? el("button", { type: "button", onclick: () => { FT.openForm(f.id); FT.openLived(); } }, "Указать, где " + relWord(f, "жил ", "жила ", "жил(а) ") + shortName(f)) : null,
       state.canWrite ? null : el("p", { class: "meta", text: "Места живых родственников видны после входа по коду." }),
       lost.length && state.canWrite ? el("button", { type: "button", class: "primary", onclick: () => openPlaces() }, "Найти на карте ещё " + lost.length + " " + plural(lost.length, "место", "места", "мест")) : null,
       lost.length && !state.canWrite ? el("p", { class: "meta", text: "Без точки на карте: " + lost.map((x) => x.name).join("; ") }) : null);
-    if (M.box.parentNode === main) { M.head.replaceWith(head); M.foot.replaceWith(foot); } else main.replaceChildren(head, M.box, foot);
-    M.head = head; M.foot = foot;
+    if (M.box.parentNode === main) { M.head.replaceWith(head); M.yrs.replaceWith(yrs); M.foot.replaceWith(foot); } else main.replaceChildren(head, yrs, M.box, foot);
+    M.head = head; M.yrs = yrs; M.foot = foot;
     loadLeaflet().then(() => { if (state.view === "map") drawMap(ev, f); }, () => { M.box.replaceChildren(el("p", { class: "meta", style: "padding:24px", text: "Карта не загрузилась. Проверьте интернет и откройте вкладку ещё раз." })); });
   };
+  // Полоса лет: «Все годы» или один год, который можно двигать.
+  function yearBar(y0, cur) {
+    const hint = el("span", { class: "meta" }), out = el("b"), r = el("input", { type: "range", min: y0, max: cur, step: 1, "aria-label": "Год на карте" });
+    const all = el("button", { type: "button", class: "chip", onclick: () => { mapYear = 0; show(); redraw(); } }, "Все годы");
+    if (mapYear) mapYear = Math.max(y0, Math.min(cur, mapYear)); r.value = mapYear || cur;
+    const show = () => { out.textContent = mapYear ? mapYear + " год" : "Все годы"; all.hidden = !mapYear; if (!mapYear) hint.textContent = "Двигайте ползунок, чтобы увидеть, кто где жил в каком году."; };
+    const redraw = () => { if (M.map && state.view === "map") drawMap(placeEvents().ev, P(state.focus)); };
+    r.addEventListener("input", () => { mapYear = +r.value; show(); redraw(); });
+    const bar = el("div", { class: "map-years" }, el("div", { class: "my-top" }, out, all), r, hint);
+    bar.count = (n) => { if (mapYear) hint.textContent = n ? "На карте " + peopleN(n) + ". Видны только те, у кого место записано с годом." : "За этот год мест пока не записано."; };
+    show(); return bar;
+  }
+  FT.showPath = (id) => { mapMode = "path"; mapYear = 0; state.focus = id; if (M) M.sig = ""; go("map"); };
   function drawMap(ev, f) {
     const L = window.L;
     if (!M.map) {
@@ -173,12 +225,16 @@
     }
     M.map.invalidateSize();
     const only = mapMode === "line" ? lineOf(f.id) : null;
-    const list = only ? ev.filter((e) => only.has(e.p.id)) : ev;
-    const sig = JSON.stringify([mapMode, only && f.id, list.map((e) => [e.p.id, e.kind, e.g, e.y, e.name, shortName(e.p)])]);
+    const all = mapMode === "path" ? ev.filter((e) => e.p.id === f.id) : only ? ev.filter((e) => only.has(e.p.id)) : ev;
+    const list = mapYear ? atYear(all, mapYear) : all;
+    M.yrs.count(new Set(list.map((e) => e.p.id)).size);
+    const sig = JSON.stringify([mapMode, mapYear, mapMode !== "all" && f.id, list.map((e) => [e.p.id, e.kind, e.g, e.y, e.text, e.now, e.name, shortName(e.p)])]);
     if (sig === M.sig) return;
+    // пока двигают ползунок, карта стоит на месте: меняются только кружки
+    const frame = JSON.stringify([mapMode, mapMode !== "all" && f.id]), stay = mapYear && M.frame === frame; M.frame = frame;
     M.sig = sig; M.draw = () => drawSpots(L, list);
     M.map.off("zoomend"); // первый показ рисуем один раз, уже в нужном масштабе
-    if (list.length) M.map.fitBounds(list.map((e) => e.g), { padding: [60, 60], maxZoom: 9, animate: false });
+    if (all.length && !stay) M.map.fitBounds(all.map((e) => e.g), { padding: [60, 60], maxZoom: 9, animate: false });
     M.map.on("zoomend", () => M.draw());
     M.draw();
   }
@@ -189,11 +245,13 @@
     for (const e of list) { const q = px(e.g); let s = spots.find((x) => px(x.g).distanceTo(q) < 46); if (!s) spots.push(s = { g: e.g, ev: [], names: new Map() }); s.ev.push(e); s.names.set(e.name, (s.names.get(e.name) || 0) + 1); }
     const spotOf = (e) => spots.find((s) => s.ev.includes(e));
     const births = new Map(list.filter((e) => e.kind === "birthPlace").map((e) => [e.p.id, e])), lines = new Map();
-    for (const [id, e] of births) for (const par of parentsOf(P(id))) {
+    const link = (a, b, who) => { if (a === b) return; const k = spots.indexOf(a) + ">" + spots.indexOf(b); if (!lines.has(k)) lines.set(k, { a: a.g, b: b.g, who: [] }); lines.get(k).who.push(who); };
+    if (mapMode === "path" && !mapYear) {
+      const rank = { birthPlace: 0, lived: 1, deathPlace: 2, burialPlace: 3 }, way = list.slice().sort((a, b) => rank[a.kind] - rank[b.kind]);
+      for (let i = 1; i < way.length; i++) link(spotOf(way[i - 1]), spotOf(way[i]), way[i - 1].name.split(",")[0] + " → " + way[i].name.split(",")[0]);
+    } else if (!mapYear) for (const [id, e] of births) for (const par of parentsOf(P(id))) {
       const q = births.get(par.id); if (!q) continue;
-      const a = spotOf(q), b = spotOf(e); if (a === b) continue;
-      const k = spots.indexOf(a) + ">" + spots.indexOf(b); if (!lines.has(k)) lines.set(k, { a: a.g, b: b.g, who: [] });
-      lines.get(k).who.push(shortName(par) + " → " + shortName(P(id)));
+      link(spotOf(q), spotOf(e), shortName(par) + " → " + shortName(P(id)));
     }
     for (const { a, b, who } of lines.values()) {
       const dx = b[1] - a[1], dy = b[0] - a[0], pts = [];
@@ -207,9 +265,9 @@
       const rows = s.ev.slice().sort((x, y) => (x.y || "9999").localeCompare(y.y || "9999"));
       const pop = el("div", { class: "map-pop" }, el("b", { text: title }),
         many ? el("button", { type: "button", class: "map-in", onclick: () => M.map.fitBounds(s.ev.map((e) => e.g), { padding: [70, 70], maxZoom: 13 }) }, "Приблизить") : null, ...rows.map((e) => el("button", { type: "button", onclick: () => { M.map.closePopup(); setFocus(e.p.id); } },
-        el("span", { text: shortName(e.p) }), el("small", { text: e.verb + (e.y ? " в " + e.y : "") + (many ? ", " + e.name.split(",")[0] : "") }))),
+        el("span", { text: shortName(e.p) }), el("small", { text: (e.text || e.verb + (e.y ? " в " + e.y : "")) + (many ? ", " + e.name.split(",")[0] : "") }))),
         many ? null : el("a", { href: mapUrl(s.g), target: "_blank", rel: "noopener", text: "Открыть в Яндекс Картах" }));
-      L.marker(s.g, { title, alt: title, riseOnHover: true, icon: L.divIcon({ className: "map-pin", html: `<span>${n}</span>`, iconSize: [size, size] }) }).bindPopup(pop, { maxHeight: 280, minWidth: 210 }).addTo(M.layer);
+      L.marker(s.g, { title, alt: title, riseOnHover: true, icon: L.divIcon({ className: "map-pin" + (s.ev.some((e) => e.now) ? " now" : ""), html: `<span>${n}</span>`, iconSize: [size, size] }) }).bindPopup(pop, { maxHeight: 280, minWidth: 210 }).addTo(M.layer);
       const tip = L.tooltip({ permanent: true, direction: "bottom", offset: [0, size / 2], className: "map-name", interactive: false }).setLatLng(s.g).setContent(el("span", { text: title.split(",")[0].slice(0, 30) + (many && title.includes(",") ? " и рядом" : "") }));
       if (spots.length <= 25) tip.addTo(M.layer);
     }
@@ -244,7 +302,14 @@
       const on = rows.filter((r) => r.cb.checked && r.g); if (!on.length) return D.err("Отметьте места, которые найдены верно.");
       save.disabled = true; D.err("Сохраняю…");
       const by = new Map();
-      for (const r of on) for (const u of r.x.uses) by.set(u.id, { ...(by.get(u.id) || {}), [u.geo]: fmtGeo(r.g) });
+      for (const r of on) for (const u of r.x.uses) {
+        const was = by.get(u.id) || {};
+        if (u.geo === "places") {
+          let a; try { a = JSON.parse(was.places || P(u.id).places); } catch (e) { continue; }
+          was.places = JSON.stringify(a.map((x) => (!parseGeo(x.g) && placeKey(x.n) === u.key ? { ...x, g: fmtGeo(r.g) } : x)));
+        } else was[u.geo] = fmtGeo(r.g);
+        by.set(u.id, was);
+      }
       try {
         await SheetDB.together(async () => { for (const [id, patch] of by) await state.db.collection("people").doc(id).update(patch); });
         D.d.close(); FT.render(); setStatus("Места добавлены на карту: " + on.length + ".");
@@ -483,7 +548,7 @@
   // ---------- история правок ----------
   // =====================================================================
   const FIELD = { firstName: "имя", lastName: "фамилия", middleName: "отчество", maidenName: "девичья фамилия", gender: "пол", birthDate: "дата рождения", birthPlace: "место рождения", deathDate: "дата смерти", deathPlace: "место смерти", notes: "заметки",
-    fatherId: "отец", motherId: "мать", spouseIds: "супруги", siblingIds: "братья и сёстры", birthGeo: "точка рождения на карте", deathGeo: "точка смерти на карте", burialPlace: "кладбище", burialPlot: "место на кладбище", burialGeo: "координаты могилы", burialNote: "как найти могилу",
+    fatherId: "отец", motherId: "мать", spouseIds: "супруги", siblingIds: "братья и сёстры", birthGeo: "точка рождения на карте", deathGeo: "точка смерти на карте", places: "где жил(а)", burialPlace: "кладбище", burialPlot: "место на кладбище", burialGeo: "координаты могилы", burialNote: "как найти могилу",
     socials: "соцсети", avPhoto: "миниатюра", kind: "фото или документ", checkOk: "отметка «всё верно»", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
   const nameOf = (id, extra) => { const p = P(id) || extra.get(id); return p ? shortName(p) : "удалённый человек"; };
   function showVal(f, v, extra) {
@@ -491,6 +556,7 @@
     if (["fatherId", "motherId", "personId"].includes(f)) return nameOf(v, extra);
     if (["spouseIds", "siblingIds", "people", "guessPeople"].includes(f)) { try { return JSON.parse(v).map((x) => nameOf(x, extra)).join(", ") || "пусто"; } catch (e) { return v; } }
     if (f === "gender") return v === "m" ? "мужской" : v === "f" ? "женский" : v;
+    if (f === "places") return placesText({ places: v }) || "пусто";
     if (f === "avPhoto") return "другое фото";
     if (f === "kind") return v === "doc" ? "документ" : "фотография";
     return v.length > 90 ? v.slice(0, 89) + "…" : v;
@@ -527,7 +593,8 @@
     D.body.replaceChildren(el("p", { class: "hint", text: docId ? "Правки карточки: " + (P(docId) ? shortName(P(docId)) : "") : "Последние правки людей, фото и воспоминаний. Любую можно отменить." }), ...(cards.length ? cards : [el("p", { class: "meta", text: "Правок пока нет. История ведётся с того дня, как появилась эта кнопка." })]));
   }
   $("btn-history").addEventListener("click", () => openHistory(""));
-  FT.sideExtras = (p) => [archiveLinks(p), state.canWrite ? el("div", { class: "links" }, el("button", { type: "button", class: "chip", onclick: () => openHistory(p.id) }, "История правок")) : null];
+  const pathBtn = (p) => placesOf(p).length ? el("div", { class: "links" }, el("button", { type: "button", class: "chip", onclick: () => FT.showPath(p.id) }, "Путь на карте")) : null;
+  FT.sideExtras = (p) => [pathBtn(p), archiveLinks(p), state.canWrite ? el("div", { class: "links" }, el("button", { type: "button", class: "chip", onclick: () => openHistory(p.id) }, "История правок")) : null];
 
   // =====================================================================
   // ---------- семейная книга ----------
@@ -561,6 +628,7 @@
     const entry = (p) => {
       const facts = el("dl", { class: "bk-f" }), row = (k, v) => v && facts.append(el("dt", { text: k }), el("dd", { text: v })), died = !!String(p.deathDate || "").trim();
       row("Девичья фамилия", p.maidenName !== p.lastName && p.maidenName); row(relWord(p, "Родился", "Родилась", "Рождение"), [p.birthDate, p.birthPlace].filter(Boolean).join(", "));
+      row(relWord(p, "Где жил", "Где жила", "Где жил(а)"), placesText(p));
       if (died) row(relWord(p, "Умер", "Умерла", "Смерть"), [FT.deathText(p), p.deathPlace].filter(Boolean).join(", ")); row("Место захоронения", [p.burialPlace, p.burialPlot].filter(Boolean).join(", "));
       row("Родители", names4(parentsOf(p))); row(relWord(p, "Жена", "Муж", "В браке"), names4(spousesOf(p))); row("Дети", names4(childrenOf(p.id)));
       const phs = o.photos ? photosOf(p.id).filter((ph) => purl(ph) && (ph.people || []).includes(p.id) && !used.has(ph.id)).slice(0, 6) : []; phs.forEach((ph) => used.add(ph.id));
