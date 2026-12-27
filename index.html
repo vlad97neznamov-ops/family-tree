@@ -798,6 +798,17 @@ dialog form.stack > p { margin: 0; }
 #side .side-head > div { min-width: 0; }
 #side .full { overflow-wrap: anywhere; }
 
+/* карточку можно убрать, чтобы осталось одно древо */
+body.no-side .layout { display: block; }
+body.no-side #side { display: none; }
+#side .side-hide { position: absolute; right: 14px; top: 12px; min-height: 0; padding: 5px 12px; font-size: 13px; color: var(--muted); background: var(--bg); border-color: transparent; z-index: 1; }
+#side .side-hide:hover { color: var(--ink); }
+#side-show { position: fixed; right: max(20px, env(safe-area-inset-right, 0px)); bottom: 20px; z-index: 25; max-width: 320px; padding: 11px 18px; font-size: calc(15px * var(--z, 1)); font-weight: 500; background: #fff; border-color: transparent; box-shadow: 0 6px 24px rgb(0 0 0 / .28); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .side-hide + .detail { margin-top: 14px; }
+@media (max-width: 860px) { #side { position: relative; top: auto; } #side-show { position: static; display: block; width: 100%; max-width: none; margin-top: 14px; box-shadow: var(--shadow); } }
+#side-show[hidden] { display: none; }
+
+
 /* Простой вид: без анимаций, без сложных вкладок, кнопки крупнее */
 body.simple *, body.simple *::before, body.simple *::after { animation: none !important; transition: none !important; }
 body.simple .oak-fx { display: none; }
@@ -963,6 +974,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       </div>
     </main>
     <aside class="panel" id="side"></aside>
+    <button type="button" id="side-show" hidden></button>
   </div>
 
   <section class="panel sources" id="sources" hidden>
@@ -1817,6 +1829,25 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     return d;
   }
 
+  // ---------- убрать карточку, чтобы осталось одно древо ----------
+  const TREES = new Set(["oak", "tree", "fan", "anc", "desc", "all"]); // в списке, фото и на карте карточка нужна всегда
+  try { SIDE.off = localStorage.getItem("ft-noside") === "1"; } catch (e) {}
+  function sideOff() { const off = !!SIDE.off && TREES.has(state.view) && state.people.size > 0; document.body.classList.toggle("no-side", off); $("side-show").hidden = !off; return off; }
+  function sideToggle(off) {
+    if (!!SIDE.off === off) return;
+    SIDE.off = off; try { if (off) localStorage.setItem("ft-noside", "1"); else localStorage.removeItem("ft-noside"); } catch (e) {}
+    // древо меняет ширину: на экране должно остаться то же его место
+    const box = () => { const e = state.view === "oak" && oak.wrap; return e && e.isConnected ? e.getBoundingClientRect() : null; };
+    const a = box(), mid = innerHeight / 2, part = a && (mid - a.top) / a.height;
+    SIDE.key = ""; render(); if (state.view === "oak") oakZoomReset(false);
+    const b = box();
+    if (a && b && innerWidth > 860 && part > 0 && part < 1) window.scrollBy({ top: b.top + part * b.height - mid, behavior: "instant" });
+    if (!off && innerWidth <= 860) $("side").scrollIntoView({ behavior: "smooth", block: "start" });
+    sideFit(true);
+    const to = off ? $("side-show") : $("side").querySelector(".side-hide"); if (to) to.focus({ preventScroll: true });
+  }
+  $("side-show").addEventListener("click", () => sideToggle(false));
+
   async function renderSide() {
     fillSide();
     const key = state.view + "|" + state.focus, fresh = key !== SIDE.key;
@@ -1876,7 +1907,8 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     } else kin = el("div", { class: "kin muted" },
       el("div", { class: "meta", text: "Отметьте себя в древе, и у каждого родственника будет видно, кем он вам приходится." }),
       el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
-    side.replaceChildren(el("div", { class: "detail" },
+    $("side-show").textContent = "Карточка: " + shortName(p);
+    side.replaceChildren(TREES.has(state.view) ? el("button", { type: "button", class: "side-hide", title: "Убрать карточку, оставить только древо", onclick: () => sideToggle(true) }, "Скрыть ✕") : "", el("div", { class: "detail" },
       el("div", { class: "side-head" }, avCircle(p, "big"), el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) }))),
       hasSoc ? socBlock : null,
       kin,
@@ -1908,6 +1940,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     document.body.classList.toggle("view-life", state.view === "life");
     document.body.classList.toggle("view-oak", state.view === "oak");
     document.body.classList.toggle("view-map", state.view === "map");
+    sideOff();
     $("sources").hidden = state.view !== "list";
     $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
@@ -5388,7 +5421,7 @@ void main() {
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
-    generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
+    showSide: () => sideToggle(false), generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();

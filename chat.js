@@ -187,7 +187,7 @@
     box.err = el("div", { class: "ch-err", role: "alert" });
     box.right.replaceChildren(
       el("header", { class: "ch-head" }, btnIcon("К списку переписок", "‹", () => show(""), "ch-back"), faceOf(c),
-        el("button", { type: "button", class: "ch-title", onclick: () => (c.type === "group" ? groupForm(id) : w && w.personId && P(w.personId) ? (dlg.close(), FT.setFocus(w.personId)) : null) }, el("b", { text: titleOf(c) }), box.sub),
+        el("button", { type: "button", class: "ch-title", onclick: () => (c.type === "group" ? groupForm(id) : w && w.personId && P(w.personId) ? (dlg.close(), FT.showSide(), FT.setFocus(w.personId)) : null) }, el("b", { text: titleOf(c) }), box.sub),
         bell(), btnIcon("Закрыть", "✕", close)),
       box.msgs, box.err, box.quote, box.pic,
       el("form", { class: "ch-form", onsubmit: (e) => { e.preventDefault(); send(); } }, file, btnIcon("Прикрепить фото", "📷", () => file.click()), box.text,
