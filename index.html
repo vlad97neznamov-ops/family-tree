@@ -326,14 +326,15 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .oak-wrap.zoomed, .oak-hit { touch-action: none; }
 .oak-back { display: none; }
 .oak-wrap.narrow .oak-back:not([hidden]) { display: block; flex: 0 1 auto; min-width: 0; height: 34px; padding: 0 10px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .88); box-shadow: 0 2px 8px rgb(0 0 0 / .2); color: #1d1d1f; font: 600 14px/1 inherit; font-family: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-/* дяди, тёти, двоюродные и их дети: видны, но тише прямой родни */
-.oak-medal.kin .disk { opacity: .84; transition: opacity .25s; }
-.oak-medal.kin:hover .disk, .oak-medal.kin.hl .disk, .oak-medal.kin:focus-visible .disk { opacity: 1; }
-.oak-medal.kin .lbl { font-weight: 500; fill: #3f3f44; }
-.oak-limb.kin .dk { fill: #fff; fill-opacity: .42; }
-.oak-limb.kin .wt { display: none; }
-.oak-limb.kin.hl .dk { fill: #ffd36b; fill-opacity: .95; }
-.oak-limb.root.kinr { filter: brightness(.8); }
+/* дяди, тёти, двоюродные и их дети: только имена, тише прямой родни */
+.oak-medal.kin .dot { fill: #8fa07a; stroke: #fff; stroke-width: 6; }
+.oak-medal.kin .lbl { font-weight: 500; fill: #3f3f44; transition: fill .2s; }
+.oak-medal.kin .more { fill: #2f6b3c; font-weight: 600; }
+.oak-medal.kin:hover .lbl, .oak-medal.kin.hl .lbl, .oak-medal.kin:focus-visible .lbl { fill: #1f6b34; }
+.oak-glows .kinpanel { opacity: .88; }
+.kin-line { fill: none; stroke: #9bab86; stroke-width: 1.5; stroke-linecap: round; }
+.oak-limb.hl .kin-line { stroke: #e0b04a; stroke-width: 2.2; }
+.oak-limb.root.kinr { filter: brightness(.75); }
 .oak-tl { position: absolute; left: 12px; top: 12px; z-index: 5; display: flex; gap: 6px; }
 .oak-kin { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; background: rgb(255 255 255 / .9); color: #2f6b3c; font: 600 13px var(--f-body); white-space: nowrap; cursor: pointer; }
 .oak-kin[aria-pressed="true"] { background: #2f6b3c; color: #fff; }
@@ -2770,7 +2771,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   }
   function oakLabelFont(r, kind) {
     if (OAK.N) { const v = NLV[OAK.LV], i = v.R.findIndex((x) => r >= x); return kind === "me" ? 22 : v.F[i < 0 ? 3 : i]; }
-    return kind === "me" ? 21 : kind === "kin" ? Math.max(11.5, r * .48) : kind === "crown" ? Math.max(6.5, r * .5) : r >= 36 ? 18 : r >= 31 ? 16.5 : r >= 27 ? 14.5 : 13;
+    return kind === "me" ? 21 : kind === "crown" ? Math.max(6.5, r * .5) : r >= 36 ? 18 : r >= 31 ? 16.5 : r >= 27 ? 14.5 : 13;
   }
   function oakLabelLines(p, me) {
     const mdn = p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? "(" + p.maidenName + ")" : "";
@@ -2832,22 +2833,14 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     for (const s of sibs) { const y = year(s.birthDate); (y && fy ? (y <= fy ? left : right) : (left.length <= right.length ? left : right)).push(s); }
     left.sort(bk).reverse(); right.sort(bk);
 
-    // «Двоюродные» на телефоне: вместо своей кроны — дяди и тёти рядом с родителями, над ними их дети и внуки
-    if (OAK.KIN) {
-      const us = oakKin(f, new Set([f.id, ...anc.values()].map((x) => x.id || x))), mark = (n, d) => { n.kin = true; n.d = d; (crown[d - 1] ||= []).push(n); n.kids.forEach((c) => mark(c, d + 1)); };
-      crown.length = top.length = sibs.length = left.length = right.length = 0;
-      const row = [...us.filter((u) => u.side < 0), ...(gens[0] || []), ...us.filter((u) => u.side > 0)];
-      gens[0] = row.map((n, i) => ({ p: n.p, k: n.k, kin: !n.k, parent: n.parent, up: n.k ? 0 : n.all, x: VX + (i + .5) / row.length * VW }));
-      if (gens[1]) gens.length = 2;
-      for (const u of us) for (const c of u.kids) { mark(c, 1); top.push(c); }
-    }
+    if (OAK.KIN) return oakLayoutKin(f, { box, pack, HU, HEAD, gens, above });
     // раскладка при заданном числе поколений вверх (D) и вниз (A); need — сколько высоты она просит
     const plan = (lv, A, D) => {
       OAK.LV = lv; const v = NLV[lv], L = new Map(), rr = (d) => v.R[Math.min(d, 4) - 1];
       const add = (p, x, y, r, kind, parent, more = 0) => { L.set(p.id, { p, x, y, r, kind, parent, more }); };
       add(f, CX, CY, v.me, "me", null);
       const meB = oakLabelBox(f, v.me, "me"); let low = CY + v.me + meB.h;
-      if (spouse && !OAK.KIN) {
+      if (spouse) {
         const r = v.R[1], b = box(spouse, r, "spouse"), y = CY + 6; low = Math.max(low, y + r + b.h);
         add(spouse, Math.min(HI - b.w / 2, Math.max(CX + 150, CX + (meB.w + b.w) / 2 + 8)), y, r, "spouse", f.id);
       }
@@ -2868,7 +2861,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       side(left, -1); side(right, 1);
       // корни
       const rootLines = [], crownLines = [];
-      for (let g = 1; g <= Math.min(A, gens.length); g++) for (const line of pack(gens[g - 1].map((n) => ({ ...n, r: rr(g), x: n.x ?? VX + (n.k - 2 ** g + .5) / 2 ** g * VW, more: g === A && !n.kin ? above(n.p).size : 0, ...box(n.p, rr(g), "root") })))) rootLines.push(line);
+      for (let g = 1; g <= Math.min(A, gens.length); g++) for (const line of pack(gens[g - 1].map((n) => ({ ...n, r: rr(g), x: VX + (n.k - 2 ** g + .5) / 2 ** g * VW, more: g === A ? above(n.p).size : 0, ...box(n.p, rr(g), "root") })))) rootLines.push(line);
       // крона
       const vis = crown.slice(0, D); for (const row of vis) for (const n of row) { n.r = rr(n.d); n.more = n.d === D ? n.all : 0; Object.assign(n, box(n.p, n.r, "crown")); }
       const span = (n) => (n.span = Math.max(n.w, n.d < D ? n.kids.reduce((a, c) => a + span(c), 0) : 0)), total = top.reduce((a, n) => a + span(n), 0);
@@ -2897,7 +2890,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     extra -= g * n; OAK.BY = by;
     let y = pl.low;
     for (const l of rootLines) {
-      const r = l[0].r; y += r + 12 + g; for (const it of l) add(it.p, it.x, y, r, it.kin ? "kin" : "root", it.parent, it.more);
+      const r = l[0].r; y += r + 12 + g; for (const it of l) add(it.p, it.x, y, r, "root", it.parent, it.more);
       y += lh(l) - r - 12;
     }
     const bottom = Math.max(y + 14, G + 90), full = Math.max(HU, pl.need), ft = OAK.FT = bottom - full; OAK.FH = full;
@@ -2906,7 +2899,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     y = OAK.TY - 20;
     for (const l of crownLines) {
       const r = l[0].r; y -= Math.max(...l.map((i) => i.h)) + r;
-      for (const it of l) add(it.p, it.x, y, r, it.kin ? "kin" : "crown", it.parent, it.more);
+      for (const it of l) add(it.p, it.x, y, r, "crown", it.parent, it.more);
       y -= r + 12 + g + mh(l);
     }
     OAK.SY = (G - ft) / (G - OAK.PY0); OAK.SX = oakSX(OAK.SY);
@@ -2921,49 +2914,76 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     return us.map((u) => ({ ...build(u.p, [u.via.fatherId, u.via.motherId].find((x) => x && P(x) && (u.p.fatherId === x || u.p.motherId === x)) || u.via.id), side: u.side }));
   }
   const kinCount = (f) => oakKin(f, new Set([f.id, ...ancestry(f.id).dist.keys()])).reduce((a, u) => a + 1 + u.all, 0);
-  const kinBox = (p, r) => { const b = oakLabelBox(p, r, "kin"); return { r, w: Math.max(2 * r + 8, b.w + b.fs * .5), h: b.h }; };
-  // ставит людей в промежуток [a, b] как можно ближе к желаемым x, без наложений
-  function kinSpread(items, a, b) {
-    let e = a; for (const i of items) { i.x = Math.max(i.x, e + i.w / 2); e = i.x + i.w / 2; }
-    e = b; for (let j = items.length - 1; j >= 0; j--) { const i = items[j]; i.x = Math.min(i.x, e - i.w / 2); e = i.x - i.w / 2; }
+  const surStem = (p) => (p.lastName || "").replace(/(ая|а|ий|ый|ой)$/, "");
+  const textW = (t, fs, w = 500) => { oakMeasure.font = `${w} ${fs}px Inter, system-ui, sans-serif`; return oakMeasure.measureText(t).width; };
+  // имя дяди или тёти: точка, под ней имя и фамилия
+  function kinName(u, fs) {
+    const lab = [u.p.firstName, u.p.lastName].filter(Boolean); if (!lab.length) lab.push("?");
+    return { u, p: u.p, kin: true, lab, fs, r: 4, w: Math.max(...lab.map((t) => textW(t, fs))) + fs * 1.6, h: (lab.length * 1.15 + .5) * fs };
   }
-  // дети и внуки дядь и тёть — над землёй, по свободным местам своей стороны (слева родня отца, справа — матери)
-  function kinCrown(L, us, dir) {
-    const { W, G, CX } = OAK, A = dir < 0 ? 16 : CX + 88, B = dir < 0 ? CX - 88 : W - 16, YT = OAK.PY0 + 10;
-    const busy = [...L.values()].map((t) => { const b = oakLabelBox(t.p, t.r, t.kind), w = Math.max(t.r + 5, b.w / 2 + b.fs * .4); return [t.x - w, t.y - t.r - 6, t.x + w, t.y + t.r + b.h + 4]; });
-    if (dir > 0) busy.push([W - 70, OAK.PY0, W, OAK.PY0 + 190]); else busy.push([0, OAK.PY0, 230, OAK.PY0 + 62]); // кнопки
-    const free = (y0, y1) => {
-      let fr = [[A, B]];
-      for (const [x0, a, x1, b] of busy) if (a < y1 && b > y0) fr = fr.flatMap(([p, q]) => x1 <= p || x0 >= q ? [[p, q]] : [[p, x0], [x1, q]].filter(([m, n]) => n - m > 30));
-      return fr;
-    };
-    let deep = 0; const walk = (n, d) => { deep = Math.max(deep, d); n.kids.forEach((c) => walk(c, d + 1)); }; us.forEach((u) => walk(u, 0));
+  // Семья дяди или тёти — столбик имён над землёй: двоюродные, чуть правее их дети и внуки. Растёт снизу вверх, старшие ниже.
+  // Фамилию пишем, только если она не та же, что у родителя строкой ниже. area: { A, B, YT, YB, fs, busy } — где можно ставить.
+  function kinBlocks(L, us, area) {
+    const { A, B, YT, YB, busy } = area, us1 = us.filter((u) => u.all).sort((a, b) => b.all - a.all);
+    let deep = 0; const walk = (n, d) => { deep = Math.max(deep, d); n.kids.forEach((c) => walk(c, d + 1)); }; us1.forEach((u) => walk(u, 0));
     const attempt = (D, k) => {
-      const out = []; let bottom = G - 4, prev = us.map((u) => ({ n: u, x: L.get(u.p.id).x }));
-      for (let d = 1; d <= D; d++) {
-        const row = prev.sort((a, b) => a.x - b.x).flatMap((q) => q.n.kids.map((c, i) => ({ n: c, x: q.x + (i - (q.n.kids.length - 1) / 2) * 60, ...kinBox(c.p, [0, 26, 23, 21][Math.min(d, 3)] * k), more: d === D ? c.all : 0 })));
-        let i = 0, topY = bottom;
-        while (i < row.length) {
-          const H = Math.max(...row.slice(i).map((q) => 2 * q.r + 4 + q.h + (q.more ? MORE_H : 0)));
-          if (bottom - H < YT) return null;
-          let put = 0;
-          for (const [a, b] of free(bottom - H, bottom)) {
-            const line = []; let w = 0; while (i < row.length && w + row[i].w <= b - a) { w += row[i].w; line.push(row[i++]); }
-            kinSpread(line, a, b); put += line.length;
-            const hh = Math.max(0, ...line.map((q) => q.h)); for (const q of line) { q.y = bottom - hh - q.r; out.push(q); }
-          }
-          if (put) { topY = bottom - H; bottom = topY - 12; } else bottom -= 14;
+      const out = [], took = [];
+      for (const u of us1) {
+        const rows = [], fs = area.fs * k, list = (n, d) => n.kids.forEach((c) => {
+          const f1s = d > 1 ? fs * .94 : fs, more = d === D ? c.all : 0, name = [c.p.firstName, surStem(c.p) === surStem(n.p) && c.p.firstName ? "" : c.p.lastName].filter(Boolean).join(" ") || "?";
+          rows.push({ n: c, d, fs: f1s, more, name, dx: 11 + (d - 1) * 17, w: textW(name + (more ? "  ещё " + more : ""), f1s) }); if (d < D) list(c, d + 1);
+        });
+        list(u, 1);
+        const lh = fs * 1.5, pad = fs * .7, w = Math.max(...rows.map((q) => q.dx + 10 + q.w)) + 2 * pad, h = rows.length * lh + 2 * pad - fs * .4, ux = L.get(u.p.id).x;
+        let best = null;
+        for (let yb = YB; yb - h >= YT; yb -= 8) for (let x = A; x + w <= B; x += 6) {
+          // столбик не должен заслонять стебель соседней семьи
+          const c = Math.abs(x + pad - ux) + (YB - yb) * .8 + us1.reduce((q, o) => { const ox = L.get(o.p.id).x; return q + (o !== u && ox > x - 4 && ox < x + w + 4 ? 90 : 0); }, 0); if (best && c >= best.c) continue;
+          if ([...busy, ...took].some(([x0, y0, x1, y1]) => x < x1 && x + w > x0 && yb - h < y1 && yb > y0)) continue;
+          best = { x, yb, c };
         }
-        prev = row;
+        if (!best) return null;
+        const { x, yb } = best; took.push([x - 10, yb - h - 10, x + w + 10, yb + 10]);
+        rows.forEach((q, i) => out.push({ ...q, x: x + pad + q.dx, y: yb - pad - lh * (i + .5) + fs * .2, yb, panel: i ? null : [x, yb - h, w, h] }));
       }
       return out;
     };
-    for (let D = deep; D >= 0; D--) for (const k of [1.12, 1, .88]) {
-      const out = attempt(D, k); if (!out) continue;
-      for (const q of out) L.set(q.n.p.id, { p: q.n.p, x: q.x, y: q.y, r: q.r, kind: "kin", parent: q.n.parent, more: q.more });
-      if (!D) for (const u of us) L.get(u.p.id).more = u.all;
-      return;
+    for (let D = deep; D >= 0; D--) for (const k of D ? (OAK.N ? [1, .95, .9] : [1, .92, .84]) : [1]) {
+      const out = D ? attempt(D, k) : []; if (!out) continue;
+      for (const q of out) L.set(q.n.p.id, { p: q.n.p, x: q.x, y: q.y, r: 3.4, kind: "kin", parent: q.n.parent, more: q.more, lab: [q.name], fs: q.fs, row: true, panel: q.panel, drop: q.d === 1 ? q.yb - q.y : 0, h: 0 });
+      if (!D) for (const u of us1) { const t = L.get(u.p.id); t.more = u.all; }
+      return !us1.length || (D === deep && !!D);
     }
+  }
+  const kinPut = (L, q, x, y) => L.set(q.p.id, { p: q.p, x, y, r: q.r, kind: "kin", parent: q.u.parent, lab: q.lab, fs: q.fs, h: q.h, more: 0 });
+  const kinBusy = (L) => [...L.values()].filter((t) => t.kind !== "kin").map((t) => { const b = oakLabelBox(t.p, t.r, t.kind), w = Math.max(t.r + 5, b.w / 2 + b.fs * .5); return [t.x - w - 6, t.y - t.r - 12, t.x + w + 6, t.y + t.r + b.h + 10]; });
+  // телефон, кнопка «Двоюродные»: в земле родители, их братья и сёстры и деды, над землёй — семьи столбиками
+  function oakLayoutKin(f, { box, pack, HU, HEAD, gens, above }) {
+    const { G, CX, CY, VX, VW } = OAK, us = oakKin(f, new Set(ancestry(f.id).dist.keys()));
+    let L;
+    for (const [lv, A] of [[0, 2], [1, 2], [2, 2], [0, 1], [2, 1]]) {
+      OAK.LV = lv; const v = NLV[lv]; L = new Map();
+      const add = (p, x, y, r, kind, parent, more = 0) => L.set(p.id, { p, x, y, r, kind, parent, more });
+      add(f, CX, CY, v.me, "me", null);
+      let y = CY + v.me + oakLabelBox(f, v.me, "me").h;
+      for (let g = 1; g <= Math.min(A, gens.length); g++) {
+        const r = v.R[g - 1], row = gens[g - 1].map((n) => ({ ...n, r, more: g === Math.min(A, gens.length) ? above(n.p).size : 0, ...box(n.p, r, "root") }));
+        const nm = (dir) => g === 1 ? us.filter((u) => u.side === dir).map((u) => { const q = kinName(u, 16.5); return { ...q, h: q.h + q.r - r }; }) : [];
+        const all = [...nm(-1), ...row, ...nm(1)]; all.forEach((q, i) => { q.x = VX + (i + .5) / all.length * VW; });
+        for (const line of pack(all)) {
+          y += r + 12;
+          for (const q of line) if (q.kin) kinPut(L, q, q.x, y); else add(q.p, q.x, y, r, "root", q.parent, q.more);
+          y += r + Math.max(...line.map((q) => q.h)) + (line.some((q) => q.more) ? MORE_H : 0);
+        }
+      }
+      const bottom = Math.max(y + 14, G + 90), ft = OAK.FT = bottom - HU; OAK.FH = HU;
+      OAK.BY = CY - v.me - 10; OAK.TY = Math.min(OAK.BY - 140, Math.max(ft + HEAD + 14, G - (G - ft) * .64));
+      OAK.SY = (G - ft) / (G - OAK.PY0); OAK.SX = oakSX(OAK.SY);
+      const busy = [...kinBusy(L), [CX - 84, OAK.TY - 26, CX + 80, G]];
+      const ok = [-1, 1].map((dir) => { const s = us.filter((u) => u.side === dir); return !s.length || kinBlocks(L, s, { A: dir < 0 ? VX + 6 : CX + 8, B: dir < 0 ? CX - 8 : VX + VW - 6, YT: ft + HEAD, YB: G - 14, fs: 16.5, busy }); });
+      if (ok.every(Boolean)) break;
+    }
+    return L;
   }
   function oakLayout(f) {
     if (OAK.N) return oakLayoutNarrow(f);
@@ -2987,16 +3007,16 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
         const us = kin.filter((u) => u.side === dir), par = L.get(dir < 0 ? f.fatherId : f.motherId); if (!par) continue;
         const pw = Math.max(par.r + 4, oakLabelBox(par.p, par.r, "root").w / 2 + 6), lo = dir < 0 ? 14 : CX + 8, hi = dir < 0 ? CX - 8 : W - 14;
         let slots = dir < 0 ? [[lo, par.x - pw], [par.x + pw, hi]] : [[par.x + pw, hi], [lo, par.x - pw]], y = rowY, i = 0;
-        const its = us.map((u) => ({ u, ...kinBox(u.p, 28) }));
+        const its = us.map((u) => kinName(u, 14.5));
         while (i < its.length) {
           let hh = 0;
           for (const [a, b] of slots) {
             const line = []; let w = 0; while (i < its.length && (w + its[i].w <= b - a || (!line.length && slots.length === 1))) { w += its[i].w; line.push(its[i++]); }
             const gap = (b - a - w) / (line.length + 1); let x = a + gap;
-            for (const q of line) { add(q.u.p, x + q.w / 2, y, q.r, "kin", q.u.parent); x += q.w + gap; hh = Math.max(hh, q.h); }
+            for (const q of line) { kinPut(L, q, x + q.w / 2, y - 12); x += q.w + gap; hh = Math.max(hh, q.h); }
           }
-          if (hh) rowB = Math.max(rowB, y + 28 + hh);
-          y = rowB + 28 + 14; slots = [[lo, hi]];
+          if (hh) rowB = Math.max(rowB, y - 8 + hh);
+          y = rowB + 30; slots = [[lo, hi]];
         }
       }
     }
@@ -3061,7 +3081,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
     if (spouse) add(spouse, CX + Math.max(172, (oakLabelBox(f, 50, "me").w + oakLabelBox(spouse, 30, "spouse").w) / 2 + 18), 606, 30, "spouse", f.id);
-    for (const dir of [-1, 1]) { const us = kin.filter((u) => u.side === dir && L.has(u.p.id)); if (us.length) kinCrown(L, us, dir); }
+    for (const dir of [-1, 1]) { const us = kin.filter((u) => u.side === dir && L.has(u.p.id)); if (!us.length) continue;
+      const area = { A: dir < 0 ? 14 : CX + 88, B: dir < 0 ? CX - 88 : W - 14, YT: OAK.PY0 + 14, YB: G - 14, fs: 14.5 };
+      kinBlocks(L, us, { ...area, busy: [...kinBusy(L), dir > 0 ? [W - 70, OAK.PY0, W, OAK.PY0 + 190] : [0, OAK.PY0, 230, OAK.PY0 + 62]] }); }
     return L;
   }
 
@@ -3319,6 +3341,19 @@ void main() {
     }).catch(() => {});
   }
 
+  // дяди, тёти, двоюродные: точка и имя, без портрета
+  function oakKinContent(n, t) {
+    const fs = t.fs, label = sv("text", { class: "lbl", "text-anchor": t.row ? "start" : "middle", "font-size": f1(fs) });
+    const x = t.row ? t.r + 6 : 0, y0 = t.row ? -t.r + fs * .35 : fs * 1.05;
+    t.lab.forEach((s, i) => label.append(sv("tspan", { x: f1(x), y: f1(y0 + i * 1.15 * fs) }, document.createTextNode(s))));
+    if (t.more) label.append(sv("tspan", { class: "more", ...(t.row ? {} : { x: 0, dy: "1.15em" }) }, document.createTextNode((t.row ? "  " : "") + "ещё " + t.more)));
+    const w = Math.max(...t.lab.map((s) => textW(s, fs))) + (t.row && t.more ? textW("  ещё " + t.more, fs, 600) : 0);
+    n.disk = sv("circle", { class: "dot", r: OAK.R0 }); n.own = sv("g", {}); n.fs = fs; n.sig = null;
+    n.lbl = sv("g", {}, n.own, sv("rect", { x: f1(t.row ? -t.r - 4 : -w / 2 - 4), y: f1(t.row ? -t.r - fs * .72 : -14), width: f1(w + 18), height: f1(t.row ? fs * 1.44 : t.h + 14), fill: "transparent" }), label);
+    n.rows = t.lab.map((s, i) => [textW(s, fs), y0 + (i * 1.15 - .35) * fs]);
+    if (t.more && !t.row) n.rows.push([textW("ещё " + t.more, fs, 600), y0 + (t.lab.length * 1.15 - .35) * fs]);
+    n.inner.replaceChildren(n.disk, n.lbl);
+  }
   function oakMedalContent(n) {
     const p = n.p, R = OAK.R0, cid = "oakc" + hashStr(p.id);
     const v = avOf(p), ph = v && v.ph, g = v && v.a ? avGeom(v) : null;
@@ -3400,7 +3435,12 @@ void main() {
       e.el.style.opacity = e.op.toFixed(3);
       if (e.kind === "spouse") e.p1.setAttribute("d", `M ${f1(a.x + a.r * .9)} ${f1(a.y + 12)} Q ${f1((a.x + n.cur.x) / 2)} ${f1(Math.max(a.y, n.cur.y) + 34)} ${f1(n.cur.x - n.cur.r)} ${f1(n.cur.y + 4)}`);
       // к дяде или тёте корень идёт от общего предка вверх
-      else if (e.kind === "root") setRoot(e, rootGeom(e.up ? edgeG("root", n.cur, a, e.w) : edgeG("root", a, n.cur, e.w), e.seed));
+      else if (e.kind === "root") setRoot(e, rootGeom(e.up ? edgeG("root", n.cur, a, e.w).map((q, i) => i > 7 ? q * .45 : q) : edgeG("root", a, n.cur, e.w), e.seed));
+      else if (e.kind === "kin") {
+        // стебель от дяди или тёти к столбику, от него веточка к имени
+        const c = n.cur, x0 = c.x - (e.deep ? 17 : 11), yb = c.y + (n.drop || 0), y1 = a.y - a.r;
+        e.p1.setAttribute("d", (e.deep ? `M ${f1(x0)} ${f1(y1)}` : `M ${f1(a.x)} ${f1(y1)} V ${f1(Math.min(y1, yb + 70))} C ${f1(a.x)} ${f1(Math.min(y1, yb + 35))} ${f1(x0)} ${f1(yb + 35)} ${f1(x0)} ${f1(yb)}`) + ` V ${f1(c.y + 6)} Q ${f1(x0)} ${f1(c.y)} ${f1(x0 + 6)} ${f1(c.y)} H ${f1(c.x - c.r)}`);
+      }
       else { e.p1.setAttribute("d", edgeD(e.kind, a, n.cur, e.w)); if (e.p2) e.p2.setAttribute("d", edgeWhite(e.kind, a, n.cur, e.w)); }
     }
     const v = oak.vb, top = lerp(v.from[0], v.to[0], k), h = lerp(v.from[1], v.to[1], k);
@@ -3678,7 +3718,7 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Полупрозрачные — дяди и тёти, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Имена без портретов — дяди и тёти, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           el("div", { class: "oak-tl" }, oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           oak.kin = el("button", { type: "button", class: "oak-kin", hidden: true, onclick: () => { if (OAK.N) oak.kinN = oak.kinN === state.focus ? null : state.focus; else oak.kinOn = oak.kinOn === false; renderOak(); oakZoomReset(true); } })),
@@ -3736,14 +3776,21 @@ void main() {
       n.g.setAttribute("class", "oak-medal " + t.kind + (t.p.gender === "f" ? " f" : t.p.gender === "m" ? " m" : ""));
       const rel = t.kind === "kin" && kinWord(f.id, id); if (n.tt) n.tt.remove(); n.tt = rel ? sv("title", {}, document.createTextNode(rel.word)) : null; if (n.tt) n.g.prepend(n.tt);
       n.g.setAttribute("aria-label", fullName(t.p) + (rel ? ", " + rel.word : "") + (t.more ? `. Дальше ещё ${t.more}, нажмите, чтобы открыть` : ""));
-      if (kindChanged || n.sig !== [t.p.firstName, t.p.middleName, t.p.lastName, t.p.maidenName, years(t.p), avKey(t.p), t.kind, t.r, OAK.N, OAK.LV, t.more].join("|")) { n.lr = t.r; oakMedalContent(n); }
+      n.row = !!t.row; n.drop = t.drop;
+      if (t.kind === "kin") { n.lr = t.r; oakKinContent(n, t); }
+      else if (kindChanged || n.sig !== [t.p.firstName, t.p.middleName, t.p.lastName, t.p.maidenName, years(t.p), avKey(t.p), t.kind, t.r, OAK.N, OAK.LV, t.more].join("|")) { n.lr = t.r; oakMedalContent(n); }
       const leafy = false;
       if (leafy && !n.leaf) { n.leaf = leafCluster(id, t.p); n.leaf.style.opacity = 0; oak.L.leaves.append(n.leaf); }
       n.to = { x: t.x, y: t.y, r: t.r, op: 1, lop: leafy ? 1 : 0 };
       oak.L.medals.append(n.g); // порядок: ствол сверху остальных
     }
-    oakGlowFit([...oak.yrGlows, ...[...L].map(([id, t]) => {
+    for (const [id, t] of L) if (t.row) oak.nodes.get(id).glow.replaceChildren();
+    oakGlowFit([...oak.yrGlows, ...[...L].filter(([, t]) => !t.row || t.panel).map(([id, t]) => {
       const n = oak.nodes.get(id);
+      if (t.panel) {
+        const [x, y, w, h] = t.panel, q = t.fs, rows = [[w - 1.5 * q, y + q * 1.1 - t.y - t.r], [w - 1.5 * q, y + h - q * 1.1 - t.y - t.r]], cx = x + w / 2 - t.x;
+        return { x: t.x + cx, y: t.y + t.r, rows, fs: q, put: (e) => { const im = oakGlow(cx, rows, q, Math.max(.3, e)); im.classList.add("kinpanel"); n.glow.replaceChildren(im); } };
+      }
       return { x: t.x, y: t.y + t.r, rows: n.rows, fs: n.fs, put: (e) => { n.glow.replaceChildren(oakGlow(0, n.rows, n.fs, e)); n.own.replaceChildren(oakGlow(0, n.rows, n.fs, e)); } };
     })]);
     const meNode = oak.nodes.get(f.id); if (meNode) oak.L.medals.append(meNode.g);
@@ -3757,7 +3804,8 @@ void main() {
       let e = oak.edges.get(key);
       if (!e) {
         e = { id, parent: t.parent, kind, up, op: 0 };
-        if (kind === "spouse") e.el = e.p1 = sv("path", { class: "oak-marry" });
+        if (kind === "kin") { e.p1 = sv("path", { class: "kin-line" }); e.el = sv("g", { class: "oak-limb" }, e.p1); }
+        else if (kind === "spouse") e.el = e.p1 = sv("path", { class: "oak-marry" });
         else if (kind === "root") {
           e.pl = sv("path", { class: "r-lets" }); e.p1 = sv("path", { class: "dk r-body" }); e.ps = sv("path", { class: "r-sh" }); e.ph = sv("path", { class: "r-hl" }); e.pr = sv("path", { class: "r-hair" });
           e.el = sv("g", { class: "oak-limb root" + (up ? " kinr" : "") }, e.pl, e.p1, e.ps, e.ph, e.pr); e.seed = hashStr(key);
@@ -3765,6 +3813,7 @@ void main() {
         else { e.p1 = sv("path", { class: "dk" }); e.el = sv("g", { class: "oak-limb " + kind }, e.p1); e.p2 = sv("path", { class: "wt" }); e.el.append(e.p2); }
         (kind === "root" ? oak.L.roots : oak.L.branches).append(e.el); oak.edges.set(key, e);
       }
+      if (kind === "kin") e.deep = !t.drop;
       // толщина ветки — по числу потомков; ветви ушедших суше и светлее
       const nd = oakDesc(id); e.w = kind === "root" ? 1 : 1 + Math.min(1.4, nd * .14);
       if (e.el.classList) e.el.classList.toggle("dry", !!t.p.deathDate);
@@ -3773,7 +3822,7 @@ void main() {
     for (const [key, e] of oak.edges) if (!want.has(key)) { e.op0 = e.op; e.op1 = 0; e.el.classList.remove("hl"); }
     // рамка: верх по самой высокой ветви, низ по самому глубокому корню
     const top = OAK.G - (OAK.G - OAK.PY0) * OAK.SY; let bot = OAK.G + 90;
-    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + oakLabelBox(t.p, t.r, t.kind).h + 18);
+    for (const t of L.values()) bot = Math.max(bot, t.y + t.r + (t.kind === "kin" ? t.h : oakLabelBox(t.p, t.r, t.kind).h) + 18);
     oak.dusk.setAttribute("y", f1(top - 10)); oak.dusk.setAttribute("height", f1(OAK.G - top + 27));
     const target = OAK.N ? [OAK.FT, OAK.FH] : [top, bot - top];
     oak.vb = { from: oak.vb ? oak.vb.cur : target, to: target, cur: oak.vb ? oak.vb.cur : target };
