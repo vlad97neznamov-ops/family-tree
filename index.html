@@ -2918,7 +2918,6 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     return us.map((u) => ({ ...build(u.p, [u.via.fatherId, u.via.motherId].find((x) => x && P(x) && (u.p.fatherId === x || u.p.motherId === x)) || u.via.id), side: u.side }));
   }
   const kinCount = (f) => oakKin(f, new Set([f.id, ...ancestry(f.id).dist.keys()])).reduce((a, u) => a + 1 + u.all, 0);
-  const surStem = (p) => (p.lastName || "").replace(/(ая|а|ий|ый|ой)$/, "");
   const textW = (t, fs, w = 500) => { oakMeasure.font = `${w} ${fs}px Inter, system-ui, sans-serif`; return oakMeasure.measureText(t).width; };
   // имя дяди или тёти: точка, под ней имя и фамилия
   function kinName(u, fs) {
@@ -2926,7 +2925,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     return { u, p: u.p, kin: true, lab, fs, r: 4, w: Math.max(...lab.map((t) => textW(t, fs))) + fs * 1.6, h: (lab.length * 1.15 + .5) * fs };
   }
   // Семья дяди или тёти — росток берёзки над землёй: двоюродные сидят на его ветках, их дети — на веточках от той же ветки.
-  // Старшие ниже. Фамилию пишем, только если она не та же, что у родителя. area: { A, B, YT, YB, fs, busy } — где можно ставить.
+  // Старшие ниже. На веточках только имена, без фамилий: полное имя — в карточке человека. area: { A, B, YT, YB, fs, busy } — где можно ставить.
   function kinSaplings(L, us, area) {
     const { A, B, YT, YB, busy } = area, us1 = us.filter((u) => u.all).sort((a, b) => b.all - a.all);
     let deep = 0; const walk = (n, d) => { deep = Math.max(deep, d); n.kids.forEach((c) => walk(c, d + 1)); }; us1.forEach((u) => walk(u, 0));
@@ -2937,7 +2936,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       for (const c of u.kids) {
         const s = mode > 1 ? mode - 2 : acc[0] <= acc[1] ? 0 : 1;
         (function put(n, par, d) {
-          const fs = d > 1 ? fs0 * .94 : fs0, more = d === D ? n.all : 0, lab = [n.p.firstName, surStem(n.p) === surStem(par.p) && n.p.firstName ? "" : n.p.lastName].filter(Boolean); if (!lab.length) lab.push("?");
+          const fs = d > 1 ? fs0 * .94 : fs0, more = d === D ? n.all : 0, lab = [n.p.firstName || n.p.lastName || "?"];
           const w = Math.max(...lab.map((t) => textW(t, fs)), more ? textW("ещё " + more, fs, 600) : 0), h = ((lab.length + (more ? 1 : 0)) * 1.15 + .25) * fs, dx = (OAK.N ? 11 : 13) + (d - 1) * (OAK.N ? 3 : 9) + rnd() * (OAK.N ? 4 : 14);
           acc[s] += h + fs0 * gap * (.85 + rnd() * .3); ext[s] = Math.max(ext[s], dx + w + (OAK.N ? 5 : 13) + Math.max(0, bend * (s ? 1 : -1)));
           items.push({ n, par: par.p.id, d, fs, more, lab, w, h, s, dx, up: acc[s] });
