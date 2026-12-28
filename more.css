@@ -144,3 +144,5 @@ a.ct:hover b { color: var(--accent); }
 .ct-add .ct-ico { width: 26px; height: 26px; } .ct-add .ct-ico svg { width: 14px; height: 14px; }
 @media (max-width: 520px) { .ct-edit { grid-template-columns: 34px minmax(0, 1fr) auto; } .ct-edit input { grid-column: 2 / -1; grid-row: 2; } }
 @media (pointer: coarse) { .ct-i .ct-ico { width: 34px; height: 34px; } .ct-i .ct-ico svg { width: 18px; height: 18px; } .ct-icons { gap: 10px; } }
+
+.ck-dads { margin: 8px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
