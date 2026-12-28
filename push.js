@@ -47,7 +47,7 @@
   function dialog() {
     if (dlg) return dlg;
     dlg = el("dialog", { id: "pushdlg", class: "wide" }, el("form", { method: "dialog", class: "stack" },
-      el("h2", { text: "Напоминания на телефон" }), el("div", { class: "dlg-body" }),
+      el("h2", { text: "Напоминания" }), el("div", { class: "dlg-body" }),
       el("div", { class: "formfoot" }, el("span", { class: "formerr", role: "alert" }), el("div", { class: "actions" }, el("button", { type: "submit" }, "Закрыть")))));
     document.body.append(dlg);
     return dlg;
@@ -55,6 +55,8 @@
   const err = (t) => { dialog().querySelector(".formerr").textContent = t || ""; };
   const ERR = { bad_endpoint: "Этот браузер не поддерживает уведомления сайта.", too_many: "Слишком много запросов. Попробуйте через час.", too_often: "Пробное уведомление уже отправлено — подождите полминуты.", not_subscribed: "Сначала включите напоминания." };
   const errText = (e) => ERR[e && (e.code || e.message)] || (e && e.message === "Failed to fetch" ? "Нет связи с интернетом." : "Не получилось: " + ((e && e.message) || e));
+
+  const mailBox = () => (FT.mailBox ? FT.mailBox() : ""); // письмо раз в месяц (mail.js)
 
   async function open() {
     const d = dialog(), body = d.querySelector(".dlg-body"); err("");
@@ -66,11 +68,11 @@
         el("b", { text: "На iPhone сначала сохраните сайт на экран «Домой»:" }),
         el("ol", {}, el("li", {}, "В Safari нажмите ", el("b", { text: "Поделиться ⬆︎" }), " внизу экрана."), el("li", {}, "Выберите ", el("b", { text: "«На экран „Домой“»" }), " → «Добавить»."),
           el("li", {}, "Откройте древо ", el("b", { text: "иконкой с берёзой" }), " и нажмите здесь же «Напоминания на телефон»."))),
-        el("p", { class: "meta", text: "Нужна iOS 16.4 или новее. В обычной вкладке Safari Apple уведомления сайтов не разрешает." }));
+        el("p", { class: "meta", text: "Нужна iOS 16.4 или новее. В обычной вкладке Safari Apple уведомления сайтов не разрешает." }), mailBox());
       return;
     }
     if (!supported()) {
-      body.replaceChildren(intro, el("p", { class: "push-warn", text: "Этот браузер не умеет показывать уведомления сайтов. Откройте древо в Chrome, Яндекс Браузере или Safari (на iPhone — с экрана «Домой»). А ещё можно получать напоминания в семейном чате Telegram — спросите Влада." }));
+      body.replaceChildren(intro, el("p", { class: "push-warn", text: "Этот браузер не умеет показывать уведомления сайтов. Откройте древо в Chrome, Яндекс Браузере или Safari (на iPhone — с экрана «Домой»). А ещё можно получать напоминания в семейном чате Telegram — спросите Влада." }), mailBox());
       return;
     }
     const pr = pref();
@@ -133,7 +135,7 @@
       el("div", { class: "push-sec" }, el("div", {}, el("b", { text: "Кто вы? " }), el("span", { class: "meta", text: "Чтобы присылать даты именно вашей родни." })), whoBox),
       el("div", { class: "push-sec" }, el("b", { text: "Чьи даты присылать" }), radio("kin", "Только моей родни"), radio("all", "Всей семьи в древе"), kinNote),
       el("div", { class: "push-sec" }, el("b", { text: "Что присылать" }), check(dates, "Дни рождения и памятные даты (и за 3 дня до дня рождения)", (v) => { dates = v; }), check(question, "Вопрос недели — по понедельникам", (v) => { question = v; })),
-      state0, el("div", { class: "push-btns" }, btnOn, btnTest, btnOff), admin);
+      state0, el("div", { class: "push-btns" }, btnOn, btnTest, btnOff), admin, mailBox());
   }
 
   async function enable(o) {

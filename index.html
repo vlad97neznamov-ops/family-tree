@@ -1085,7 +1085,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
     <details class="rel" id="f-soc">
       <summary>Как связаться <span class="hint" id="f-socsum"></span></summary>
       <div class="relbody">
-        <div class="hint">Нажмите на нужный значок и впишите номер, почту или ссылку. Контакты видны только родственникам с кодом, гостям сайта они не показываются.</div>
+        <div class="hint">Нажмите на нужный значок и впишите номер, почту или ссылку. Контакты видны только родственникам с кодом, гостям сайта они не показываются. На почту раз в месяц приходит письмо с датами родни, отписаться можно прямо в нём.</div>
         <div id="f-contacts"></div>
         <div class="ct-bar" id="f-contactadd"></div>
       </div>
@@ -1232,7 +1232,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <section><h3>Удобство</h3>
         <div class="trow"><button type="button" id="btn-simple" class="tool" aria-pressed="false">Простой вид</button><span class="meta">Меньше вкладок и кнопок, всё крупнее и спокойнее</span></div>
         <div class="trow"><button type="button" id="btn-install" class="tool" hidden>📱 На экран телефона</button><span class="meta">Иконка с берёзой рядом с приложениями, работает и без интернета</span></div>
-        <div class="trow"><button type="button" class="tool" data-open="push">🔔 Напоминания на телефон</button><span class="meta">Дни рождения и памятные даты вашей родни, вопрос недели</span></div>
+        <div class="trow"><button type="button" class="tool" data-open="push">🔔 Напоминания на телефон и почту</button><span class="meta">Дни рождения и памятные даты вашей родни, вопрос недели</span></div>
       </section>
       <section><h3>Собрать историю семьи</h3>
         <div class="trow"><button type="button" id="btn-tasks" class="tool">✅ Мои задачи</button><span class="meta">Что именно вы можете вспомнить или найти</span></div>
@@ -5862,7 +5862,7 @@ void main() {
       photoIn, photoGrid,
       el("button", { type: "button", style: "align-self:flex-start", onclick: () => photoIn.click() }, "📷 Добавить фото"),
       el("h3", { text: "Как с вами связаться" }),
-      inp("contact", "Телефон, почта или мессенджер", { placeholder: "Если захотите, чтобы вам перезвонили и расспросили подробнее" }, "Это увидят только родные, которые ведут древо."),
+      inp("contact", "Телефон, почта или мессенджер", { placeholder: "Если захотите, чтобы вам перезвонили и расспросили подробнее" }, "Это увидят только родные, которые ведут древо. На почту раз в месяц будет приходить письмо с датами родни, отписаться можно в нём же."),
       status, send);
     box.replaceChildren(
       el("div", {}, el("a", { href: SITE, class: "chip", onclick: (e) => { e.preventDefault(); closeAnketa(); } }, "← Открыть древо")),
@@ -6177,7 +6177,7 @@ void main() {
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
   try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "fan", "map", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
-  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=|tasks$|chat(=|$))/.test(h0)) state.focus = decodeURIComponent(h0);
+  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=|tasks$|pismo=|chat(=|$))/.test(h0)) state.focus = decodeURIComponent(h0);
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
@@ -6238,6 +6238,7 @@ void main() {
 <script src="vendor/qrcode.js" defer></script>
 <script src="more.js"></script>
 <script src="push.js"></script>
+<script src="mail.js"></script>
 <script src="chat.js"></script>
 <script src="tasks.js"></script>
 
