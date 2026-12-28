@@ -415,7 +415,7 @@ body.simple .sapling image { animation: none; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
 .tl-ev { stroke: #fff; stroke-width: 1.2; stroke-opacity: .6; stroke-linecap: round; }
 .tl-rt { fill: #8a5cc2; stroke: #fff; stroke-width: 1; } .tl-rt.down { fill: #c2503f; } .tl-rt.diff { fill: #c98a1b; }
-.tl-war { fill: #d8231a; fill-opacity: .24; } .tl-war.big { fill-opacity: .55; }
+.tl-war path { fill-opacity: .27; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -4118,12 +4118,20 @@ void main() {
     // войны — ствол краснеет от начала до конца войны; если войн несколько сразу, оттенок берём по самой большой
     const wars = WARS.filter((w) => w[0] <= e && (w[1] || NOW) >= b);
     const warLvl = (Y) => wars.reduce((m, w) => w[0] <= Y && (w[1] || NOW) >= Y ? Math.max(m, w[3] ? 2 : 1) : m, 0);
-    for (let Y = b; Y <= e;) {
-      const lv = warLvl(Y), from = Y; while (Y <= e && warLvl(Y) === lv) Y++;
-      if (!lv) continue;
-      const y0 = tl.y(Math.max(b, from - .5)), y1 = tl.y(Math.min(e, Y - .5)), n = Math.max(1, Math.ceil((y0 - y1) / 8)), L = [], R = [];
-      for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n, x = xOf(y), hw = birchHW(y); R.push(f1(x + hw) + " " + f1(y)); L.unshift(f1(x - hw) + " " + f1(y)); }
-      layer.prepend(sv("path", { class: "tl-war" + (lv > 1 ? " big" : ""), d: "M " + R.concat(L).join(" L ") + "Z" }));
+    // края размыты: по высоте цвет плавно нарастает и гаснет вокруг границ войны, к бокам ствола слабеет
+    const runs = [];
+    for (let Y = b; Y <= e;) { const lv = warLvl(Y), from = Y; while (Y <= e && warLvl(Y) === lv) Y++; if (lv) runs.push([tl.y(Math.max(b, from - .5)), tl.y(Math.min(e, Y - .5)), lv > 1 ? .62 : .3]); }
+    if (runs.length) {
+      const F = 30, T0 = TY - F / 2, soft = (t) => (t = Math.max(0, Math.min(1, t)), t * t * (3 - 2 * t));
+      const at = (y) => runs.reduce((m, [y0, y1, a]) => Math.max(m, a * soft((F / 2 - Math.max(y - y0, y1 - y)) / F) / soft((F / 2 + (y0 - y1) / 2) / F)), 0);
+      const n = Math.ceil((BY - T0) / 3), grad = sv("linearGradient", { id: "warGrad", gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: T0, y2: BY }), g = sv("g", { class: "tl-war", "data-runs": runs.length }, grad);
+      for (let i = 0; i <= n; i++) grad.append(sv("stop", { offset: (i / n).toFixed(4), "stop-color": "#d8231a", "stop-opacity": at(T0 + (BY - T0) * i / n).toFixed(3) }));
+      for (const k of [1.12, .96, .8, .6]) {
+        const L = [], R = [];
+        for (let y = T0; y <= BY; y += 8) { const x = xOf(y), hw = birchHW(y) * k; R.push(f1(x + hw) + " " + f1(y)); L.unshift(f1(x - hw) + " " + f1(y)); }
+        g.append(sv("path", { fill: "url(#warGrad)", d: "M " + R.concat(L).join(" L ") + "Z" }));
+      }
+      layer.prepend(g);
     }
     // события страны — короткие насечки слева, семейные — точки на коре
     for (const [Y] of EVENTS) if (Y > b && Y < e && Y % tick === 0) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
