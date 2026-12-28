@@ -619,6 +619,9 @@ button:hover { border-color: var(--line-strong); }
 button:active { transform: scale(.98); }
 button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
 button.primary:hover { filter: none; background: #000; }
+/* «К себе»: в шапке, потому что она всегда на виду, а на самом древе кнопка закрывала бы людей */
+#btn-me { flex: none; background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; white-space: nowrap; }
+#btn-me[hidden] { display: none; }
 button.ghostbtn, #btn-rel, #btn-logout { background: transparent; border-color: transparent; color: var(--accent); }
 #btn-rel:hover, #btn-logout:hover { background: var(--accent-soft); }
 .chip { background: var(--bg); border-color: transparent; padding: 4px 12px; }
@@ -714,6 +717,12 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
   .oak-zoom button { width: 34px; height: 34px; }
   .hero .sub { display: none; }
   .nav .tabs { order: 3; width: 100%; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .nav:has(#btn-me:not([hidden])) .tabs { flex: 1 1 60%; width: auto; min-width: 0; }
+  .nav:has(#btn-me:not([hidden])) .tabs button { padding-inline: 8px; }
+  .nav:has(#btn-me.tight:not([hidden])) .nav-in { column-gap: 6px; }
+  .nav:has(#btn-me.tight:not([hidden])) .tabs button { padding-inline: 5px; }
+  #btn-me.tight { padding-inline: 10px; }
+  #btn-me { order: 4; padding: 7px 12px; font-size: 13.5px; }
   .nav .tabs::-webkit-scrollbar { display: none; }
   .nav .tabs button { flex: 1 0 auto; padding: 7px 12px; font-size: 13.5px; }
   .nav-actions { order: 2; margin-left: auto; }
@@ -987,6 +996,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <button data-view="faces" class="t2" aria-pressed="false">Кто это?</button>
       <button type="button" class="tab-more" id="tab-more" aria-haspopup="menu" aria-expanded="false">Ещё ▾</button>
     </div>
+    <button id="btn-me" type="button" hidden>↩ К себе</button>
     <div class="nav-actions">
       <div class="search">
         <input id="q" type="search" placeholder="Найти человека" autocomplete="off" aria-label="Найти человека">
@@ -1993,6 +2003,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const to = off ? $("side-show") : $("side").querySelector(".side-hide"); if (to) to.focus({ preventScroll: true });
   }
   $("side-show").addEventListener("click", () => sideToggle(false));
+  $("btn-me").addEventListener("click", () => toMe());
 
   // дети по матерям (отцам), сводные по одному родителю — отдельно от родных
   const kidLinks = (p, links) => manyFamilies(p) ? familiesOf(p).map((x) => { const n = links("Дети, " + familyWord(p, x), x.kids); if (n) n.classList.add("fam-links", "fam-" + x.c); return n; }) : [links("Дети", childrenOf(p.id))];
@@ -2053,7 +2064,8 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     else if (me) {
       const r = kinWord(me, p.id);
       kin = el("div", { class: "kin" }, el("div", { class: "meta", text: "Кем приходится вам" }), el("b", { text: r ? r.word : "связь пока не найдена" }),
-        r ? el("button", { class: "chip", type: "button", onclick: () => openRel(p.id, me) }, "Показать цепочку") : null);
+        el("div", { class: "links" }, r ? el("button", { class: "chip", type: "button", onclick: () => openRel(p.id, me) }, "Показать цепочку") : null,
+          el("button", { class: "chip to-me", type: "button", onclick: () => toMe() }, "↩ Вернуться к себе")));
     } else kin = el("div", { class: "kin muted" },
       el("div", { class: "meta", text: "Отметьте себя в древе, и у каждого родственника будет видно, кем он вам приходится." }),
       el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
@@ -2105,6 +2117,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     $("btn-history").hidden = !state.canWrite;
     if (FT.renderQuestion) FT.renderQuestion();
     $("btn-rel").hidden = state.people.size < 2;
+    renderMeBtn();
     if (!state.people.size) return renderEmpty();
     if (!P(state.focus)) {
       // start from whoever has the most known ancestors (the youngest generation), not just the last name alphabetically
@@ -2214,6 +2227,28 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     state.me = id;
     try { if (id) localStorage.setItem("ft-me", id); else localStorage.removeItem("ft-me"); } catch (e) {}
     render();
+  }
+
+  // «Вернуться к себе»: себя сайт знает по личной ссылке или по отметке «Это я»
+  const awayFromMe = () => !!P(state.me) && state.focus !== state.me;
+  function renderMeBtn() {
+    const b = $("btn-me"), me = P(state.me);
+    // тем, кто вошёл, но себя не отметил, кнопка сначала поможет себя найти
+    b.hidden = !state.people.size || state.view === "photos" || state.view === "faces" || (me ? !awayFromMe() : !state.canWrite);
+    b.textContent = me ? "↩ К себе" : "Найти себя";
+    b.classList.remove("tight");
+    if (me && !b.hidden) { // узкий телефон или «Крупнее»: вкладка «Ещё» не должна уезжать за край
+      const t = b.previousElementSibling;
+      if (t.scrollWidth > t.clientWidth) { b.classList.add("tight"); b.textContent = "↩ Я"; }
+    }
+    b.setAttribute("aria-label", me ? "Вернуться к себе" : "Найти себя");
+    b.title = me ? "Вернуться к себе: " + shortName(me) : "Отметить, кто вы в этом древе";
+  }
+  function toMe() {
+    if (!P(state.me)) return openMe(toMe);
+    if (!awayFromMe()) return;
+    state.hl = null; oak.trail = []; oak.kinN = null;
+    if (state.view === "oak") oakGo(state.me); else setFocus(state.me);
   }
 
   // ---------- canvas: предки, потомки, всё древо ----------
@@ -5771,8 +5806,8 @@ void main() {
   }
 
   // ---------- «Кто вы?» и ближайшие даты ----------
-  function openMe() {
-    pickOne($("me-pick"), { value: state.me, placeholder: "Ваша фамилия или имя", onPick: (id) => { if (id) { setMe(id); $("medlg").close(); } } });
+  function openMe(then) {
+    pickOne($("me-pick"), { value: state.me, placeholder: "Ваша фамилия или имя", onPick: (id) => { if (id) { setMe(id); $("medlg").close(); if (typeof then === "function") then(); } } });
     $("medlg").showModal();
     setTimeout(() => { const q = $("me-pick").querySelector("input"); if (q && !q.hidden) q.focus(); }, 50);
   }
