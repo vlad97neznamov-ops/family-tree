@@ -165,3 +165,9 @@ a.ct:hover b { color: var(--accent); }
 .tk-pics { display: flex; flex-wrap: wrap; gap: 8px; } .tk-pics img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; display: block; }
 .tk-pics span { position: relative; } .tk-pics span button { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; line-height: 1; }
 .tk details .tk-card { margin-top: 12px; }
+
+/* Письмо раз в месяц (окно «Напоминания») */
+.mail-sec { border-top: 1px solid rgb(0 0 0 / .1); padding-top: 14px; margin-top: 10px; }
+.mail-sec p { margin: 0; }
+.mail-sec input[type="email"] { flex: 1 1 200px; min-width: 0; }
+.mail-sec .push-admin { display: grid; gap: 6px; margin-top: 6px; overflow-wrap: anywhere; }
