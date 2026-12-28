@@ -416,6 +416,10 @@ body.simple .sapling image { animation: none; }
 .tl-ev { stroke: #fff; stroke-width: 1.2; stroke-opacity: .6; stroke-linecap: round; }
 .tl-rt { fill: #8a5cc2; stroke: #fff; stroke-width: 1; } .tl-rt.down { fill: #c2503f; } .tl-rt.diff { fill: #c98a1b; }
 .tl-war path { fill-opacity: .27; }
+.tl-war { transition: opacity .35s ease; } .oak-wrap.nowar .tl-war { opacity: 0; }
+.oak-warbtn { position: absolute; right: 12px; top: 148px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 17px; background: rgb(255 255 255 / .9); box-shadow: 0 2px 8px rgb(0 0 0 / .2); color: #1d1d1f; font: 600 13px var(--f-body); cursor: pointer; }
+.oak-warbtn[hidden] { display: none; } .oak-wrap.narrow .oak-warbtn { top: 54px; }
+.oak-warbtn::before { content: ""; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid #8e8e93; } .oak-warbtn[aria-pressed="true"]::before { border-color: #cf2e26; background: #cf2e26; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -4009,7 +4013,7 @@ void main() {
     wrap.addEventListener("gesturestart", (e) => { if (pts.size) return; e.preventDefault(); gs = 1; });
     wrap.addEventListener("gesturechange", (e) => { if (pts.size || !oak.z) return; e.preventDefault(); const [x, y] = local(e); oakZoomAt(e.scale / gs, x, y, false); gs = e.scale; });
     wrap.addEventListener("pointerdown", (e) => {
-      if (!oak.z || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".oak-zoom, .oak-tip, .oak-tl")) return;
+      if (!oak.z || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".oak-zoom, .oak-warbtn, .oak-tip, .oak-tl")) return;
       pts.set(e.pointerId, local(e)); start = snap(); if (pts.size === 1) { moved = false; scrub = e.pointerType === "touch" && e.target.classList.contains("oak-hit"); }
     });
     wrap.addEventListener("pointermove", (e) => {
@@ -4090,6 +4094,13 @@ void main() {
     oak.yrGlows.push({ x: cx, y: 0, rows, fs: F, put: (e) => bg.replaceChildren(oakGlow(cx, rows, F, e)) });
     return [bg, sv("text", { ...attrs, style: `font-size:${F}px`, x: f1(x0 + w / 2), "text-anchor": "middle" }, document.createTextNode(t))];
   };
+  // кнопка «Войны»: красный оттенок ствола можно выключить, выбор запоминается на этом устройстве
+  function oakWarTint(off) {
+    oak.warOff = off; oak.wrap.classList.toggle("nowar", off);
+    oak.warBtn.setAttribute("aria-pressed", String(!off));
+    oak.warBtn.title = off ? "Показать на стволе годы войн" : "Убрать красный оттенок со ствола";
+    try { if (off) localStorage.setItem("ft-nowar", "1"); else localStorage.removeItem("ft-nowar"); } catch (e) {}
+  }
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
     const ly = lifeYears().get(f.id) || {};
@@ -4097,7 +4108,7 @@ void main() {
     const layer = sv("g", { class: "oak-tlset" }), hitg = sv("g", {});
     oak.L.tl.replaceChildren(layer); oak.L.hit.replaceChildren(hitg);
     if (oak.tip) oak.tip.hidden = true;
-    oak.tlHide = null; oak.wars.hidden = true;
+    oak.tlHide = null; oak.wars.hidden = oak.warBtn.hidden = true;
     // ушедший человек — дерево без красок; живой — цвет по нынешнему возрасту
     const gone = ly.endKind ? ly.endKind !== "alive" : !!f.deathDate;
     oakSetBase(ly.b ? ageSeason(Math.max(ly.d || NOW, ly.b) - ly.b) : 0, gone ? 1 : 0);
@@ -4180,9 +4191,9 @@ void main() {
     hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show); hit.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") hide(); });
     oak.tlHide = hide;
     // список войн под древом: нажатие показывает начало войны на стволе
-    oak.wars.hidden = !wars.length;
+    oak.wars.hidden = oak.warBtn.hidden = !wars.length;
     oak.wars.replaceChildren(el("summary", { text: "Войны в годы жизни: " + (f.firstName || shortName(f)) + " · " + wars.length }),
-      el("p", { text: "В эти годы ствол красноватый. Ярче — войны, которые коснулись многих семей, бледнее — на окраинах страны или за границей." }),
+      el("p", { text: "В эти годы ствол красноватый, оттенок включает и выключает кнопка «Войны» на древе. Ярче — войны, которые коснулись многих семей, бледнее — на окраинах страны или за границей." }),
       el("div", {}, ...wars.map((w) => el("button", { type: "button", class: w[3] ? "big" : "", onclick: () => { at(w[0]); const q = OAK.N ? oak.wrap.getBoundingClientRect().bottom - innerHeight + 8 : oak.tip.getBoundingClientRect().top - innerHeight / 2; scrollBy({ top: q, behavior: "smooth" }); } }, w[2] + ", " + warYears(w)))));
   }
 
@@ -4195,14 +4206,17 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Там, где ствол красноватый, шла война. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Там, где ствол красноватый, шла война; кнопка «Войны» убирает и возвращает этот оттенок. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           el("div", { class: "oak-tl" }, oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           oak.kin = el("button", { type: "button", class: "oak-kin", hidden: true, onclick: () => { if (OAK.N) oak.kinN = oak.kinN === state.focus ? null : state.focus; else oak.kinOn = oak.kinOn === false; renderOak(); oakZoomReset(true); } })),
+          oak.warBtn = el("button", { type: "button", class: "oak-warbtn", hidden: true, onclick: () => oakWarTint(!oak.warOff) }, "Войны"),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Приблизить — кнопками + и − или щипком на трекпаде"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
         window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), gender: p.gender, alive: tl.alive, b: tl.b, e: tl.e, approx: tl.approx, places: placesOf(p) } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.wars = el("details", { class: "oak-wars", hidden: true }), oak.empty);
+      let off = false; try { off = localStorage.getItem("ft-nowar") === "1"; } catch (e) {}
+      oakWarTint(off);
       oakWind(oak.cv);
       oakAmbient();
       oakPanZoom(oak.wrap);
