@@ -415,7 +415,7 @@ body.simple .sapling image { animation: none; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
 .tl-ev { stroke: #fff; stroke-width: 1.2; stroke-opacity: .6; stroke-linecap: round; }
 .tl-rt { fill: #8a5cc2; stroke: #fff; stroke-width: 1; } .tl-rt.down { fill: #c2503f; } .tl-rt.diff { fill: #c98a1b; }
-.tl-war { fill: #e79a86; stroke: #fff; stroke-width: .8; } .tl-war.big { fill: #cf2e26; }
+.tl-war { fill: #d8231a; fill-opacity: .24; } .tl-war.big { fill-opacity: .55; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -4115,12 +4115,15 @@ void main() {
     }
     layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
     layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : ly.endKind === "unknown" ? "† ?" : String(e)));
-    // войны — красная полоса по правому краю ствола на все годы войны; большие рисуем поверх остальных
+    // войны — ствол краснеет от начала до конца войны; если войн несколько сразу, оттенок берём по самой большой
     const wars = WARS.filter((w) => w[0] <= e && (w[1] || NOW) >= b);
-    for (const w of [...wars].sort((p, q) => (p[3] || 0) - (q[3] || 0))) {
-      const y0 = tl.y(Math.max(b, w[0] - .5)), y1 = tl.y(Math.min(e, (w[1] || NOW) + .5)), n = Math.max(1, Math.ceil((y0 - y1) / 12)), W = OAK.N ? 8 : 5.5, out = [], inn = [];
-      for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n, x = xOf(y) + birchHW(y) + 2; out.push(f1(x) + " " + f1(y)); inn.unshift(f1(x - W) + " " + f1(y)); }
-      layer.append(sv("path", { class: "tl-war" + (w[3] ? " big" : ""), d: "M " + out.concat(inn).join(" L ") + "Z" }));
+    const warLvl = (Y) => wars.reduce((m, w) => w[0] <= Y && (w[1] || NOW) >= Y ? Math.max(m, w[3] ? 2 : 1) : m, 0);
+    for (let Y = b; Y <= e;) {
+      const lv = warLvl(Y), from = Y; while (Y <= e && warLvl(Y) === lv) Y++;
+      if (!lv) continue;
+      const y0 = tl.y(Math.max(b, from - .5)), y1 = tl.y(Math.min(e, Y - .5)), n = Math.max(1, Math.ceil((y0 - y1) / 8)), L = [], R = [];
+      for (let i = 0; i <= n; i++) { const y = y0 + (y1 - y0) * i / n, x = xOf(y), hw = birchHW(y); R.push(f1(x + hw) + " " + f1(y)); L.unshift(f1(x - hw) + " " + f1(y)); }
+      layer.prepend(sv("path", { class: "tl-war" + (lv > 1 ? " big" : ""), d: "M " + R.concat(L).join(" L ") + "Z" }));
     }
     // события страны — короткие насечки слева, семейные — точки на коре
     for (const [Y] of EVENTS) if (Y > b && Y < e && Y % tick === 0) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
@@ -4171,7 +4174,7 @@ void main() {
     // список войн под древом: нажатие показывает начало войны на стволе
     oak.wars.hidden = !wars.length;
     oak.wars.replaceChildren(el("summary", { text: "Войны в годы жизни: " + (f.firstName || shortName(f)) + " · " + wars.length }),
-      el("p", { text: "На стволе они отмечены полосой справа. Ярко-красные коснулись многих семей, бледные шли на окраинах страны или за границей." }),
+      el("p", { text: "В эти годы ствол красноватый. Ярче — войны, которые коснулись многих семей, бледнее — на окраинах страны или за границей." }),
       el("div", {}, ...wars.map((w) => el("button", { type: "button", class: w[3] ? "big" : "", onclick: () => { at(w[0]); const q = OAK.N ? oak.wrap.getBoundingClientRect().bottom - innerHeight + 8 : oak.tip.getBoundingClientRect().top - innerHeight / 2; scrollBy({ top: q, behavior: "smooth" }); } }, w[2] + ", " + warYears(w)))));
   }
 
@@ -4184,7 +4187,7 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Красная полоса справа на стволе — годы войн. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Там, где ствол красноватый, шла война. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           el("div", { class: "oak-tl" }, oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           oak.kin = el("button", { type: "button", class: "oak-kin", hidden: true, onclick: () => { if (OAK.N) oak.kinN = oak.kinN === state.focus ? null : state.focus; else oak.kinOn = oak.kinOn === false; renderOak(); oakZoomReset(true); } })),
