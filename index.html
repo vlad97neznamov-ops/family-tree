@@ -1013,6 +1013,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <button type="button" id="btn-push" class="tool">🔔 Напоминания</button>
       <button type="button" id="btn-tools" class="tool" aria-haspopup="dialog">Ещё возможности…</button>
     </div>
+    <div class="home-q home-tasks" id="home-tasks" hidden></div>
     <div class="home-q" id="home-q" hidden></div>
     <div class="home-dates" id="home-dates" hidden></div>
   </section>
@@ -1234,6 +1235,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
         <div class="trow"><button type="button" class="tool" data-open="push">🔔 Напоминания на телефон</button><span class="meta">Дни рождения и памятные даты вашей родни, вопрос недели</span></div>
       </section>
       <section><h3>Собрать историю семьи</h3>
+        <div class="trow"><button type="button" id="btn-tasks" class="tool">✅ Мои задачи</button><span class="meta">Что именно вы можете вспомнить или найти</span></div>
         <div class="trow"><button type="button" id="btn-anketa" class="tool">✍️ Анкета для родных</button><span class="meta">Ссылка, по которой родственник сам расскажет о себе</span></div>
         <div class="trow"><button type="button" id="btn-book" class="tool">📖 Семейная книга</button><span class="meta">Всё древо одной книгой — распечатать или сохранить PDF</span></div>
         <div class="trow"><button type="button" id="btn-check" class="tool">🔎 Проверка древа</button><span class="meta">Где не хватает дат или что-то не сходится</span></div>
@@ -1435,7 +1437,7 @@ const SheetDB = (() => {
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const FT = window.FT = { views: {}, names: ["fan", "map", "check"] };
+  const FT = window.FT = { views: {}, names: ["fan", "map", "check", "tasks"] };
   const state = { stories: new Map(), inbox: new Map(), welcome: "", welcomeUntil: 0, faces: new Map(), photos: new Map(), assets: null, pf: "all", editPhoto: null, myName: "", people: new Map(), focus: null, view: "oak", canWrite: false, loaded: false, db: null, user: null, myId: null, editing: null, prefill: null, q: "", gens: 3, me: null, hl: null, fitHl: false, prevFocus: null };
   try { state.me = localStorage.getItem("ft-me"); const g = +localStorage.getItem("ft-gens"); if (g) state.gens = g; } catch (e) {}
   const el = (tag, attrs = {}, ...kids) => {
@@ -6175,7 +6177,7 @@ void main() {
   });
   $("btn-add").addEventListener("click", () => openForm(null, {}));
   try { const v = localStorage.getItem("ft-view"); if (["oak", "tree", "fan", "map", "list", "photos", "faces"].includes(v)) state.view = v; } catch (e) {}
-  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=|chat(=|$))/.test(h0)) state.focus = decodeURIComponent(h0);
+  const h0 = location.hash.slice(1); if (h0 && !/^(anketa|q=|voice=|tasks$|chat(=|$))/.test(h0)) state.focus = decodeURIComponent(h0);
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
@@ -6237,6 +6239,7 @@ void main() {
 <script src="more.js"></script>
 <script src="push.js"></script>
 <script src="chat.js"></script>
+<script src="tasks.js"></script>
 
 </body>
 </html>

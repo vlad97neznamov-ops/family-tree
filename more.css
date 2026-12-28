@@ -146,3 +146,22 @@ a.ct:hover b { color: var(--accent); }
 @media (pointer: coarse) { .ct-i .ct-ico { width: 34px; height: 34px; } .ct-i .ct-ico svg { width: 18px; height: 18px; } .ct-icons { gap: 10px; } }
 
 .ck-dads { margin: 8px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+
+/* Личные задачи */
+.home-tasks { border-color: var(--accent); }
+.tk-new { display: block; margin-top: 4px; font-size: 14px; color: var(--accent); font-weight: 500; }
+.tk { max-width: 760px; }
+.tk-intro { margin: 0 0 14px; }
+.tk-card { border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 10px; background: #fff; overflow-wrap: anywhere; }
+.tk-card h4 { margin: 0; font-size: 17px; line-height: 1.35; }
+.tk-card p { margin: 0; white-space: pre-line; } .tk-why { color: var(--muted); }
+.tk-card ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.tk-card .lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+.tk-act { align-items: center; gap: 8px; }
+.tk-ans { background: var(--bg); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.tk-form { display: flex; flex-direction: column; gap: 10px; }
+.tk-form textarea { width: 100%; box-sizing: border-box; }
+.tk-form .formerr:empty, .tk-pics:empty { display: none; }
+.tk-pics { display: flex; flex-wrap: wrap; gap: 8px; } .tk-pics img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; display: block; }
+.tk-pics span { position: relative; } .tk-pics span button { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; line-height: 1; }
+.tk details .tk-card { margin-top: 12px; }
