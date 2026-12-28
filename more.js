@@ -647,7 +647,7 @@
       row("Девичья фамилия", p.maidenName !== p.lastName && p.maidenName); row(relWord(p, "Родился", "Родилась", "Рождение"), [p.birthDate, p.birthPlace].filter(Boolean).join(", "));
       row(relWord(p, "Где жил", "Где жила", "Где жил(а)"), placesText(p));
       if (died) row(relWord(p, "Умер", "Умерла", "Смерть"), [FT.deathText(p), p.deathPlace].filter(Boolean).join(", ")); row("Место захоронения", [p.burialPlace, p.burialPlot].filter(Boolean).join(", "));
-      row("Родители", names4(parentsOf(p))); row(relWord(p, "Жена", "Муж", "В браке"), names4(spousesOf(p))); row("Дети", names4(childrenOf(p.id)));
+      row("Родители", names4(parentsOf(p))); row(FT.manyFamilies(p) ? relWord(p, "Жёны", "Мужья", "В браке") : relWord(p, "Жена", "Муж", "В браке"), names4(FT.familiesOf(p).map((x) => x.s).filter(Boolean))); if (FT.manyFamilies(p)) for (const x of FT.familiesOf(p)) row("Дети, " + FT.familyWord(p, x), names4(x.kids)); else row("Дети", names4(childrenOf(p.id)));
       const phs = o.photos ? photosOf(p.id).filter((ph) => purl(ph) && (ph.people || []).includes(p.id) && !used.has(ph.id)).slice(0, 6) : []; phs.forEach((ph) => used.add(ph.id));
       const st = o.stories ? [...state.stories.values()].filter((s) => s.personId === p.id) : [];
       return el("section", { class: "bk-p" }, el("div", { class: "bk-h" }, avCircle(p, "bk-av"), el("div", {}, el("h3", { text: fullName(p) }), el("div", { class: "bk-y", text: years(p) }))), facts,
