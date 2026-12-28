@@ -285,6 +285,9 @@ details.rel[open] > summary { margin-bottom: 10px; }
 details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .autofill { font-size: 12px; color: var(--accent); }
 .autofill:empty { display: none; }
+#pform .dadline { grid-column: 1 / -1; flex-direction: row; display: flex; align-items: flex-start; gap: 8px; font-size: 14px; }
+#pform .dadline[hidden] { display: none; }
+#pform .dadline input { width: auto; min-height: 0; margin: 2px 0 0; flex: none; }
 /* Древо-берёза: ствол — жизнь выбранного человека */
 .oak-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .fx-leaf { position: absolute; width: 15px; height: 15px; background: url(img/chasticy.webp) 0 0 / 600% 200% no-repeat; opacity: 0; will-change: transform, opacity; }
@@ -1048,6 +1051,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <label>Имя *<input id="f-first" autocomplete="off" required></label>
       <label>Отчество<input id="f-middle" autocomplete="off"><span class="autofill" id="f-auto"></span></label>
       <label>Девичья фамилия<input id="f-maiden" autocomplete="off"></label>
+      <label class="dadline" id="f-dadline" hidden><input type="checkbox" id="f-dad"><span id="f-dadtext"></span></label>
       <label>Пол
         <select id="f-gender"><option value="">не указан</option><option value="m">мужской</option><option value="f">женский</option><option value="o">другой / небинарный</option></select>
       </label>
@@ -2017,6 +2021,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       hasSoc ? socBlock : null,
       kin,
       facts.children.length ? facts : null,
+      p.autoDad ? el("p", { class: "meta", text: "Добавлен автоматически по отчеству: пока известно только имя." + (state.canWrite ? " Нажмите «Редактировать», чтобы дополнить." : "") }) : null,
       p.private ? el("p", { class: "meta", text: "Телефон, почта, соцсети, место рождения и заметки живых родственников видны после входа с кодом." }) : null,
       ...extras.filter((x) => x.tagName !== "DETAILS"),
       el("div", { class: "folds" },
@@ -2596,7 +2601,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     picker($("f-spouses"), [...current], id);
     const sibSet = new Set(id ? explicitSiblings(p) : (prefill.siblingId ? [prefill.siblingId] : []));
     picker($("f-siblings"), [...sibSet], id);
-    $("f-rel").open = false; relSummary(); autoFill.reset(!id);
+    $("f-rel").open = false; relSummary(); autoFill.reset(!id); dadUI.reset(p);
     $("form-err").textContent = "";
     $("form-save").disabled = false;
     $("dlg").showModal();
@@ -2715,7 +2720,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     $("f-relsum").textContent = parts.length ? "· " + parts.join(", ") : "· нажмите, чтобы указать родителей, супругов, братьев и сестёр";
   }
   // Фамилия и отчество по отцу: подставляем, только если поле пустое или его заполнили мы сами.
-  const PATRO = { "Илья": ["Ильич", "Ильинична"], "Никита": ["Никитич", "Никитична"], "Кузьма": ["Кузьмич", "Кузьминична"], "Фома": ["Фомич", "Фоминична"], "Лука": ["Лукич", "Лукинична"], "Павел": ["Павлович", "Павловна"], "Лев": ["Львович", "Львовна"], "Пётр": ["Петрович", "Петровна"], "Дмитрий": ["Дмитриевич", "Дмитриевна"], "Яков": ["Яковлевич", "Яковлевна"] };
+  const PATRO = { "Илья": ["Ильич", "Ильинична"], "Никита": ["Никитич", "Никитична"], "Кузьма": ["Кузьмич", "Кузьминична"], "Фома": ["Фомич", "Фоминична"], "Лука": ["Лукич", "Лукинична"], "Павел": ["Павлович", "Павловна"], "Лев": ["Львович", "Львовна"], "Пётр": ["Петрович", "Петровна"], "Дмитрий": ["Дмитриевич", "Дмитриевна"], "Яков": ["Яковлевич", "Яковлевна"],
+    "Михаил": ["Михайлович", "Михайловна"], "Георгий": ["Георгиевич", "Георгиевна"], "Гаврила": ["Гаврилович", "Гавриловна"], "Данила": ["Данилович", "Даниловна"], "Савва": ["Саввич", "Саввична"],
+    "Фёдор": ["Фёдорович", "Фёдоровна"], "Семён": ["Семёнович", "Семёновна"], "Артём": ["Артёмович", "Артёмовна"] };
   function patronymic(name, female) {
     name = String(name || "").trim(); if (!name) return "";
     if (PATRO[name]) return PATRO[name][female ? 1 : 0];
@@ -2735,6 +2742,92 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     if (/ой$/.test(last)) return last.slice(0, -2) + "ая";
     return last;
   }
+  // ---------- отец по отчеству ----------
+  // Отчество известно, а отца в древе нет: заводим его сами. Имя берём из отчества, остальное родные допишут.
+  // Имена, которые по одному окончанию не восстановить. Если вариантов несколько, первым стоит самый частый.
+  const DAD_IRREG = { "петр": ["Пётр"], "павл": ["Павел"], "льв": ["Лев"], "яковл": ["Яков"], "иаковл": ["Иаков"], "михайл": ["Михаил"], "гаврил": ["Гаврила", "Гавриил"], "данил": ["Данил", "Данила", "Даниил"],
+    "федор": ["Фёдор"], "семен": ["Семён"], "артем": ["Артём"], "парфен": ["Парфён"], "аксен": ["Аксён"], "дмитри": ["Дмитрий"], "георги": ["Георгий"], "никит": ["Никита"], "иль": ["Илья"], "кузьм": ["Кузьма"], "фом": ["Фома"], "лук": ["Лука"], "савв": ["Савва"], "фок": ["Фока"],
+    "святослав": ["Святослав"], "ярослав": ["Ярослав"], "вячеслав": ["Вячеслав"], "игнат": ["Игнат", "Игнатий"], "кондрат": ["Кондрат", "Кондратий"], "сил": ["Сила"], "ерем": ["Ерёма"] };
+  const yo = (s) => String(s || "").trim().toLowerCase().replace(/ё/g, "е");
+  // «Степановна» → ["Степан"]; непонятное отчество → []
+  function dadNames(middle) {
+    const w = yo(middle); if (!/^[а-я]+$/.test(w)) return [];
+    const cap = (x) => x[0].toUpperCase() + x.slice(1);
+    let m = w.match(/^(.{2,}?)(?:инична|ична|ич)$/);
+    if (m && !/(ов|ев)$/.test(m[1])) return DAD_IRREG[m[1]] || (w === "ильич" || w === "ильинична" ? ["Илья"] : []);
+    m = w.match(/^(.{2,}?)(ович|овна|евич|евна)$/); if (!m) return [];
+    const b = m[1]; if (DAD_IRREG[b]) return DAD_IRREG[b];
+    if (m[2][0] === "о") return [cap(b)];
+    if (/ь$/.test(b)) return [cap(b.slice(0, -1)) + "ий"];
+    return [cap(b) + (/[аеиоуыэюя]$/.test(b) ? "й" : "ь")];
+  }
+  const isDad = (dad, names) => names.some((n) => yo(n) === yo(dad.firstName).replace(/[^а-я].*$/, ""));
+  // Фамилия отца по фамилии ребёнка. Если фамилия могла достаться от мужа, жены или матери, оставляем пустой.
+  function dadSurname(p) {
+    const female = p.gender === "f" || (p.gender !== "m" && /на$/i.test(String(p.middleName || "").trim()));
+    const mom = P(p.motherId), same = (a, b) => yo(surnameFor(a, true)) === yo(surnameFor(b, true));
+    let last = String(p.maidenName || "").trim();
+    if (!last) {
+      last = String(p.lastName || "").trim(); if (!last) return "";
+      const sp = new Map([...(p.spouseIds || []).map(P), ...spousesOf(p)].filter(Boolean).map((x) => [x.id, x]));
+      if (female && [...sp.values()].some((x) => !x.lastName || same(x.lastName, last))) return "";
+    }
+    const momMaiden = mom && (mom.maidenName || (P(mom.fatherId) || {}).lastName);
+    if (momMaiden && same(momMaiden, last)) return "";
+    if (!female) return last;
+    if (/(ов|ев|ёв|ин|ын)а$/i.test(last)) return last.slice(0, -1);
+    if (/(ск|цк)ая$/i.test(last)) return last.slice(0, -2) + "ий";
+    if (/(ая|яя)$/i.test(last)) { const o = [...state.people.values()].find((x) => x.gender === "m" && x.lastName && /(ой|ый|ий)$/.test(x.lastName) && x.lastName.slice(0, -2) === last.slice(0, -2)); return o ? o.lastName : ""; }
+    return last;
+  }
+  // Что сделать для человека: { link } — отец уже есть в древе (у брата, сестры или муж матери), { doc } — завести нового, null — ничего не нужно.
+  function dadPlan(p) {
+    if (P(p.fatherId)) return null;
+    const names = dadNames(p.middleName); if (!names.length) return null;
+    const mom = P(p.motherId);
+    const known = [...siblingsOf(p).map((s) => P(s.fatherId)), ...(mom ? spousesOf(mom).filter((x) => x.gender === "m") : [])].find((x) => x && x.id !== p.id && isDad(x, names));
+    if (known) return { link: known };
+    const own = +year(p.birthDate) || 0, est = own || (P(p.id) ? (lifeYears().get(p.id) || {}).b || 0 : 0);
+    // отцу было бы намного больше ста лет — его точно уже нет, дата неизвестна
+    const gone = est && est + (own ? 0 : 15) < NOW - 95;
+    return { doc: { firstName: names[0], lastName: dadSurname(p), middleName: "", maidenName: "", gender: "m", birthDate: "", birthPlace: "", deathDate: gone ? "?" : "", deathPlace: "", notes: "",
+      fatherId: "", motherId: "", spouseIds: [], siblingIds: [], autoDad: "1" } };
+  }
+  const dadless = () => [...state.people.values()].filter((p) => !p.noDad && dadPlan(p));
+  // Записывает отцов. Братья и сёстры с тем же отчеством получают одного отца на всех. Возвращает имена добавленных.
+  async function addDads(ids, step) {
+    const col = state.db.collection("people"), made = []; let n = 0;
+    for (const id of ids) {
+      const p = P(id), plan = p && dadPlan(p); if (step) step(++n, ids.length); if (!plan) continue;
+      const now = new Date().toISOString();
+      let dad = plan.link && plan.link.id;
+      if (!dad) {
+        // постоянный номер: если связь оборвалась между двумя записями, повтор не создаст второго отца
+        dad = "dad_" + id; const was = P(dad), reuse = was && was.autoDad && !childrenOf(dad).length && isDad(was, dadNames(p.middleName));
+        if (was && !reuse) dad += "_" + Date.now().toString(36);
+        if (!reuse) await col.doc(dad).set({ ...plan.doc, createdBy: state.myName, createdAt: now, updatedBy: state.myName, updatedAt: now });
+        made.push(dad);
+      }
+      for (const k of [p, ...siblingsOf(p).filter((s) => !s.noDad && !P(s.fatherId) && isDad(P(dad), dadNames(s.middleName)))])
+        await col.doc(k.id).update({ fatherId: dad, updatedBy: state.myName, updatedAt: now });
+    }
+    return made;
+  }
+  // Подсказка в форме: кого добавим отцом. Галочку можно снять.
+  const dadUI = (() => {
+    let on = true;
+    const draft = () => ({ ...(P(state.editing) || {}), id: state.editing || "", middleName: $("f-middle").value, lastName: $("f-last").value, maidenName: $("f-maiden").value, gender: $("f-gender").value || (/на$/i.test($("f-middle").value.trim()) ? "f" : "m"),
+      birthDate: $("f-bdate").value, fatherId: $("f-father").value, motherId: $("f-mother").value,
+      spouseIds: [...$("f-spouses").querySelectorAll("input:checked")].map((i) => i.value), siblingIds: [...$("f-siblings").querySelectorAll("input:checked")].map((i) => i.value) });
+    function run() {
+      const pl = dadPlan(draft()); $("f-dadline").hidden = !pl; if (!pl) return;
+      $("f-dad").checked = on;
+      $("f-dadtext").textContent = pl.link ? "Записать отцом: " + fullName(pl.link) + " (уже есть в древе)" : "Добавить в древо отца по отчеству: " + fullName(pl.doc);
+    }
+    $("f-dad").addEventListener("change", () => { on = $("f-dad").checked; });
+    for (const ev of ["input", "change"]) $("pform").addEventListener(ev, (e) => { if (e.target.id !== "f-dad") run(); });
+    return { reset(p) { on = !p.noDad; run(); }, cleared() { on = false; run(); }, get off() { return !$("f-dadline").hidden && !on; }, get wanted() { return !$("f-dadline").hidden && on; } };
+  })();
   // пол по имени — только чтобы подобрать окончание отчества, если пол не указан
   const guessGender = (name) => { name = String(name || "").trim(); if (!name) return ""; if (PATRO[name]) return "m"; if (/[ая]$/i.test(name)) return "f"; if (/ь$/.test(name)) return ""; return "m"; };
   const autoFill = (() => {
@@ -2755,6 +2848,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     return { reset() { filled = { last: "", middle: "", maiden: "" }; $("f-auto").textContent = ""; run(); }, run };
   })();
   for (const id of ["f-father", "f-gender"]) $(id).addEventListener("change", () => { autoFill.run(); relSummary(); });
+  $("f-father").addEventListener("change", () => { if (!$("f-father").value) dadUI.cleared(); }); // отца убрали сами — нового без спроса не заводим
   $("f-first").addEventListener("change", () => autoFill.run());
   for (const id of ["f-mother"]) $(id).addEventListener("change", relSummary);
   for (const id of ["f-spouses", "f-siblings"]) $(id).addEventListener("change", relSummary);
@@ -2766,7 +2860,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const old = P(id) || {};
     const spouseIds = [...$("f-spouses").querySelectorAll("input:checked")].map((i) => i.value);
     const siblingIds = [...$("f-siblings").querySelectorAll("input:checked")].map((i) => i.value);
-    const { id: _i, private: _p, ...keep } = old; // поля, которых нет в форме, не теряем
+    const { id: _i, private: _p, autoDad: _a, ...keep } = old; // поля, которых нет в форме, не теряем
     const geoVal = (id) => { const g = parseGeo($(id).value); return g ? fmtGeo(g) : $(id).value.trim(); };
     // указано место смерти или захоронения — значит, человека уже нет, даже если дата неизвестна
     const goneByPlace = ["f-dplace", "f-dgeo", "f-burplace", "f-burplot", "f-burgeo"].some((k) => $(k).value.trim());
@@ -2784,7 +2878,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       avPhoto: old.avPhoto || "", avX: old.avX || "", avY: old.avY || "", avZ: old.avZ || "", avA: old.avA || "",
       createdBy: old.createdBy || state.myName, createdAt: old.createdAt || new Date().toISOString(),
       updatedBy: state.myName, updatedAt: new Date().toISOString(),
+      noDad: dadUI.off ? "1" : dadUI.wanted ? "" : old.noDad || "",
     };
+    const wantDad = dadUI.wanted;
     $("form-save").disabled = true; $("form-err").textContent = "Сохраняю…";
     try {
       await state.db.collection("people").doc(id).set(doc);
@@ -2801,7 +2897,14 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
           if (o.id !== id && (o[field] || []).includes(id) && !ids.includes(o.id)) await state.db.collection("people").doc(o.id).update({ [field]: o[field].filter((x) => x !== id) });
         }
       }
+      // отчество исправили, а отец был заведён по старому: исправляем и его имя
+      const dad = P(doc.fatherId), dn = dadNames(doc.middleName);
+      if (dad && dad.autoDad && dn.length && doc.middleName !== (old.middleName || "") && !isDad(dad, dn) && childrenOf(dad.id).length === 1) await state.db.collection("people").doc(dad.id).update({ firstName: dn[0] });
+      let made = [], dadErr = false; // сам человек уже сохранён: сбой здесь не должен заставить записать его второй раз
+      if (wantDad) try { made = await addDads([id]); } catch (e) { if (noAccess(e)) throw e; dadErr = true; }
       $("dlg").close();
+      if (dadErr) setStatus("Человек сохранён, а отца по отчеству добавить не удалось. Откройте карточку и сохраните её ещё раз.", true);
+      else if (made.length) setStatus("По отчеству добавлен отец: " + fullName(P(made[0])) + ". Когда узнаете о нём больше, дополните его карточку.");
       state.focus = pf.childId && !state.editing ? state.focus : id;
       setFocus(state.focus);
     } catch (err) {
@@ -2818,7 +2921,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       for (const o of state.people.values()) {
         if (o.id === id) continue;
         const patch = {};
-        if (o.fatherId === id) patch.fatherId = "";
+        if (o.fatherId === id) { patch.fatherId = ""; patch.noDad = "1"; } // удалили отца — сам он больше не появится
         if (o.motherId === id) patch.motherId = "";
         if ((o.spouseIds || []).includes(id)) patch.spouseIds = o.spouseIds.filter((x) => x !== id);
         if ((o.siblingIds || []).includes(id)) patch.siblingIds = o.siblingIds.filter((x) => x !== id);
@@ -5951,6 +6054,7 @@ void main() {
       if (t && f.rel === "spouse") await people.doc(t.id).update({ spouseIds: [...(t.spouseIds || []), id] });
       if (t && f.rel === "sibling" && doc.siblingIds.length) await people.doc(t.id).update({ siblingIds: [...(t.siblingIds || []), id] });
     }
+    if (!(P(id) || {}).noDad) try { await addDads([id]); } catch (e) { if (noAccess(e)) throw e; }
     for (const ph of photos) {
       const pid = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const y = String(ph.caption || "").match(/(1[89]\d\d|20\d\d)/);
@@ -6075,7 +6179,8 @@ void main() {
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
-  Object.assign(FT, { showSide: () => sideToggle(false), familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
+  FT.showSide = () => sideToggle(false);
+  Object.assign(FT, { familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone, dadless, addDads, dadPlan, dadNames,
     generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 

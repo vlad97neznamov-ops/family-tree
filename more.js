@@ -369,9 +369,10 @@
     const G = [["birth", "Нет даты рождения", (p) => !year(p.birthDate)], ["place", "Нет места рождения", (p) => !p.birthPlace && !p.private], ["mid", "Нет отчества", (p) => !p.middleName], ["last", "Нет фамилии", (p) => !p.lastName],
       ["sex", "Не указан пол", (p) => !p.gender], ["photo", "Нет фотографии", (p) => !avOf(p)], ["par", "Неизвестны оба родителя", (p) => !parentsOf(p).length],
       ["maid", "Нет девичьей фамилии", (p) => p.gender === "f" && spousesOf(p).length && !p.maidenName]];
-    const gaps = G.map(([k, title, fn]) => ({ k, title, list: all.filter(fn).sort(byBirth) }));
+    // отцы, заведённые по отчеству, в счёт не идут: о них пока известно только имя
+    const real = all.filter((p) => !p.autoDad), gaps = G.map(([k, title, fn]) => ({ k, title, list: real.filter(fn).sort(byBirth) }));
     const main = gaps.filter((g) => ["birth", "place", "mid", "last", "photo"].includes(g.k)), miss = main.reduce((s, g) => s + g.list.length, 0);
-    return { bad: out, gaps, pct: Math.round(100 * (1 - miss / (all.length * main.length))) };
+    return { bad: out, gaps, pct: Math.round(100 * (1 - miss / (Math.max(1, real.length) * main.length))) };
   }
   FT.checkTree = checkTree;
   const openGaps = new Set();
@@ -392,6 +393,21 @@
     d.addEventListener("toggle", () => { if (d.open) openGaps.add("gone"); else openGaps.delete("gone"); });
     return d;
   }
+  // У кого есть отчество, но нет отца: добавить всех одним нажатием.
+  function dadsBlock() {
+    const list = state.canWrite ? FT.dadless() : []; if (!list.length) return null;
+    const b = el("button", { type: "button", class: "primary" }, "Добавить отцов");
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        const made = await SheetDB.together(() => FT.addDads(list.map((p) => p.id), (i, n) => { b.textContent = "Добавляю: " + i + " из " + n; }));
+        setStatus("Готово. Добавлено отцов: " + made.length + ". Отменить можно в «Истории правок»."); FT.render();
+      } catch (e) { if (FT.noAccess(e)) return FT.lostAccess(); setStatus("Не всё сохранилось. Проверьте интернет и нажмите ещё раз.", true); FT.render(); }
+    });
+    return el("details", { class: "ck-gap", id: "ck-dads", open: true }, el("summary", {}, "Отец известен только по отчеству", el("span", { class: "meta", text: peopleN(list.length) })),
+      el("p", { class: "hint", text: "Древо само заведёт отца с именем из отчества. Фамилия подставится, если она точно от отца." }),
+      el("ul", { class: "ck-dads" }, ...list.map((p) => { const pl = FT.dadPlan(p); return el("li", {}, fullName(p) + " → " + fullName(pl.link || pl.doc)); })), b);
+  }
   FT.views.check = () => {
     const { bad, gaps, pct } = checkTree();
     const person = (id) => el("button", { type: "button", class: "chip", onclick: () => setFocus(id) }, shortName(P(id)));
@@ -407,6 +423,7 @@
     $("main").replaceChildren(
       el("div", { class: "tree-head" }, el("h2", { text: "Проверка древа" }), el("button", { type: "button", class: "chip", onclick: () => go("oak") }, "Вернуться к древу")),
       el("div", { class: "ck-top" }, el("b", { text: pct + "%" }), el("div", {}, el("div", { class: "ck-bar" }, el("i", { style: "width:" + pct + "%" })), el("span", { class: "meta", text: "столько основных сведений уже собрано: имя, дата и место рождения, фото" }))),
+      ...[dadsBlock()].filter(Boolean),
       goneBlock(),
       el("h3", { class: "ck-h", text: bad.length ? "Стоит проверить · " + bad.length : "Ошибок в датах и родстве не нашлось" }),
       ...bad.map((w) => el("div", { class: "ck-row" }, el("div", {}, el("b", { text: fullName(P(w.ids[0])) }), el("p", { text: w.text })), el("div", { class: "links" }, ...w.ids.map(person), el("button", { type: "button", class: "chip", onclick: () => FT.openForm(w.ids[0]) }, "Исправить"), okBtn(w)))),
@@ -551,7 +568,7 @@
   // =====================================================================
   const FIELD = { firstName: "имя", lastName: "фамилия", middleName: "отчество", maidenName: "девичья фамилия", gender: "пол", birthDate: "дата рождения", birthPlace: "место рождения", deathDate: "дата смерти", deathPlace: "место смерти", notes: "заметки",
     fatherId: "отец", motherId: "мать", spouseIds: "супруги", siblingIds: "братья и сёстры", birthGeo: "точка рождения на карте", deathGeo: "точка смерти на карте", places: "где жил(а)", burialPlace: "кладбище", burialPlot: "место на кладбище", burialGeo: "координаты могилы", burialNote: "как найти могилу",
-    socials: "контакты", avPhoto: "главное фото", kind: "фото или документ", checkOk: "отметка «всё верно»", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
+    socials: "контакты", avPhoto: "главное фото", kind: "фото или документ", checkOk: "отметка «всё верно»", autoDad: "добавлен по отчеству", noDad: "не добавлять отца по отчеству", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
   const nameOf = (id, extra) => { const p = P(id) || extra.get(id); return p ? shortName(p) : "удалённый человек"; };
   function showVal(f, v, extra) {
     if (v == null || v === "" || v === "[]") return "пусто";
