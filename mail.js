@@ -2,7 +2,7 @@
 // рассылает сервер в первых числах (Code.gs, action mail). Здесь: раздел в окне «Напоминания» и отписка по ссылке из письма (#pismo=ключ).
 (() => {
   const FT = window.FT;
-  const { state, $, el, P, shortName, MONTHS } = FT;
+  const { state, $, el, P, shortName, fullName, MONTHS } = FT;
   const api = (op, o = {}) => SheetDB.call({ action: "mail", op, ...o });
   const MAIL = /^[^\s@<>"'():,;]+@[^\s@<>"'():,;]+\.[^\s@<>"'().,;:]{2,}$/;
   const ERR = { no_email: "Сначала укажите почту.", too_often: "Пробное письмо уже отправлено. Подождите полминуты.", bad_token: "Эта ссылка больше не действует." };
@@ -12,7 +12,7 @@
   // Раздел в окне «Напоминания»
   FT.mailBox = () => {
     const box = el("div", { class: "push-sec mail-sec" }), title = () => el("b", { text: "✉️ Письмо раз в месяц" });
-    const about = "В начале месяца на почту придёт письмо: дни рождения и памятные даты вашей родни до конца месяца. Если дат нет, письма не будет.";
+    const about = "В начале месяца на почту придёт письмо: дни рождения и памятные даты до конца месяца. Если дат нет, письма не будет.";
     if (!SheetDB.auth.code) { box.append(title(), el("p", { class: "meta", text: about + " Чтобы указать почту, войдите по личному коду." })); return box; }
     box.hidden = true; // пока сервер не ответил
     const err = el("span", { class: "formerr", role: "alert" });
@@ -36,7 +36,7 @@
         rows.push(el("div", { class: "push-btns" }, inp, add), el("p", { class: "meta", text: "Адрес сохранится в вашей карточке. Его видят только родные с кодом." }));
       } else rows.push(el("div", { class: "push-state" + (s.off ? "" : " on") }, s.off ? "Письма выключены: " + s.email : s.on ? "✓ Письма приходят на " + s.email : "Письма будут приходить на " + s.email),
         s.off || !s.on ? null : el("p", { class: "meta", text: "Ближайшее письмо: " + nextMonth() + ". Другой адрес можно указать в своей карточке, в разделе «Как связаться»." }),
-        el("div", { class: "push-btns" }, btn(s.off ? "Присылать снова" : "Не присылать", async () => draw(await api("set", { personId: me.id, off: !s.off })), s.off ? "primary" : "")));
+        el("div", { class: "push-btns" }, s.off ? null : btn("Чьи даты приходят", async (b) => { await pickPeople(me); b.disabled = false; }), btn(s.off ? "Присылать снова" : "Не присылать", async () => draw(await api("set", { personId: me.id, off: !s.off })), s.off ? "primary" : "")));
 
       if (s.list) {
         const who = (x) => x.people.map((id) => P(id) ? shortName(P(id)) : "?").join(", ") + " (" + x.email + ")" + (x.off ? ", не присылать" : "");
@@ -53,6 +53,34 @@
     api("status", { personId: state.me || "" }).then(draw).catch(() => {});
     return box;
   };
+
+  // Чьи даты приходят: сайт предлагает сам (mailAuto_ в Code.gs), а человек добавляет и убирает кого хочет
+  async function pickPeople(me) {
+    const got = await api("who", { personId: me.id }), auto = new Set(got.auto), on = new Set(got.ids);
+    const dm = (v) => { const m = String(v || "").match(/^(\d{1,2})\.(\d{1,2})\.\d{4}$/); return m ? +m[1] + " " + MONTHS[+m[2] - 1] : ""; };
+    const info = (p) => { const gone = FT.isGone(p), b = dm(p.birthDate), d = gone && dm(p.deathDate); return [b && "🎂 " + b, d && "🕯 " + d].filter(Boolean).join(", ") || "точной даты пока нет"; };
+    const all = [...state.people.values()].map((p) => ({ p, name: fullName(p), info: info(p) })).sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    const first = new Set(on), q = el("input", { type: "search", placeholder: "Найти человека", "aria-label": "Найти человека" }), list = el("div", { class: "mail-list" }), n = el("p", { class: "meta" }), err = el("span", { class: "formerr", role: "alert" });
+    const count = () => { n.textContent = "Выбрано: " + on.size + " из " + all.length + "."; };
+    const row = (x) => el("label", { class: "push-opt" }, el("input", { type: "checkbox", checked: on.has(x.p.id), onchange: (e) => { if (e.target.checked) on.add(x.p.id); else on.delete(x.p.id); count(); } }), el("span", {}, x.name, el("small", { text: x.info })));
+    const draw = () => {
+      const s = q.value.trim().toLowerCase(), hit = all.filter((x) => !s || x.name.toLowerCase().includes(s)), a = hit.filter((x) => first.has(x.p.id)), b = hit.filter((x) => !first.has(x.p.id));
+      list.replaceChildren(...[a.length ? el("h3", { text: "Приходят" }) : null, ...a.map(row), b.length ? el("h3", { text: "Можно добавить" }) : null, ...b.map(row), hit.length ? null : el("p", { class: "meta", text: "Никого не нашлось." })].filter(Boolean)); count();
+    };
+    q.addEventListener("input", draw); q.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+    const save = el("button", { type: "button", class: "primary" }, "Сохранить"), back = el("button", { type: "button" }, "Вернуть как было");
+    const d = el("dialog", { id: "mailwho", class: "wide" }, el("form", { method: "dialog", class: "stack" }, el("h2", { text: "Чьи даты приходят в письме" }),
+      el("p", { class: "meta", text: "Сайт сам выбрал кровную родню и самых близких из остальных. Отметьте, кого добавить, и снимите отметку с тех, чьи даты не нужны. Это меняет только ваше письмо." }), q, n, list,
+      el("div", { class: "formfoot" }, err, el("div", { class: "actions" }, back, el("button", { type: "submit" }, "Закрыть"), save))));
+    back.addEventListener("click", () => { on.clear(); first.clear(); for (const id of auto) { on.add(id); first.add(id); } draw(); });
+    save.addEventListener("click", async () => {
+      err.textContent = ""; save.disabled = true;
+      try { await api("pick", { personId: me.id, ids: [...on] }); d.close(); }
+      catch (e) { save.disabled = false; if (FT.noAccess(e)) { d.close(); return FT.lostAccess(); } err.textContent = say(e); }
+    });
+    d.addEventListener("close", () => d.remove());
+    draw(); document.body.append(d); d.showModal();
+  }
 
   // Ссылка «Больше не присылать» из письма: работает без кода и только после нажатия кнопки
   function stopPage(token) {

@@ -171,3 +171,6 @@ a.ct:hover b { color: var(--accent); }
 .mail-sec p { margin: 0; }
 .mail-sec input[type="email"] { flex: 1 1 200px; min-width: 0; }
 .mail-sec .push-admin { display: grid; gap: 6px; margin-top: 6px; overflow-wrap: anywhere; }
+.mail-list { display: grid; gap: 2px; }
+.mail-list h3 { font-size: 15px; margin: 10px 0 4px; }
+.mail-list .push-opt { padding: 7px 0; } .mail-list small { display: block; color: var(--muted); font-size: 13px; }
