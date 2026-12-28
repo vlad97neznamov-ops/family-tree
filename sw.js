@@ -2,7 +2,7 @@
 // Страница и настройки — сначала из сети (чтобы обновления приходили сразу), без сети — из памяти телефона.
 // Картинки сайта, шрифты и уже просмотренные фото — из памяти, в фоне обновляются.
 const V = "ft-v18";
-const SHELL = ["./", "index.html", "config.js", "contacts.js", "rights.js", "more.js", "more.css", "push.js", "chat.js", "chat.css", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
+const SHELL = ["./", "index.html", "config.js", "contacts.js", "rights.js", "more.js", "more.css", "push.js", "chat.js", "chat.css", "tasks.js", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png", "img/fon.webp", "img/bereza-sloy.webp", "img/pochva-srez.webp", "img/kora.webp", "img/chasticy.webp"];
 const PHOTOS = "ft-photos";
 const MAX_PHOTOS = 600;
 
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
-    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js|chat\.js|chat\.css)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
+    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js|chat\.js|chat\.css|tasks\.js)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
     else e.respondWith(staleWhileRevalidate(req, V));
     return;
   }
