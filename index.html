@@ -417,9 +417,9 @@ body.simple .sapling image { animation: none; }
 .tl-rt { fill: #8a5cc2; stroke: #fff; stroke-width: 1; } .tl-rt.down { fill: #c2503f; } .tl-rt.diff { fill: #c98a1b; }
 .tl-war path { fill-opacity: .27; }
 .tl-war { transition: opacity .35s ease; } .oak-wrap.nowar .tl-war { opacity: 0; }
-.oak-warbtn { position: absolute; right: 12px; top: 148px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 17px; background: rgb(255 255 255 / .9); box-shadow: 0 2px 8px rgb(0 0 0 / .2); color: #1d1d1f; font: 600 13px var(--f-body); cursor: pointer; }
-.oak-warbtn[hidden] { display: none; } .oak-wrap.narrow .oak-warbtn { top: 54px; }
-.oak-warbtn::before { content: ""; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid #8e8e93; } .oak-warbtn[aria-pressed="true"]::before { border-color: #cf2e26; background: #cf2e26; }
+.oak-warbtn { position: absolute; right: 12px; top: 148px; z-index: 5; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 0; border-radius: 17px; background: rgb(255 255 255 / .9); box-shadow: 0 2px 8px rgb(0 0 0 / .2); color: #1d1d1f; font: 600 13px var(--f-body); cursor: pointer; transition: none; }
+.oak-warbtn[hidden] { display: none; } .oak-warbtn:disabled { color: #56565b; opacity: 1; cursor: default; } .oak-wrap.narrow .oak-warbtn { top: 54px; }
+.oak-warbtn::before { content: ""; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid #8e8e93; } .oak-warbtn[aria-pressed="true"]:not(:disabled)::before { border-color: #cf2e26; background: #cf2e26; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -4101,6 +4101,16 @@ void main() {
     oak.warBtn.title = off ? "Показать на стволе годы войн" : "Убрать красный оттенок со ствола";
     try { if (off) localStorage.setItem("ft-nowar", "1"); else localStorage.removeItem("ft-nowar"); } catch (e) {}
   }
+  // древо выше экрана, поэтому кнопка едет за прокруткой и остаётся на виду рядом со стволом
+  function oakWarFollow() {
+    const w = oak.wrap, b = oak.warBtn; if (!w || !w.isConnected || b.hidden) return;
+    // место без сдвига берём из вёрстки: у кнопок плавный переход, и по экрану оно считалось бы неверно
+    const nav = document.querySelector(".nav"), r = w.getBoundingClientRect(), k = r.height / w.offsetHeight || 1;
+    const top = r.top + b.offsetTop * k, low = r.bottom - top - b.offsetHeight * k - 12, need = (nav ? nav.getBoundingClientRect().bottom : 0) + 10 - top;
+    const d = Math.max(0, Math.min(low, need)); b.style.transform = d ? `translateY(${f1(d / k)}px)` : "";
+  }
+  addEventListener("scroll", () => { if (oak.warBtn) oakWarFollow(); }, { passive: true });
+  addEventListener("resize", () => { if (oak.warBtn) oakWarFollow(); });
   function oakTimeline(f) {
     const { CX, BY, TY } = OAK;
     const ly = lifeYears().get(f.id) || {};
@@ -4108,7 +4118,9 @@ void main() {
     const layer = sv("g", { class: "oak-tlset" }), hitg = sv("g", {});
     oak.L.tl.replaceChildren(layer); oak.L.hit.replaceChildren(hitg);
     if (oak.tip) oak.tip.hidden = true;
-    oak.tlHide = null; oak.wars.hidden = oak.warBtn.hidden = true;
+    oak.tlHide = null; oak.wars.hidden = true;
+    // у человека без года рождения шкалы нет: кнопка остаётся на месте и говорит почему; на экране двоюродных ствола нет
+    oak.warBtn.hidden = OAK.N && OAK.KIN; oak.warBtn.disabled = true; oak.warBtn.textContent = ly.b ? "Войны" : "Войны: нет года рождения"; oakWarFollow();
     // ушедший человек — дерево без красок; живой — цвет по нынешнему возрасту
     const gone = ly.endKind ? ly.endKind !== "alive" : !!f.deathDate;
     oakSetBase(ly.b ? ageSeason(Math.max(ly.d || NOW, ly.b) - ly.b) : 0, gone ? 1 : 0);
@@ -4191,7 +4203,7 @@ void main() {
     hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show); hit.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") hide(); });
     oak.tlHide = hide;
     // список войн под древом: нажатие показывает начало войны на стволе
-    oak.wars.hidden = oak.warBtn.hidden = !wars.length;
+    oak.wars.hidden = oak.warBtn.disabled = !wars.length; if (!wars.length) oak.warBtn.textContent = "Войны: не было";
     oak.wars.replaceChildren(el("summary", { text: "Войны в годы жизни: " + (f.firstName || shortName(f)) + " · " + wars.length }),
       el("p", { text: "В эти годы ствол красноватый, оттенок включает и выключает кнопка «Войны» на древе. Ярче — войны, которые коснулись многих семей, бледнее — на окраинах страны или за границей." }),
       el("div", {}, ...wars.map((w) => el("button", { type: "button", class: w[3] ? "big" : "", onclick: () => { at(w[0]); const q = OAK.N ? oak.wrap.getBoundingClientRect().bottom - innerHeight + 8 : oak.tip.getBoundingClientRect().top - innerHeight / 2; scrollBy({ top: q, behavior: "smooth" }); } }, w[2] + ", " + warYears(w)))));
