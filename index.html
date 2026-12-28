@@ -415,6 +415,7 @@ body.simple .sapling image { animation: none; }
 .tl-end { fill: #1d1d1f; font-weight: 600; }
 .tl-ev { stroke: #fff; stroke-width: 1.2; stroke-opacity: .6; stroke-linecap: round; }
 .tl-rt { fill: #8a5cc2; stroke: #fff; stroke-width: 1; } .tl-rt.down { fill: #c2503f; } .tl-rt.diff { fill: #c98a1b; }
+.tl-war path { fill-opacity: .27; }
 .tl-dot { stroke: #fff; stroke-width: 1.5; }
 .tl-dot.birth { fill: #5f9e47; } .tl-dot.death { fill: #48484d; } .tl-dot.self { fill: #2f6f4e; }
 .tl-guide { stroke: #e0a93b; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
@@ -425,6 +426,11 @@ body.simple .sapling image { animation: none; }
 .oak-tip .tip-fam.birth::before, .oak-tip .tip-fam.self::before { color: #8fd07a; }
 .oak-tip .tip-fam.death::before { color: #b8b8bd; }
 .oak-tip .tip-ev { opacity: .85; margin-top: 2px; }
+.oak-tip .tip-war { margin-top: 2px; font-weight: 600; } .oak-tip .tip-war::before { content: "▮ "; color: #f0b3a4; } .oak-tip .tip-war.big::before { color: #ff6b5e; }
+.oak-wars { margin-top: 12px; font-size: 14px; } .oak-wars summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.oak-wars p { margin: 4px 0 10px; color: var(--ink-2, #6e6e73); } .oak-wars div { display: flex; flex-wrap: wrap; gap: 8px; }
+.oak-wars button { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 12px; border: 0; border-radius: 14px; background: #f5f5f7; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.oak-wars button::before { content: ""; flex: none; width: 5px; height: 14px; align-self: center; border-radius: 2px; background: #e79a86; } .oak-wars button.big::before { background: #cf2e26; }
 .oak-tip .tip-rt { margin-top: 2px; }
 .oak-tip .tip-rt::before { content: "◆ "; color: #c3a2ee; } .oak-tip .tip-rt.down::before { color: #f0907f; } .oak-tip .tip-rt.diff::before { color: #eebb5c; }
 .oak-below { margin: 12px 0 0; }
@@ -4091,7 +4097,7 @@ void main() {
     const layer = sv("g", { class: "oak-tlset" }), hitg = sv("g", {});
     oak.L.tl.replaceChildren(layer); oak.L.hit.replaceChildren(hitg);
     if (oak.tip) oak.tip.hidden = true;
-    oak.tlHide = null;
+    oak.tlHide = null; oak.wars.hidden = true;
     // ушедший человек — дерево без красок; живой — цвет по нынешнему возрасту
     const gone = ly.endKind ? ly.endKind !== "alive" : !!f.deathDate;
     oakSetBase(ly.b ? ageSeason(Math.max(ly.d || NOW, ly.b) - ly.b) : 0, gone ? 1 : 0);
@@ -4109,6 +4115,24 @@ void main() {
     }
     layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(BY) - birchHW(BY) - 7), y: f1(BY + 4), "text-anchor": "end" }, (approx ? "≈" : "") + b));
     layer.append(...plateText({ class: "tl-yr tl-end", x: f1(xOf(TY) - birchHW(TY) - 7), y: f1(TY + 4), "text-anchor": "end" }, ly.endKind === "alive" ? "сейчас" : ly.endKind === "unknown" ? "† ?" : String(e)));
+    // войны — ствол краснеет от начала до конца войны; если войн несколько сразу, оттенок берём по самой большой
+    const wars = WARS.filter((w) => w[0] <= e && (w[1] || NOW) >= b);
+    const warLvl = (Y) => wars.reduce((m, w) => w[0] <= Y && (w[1] || NOW) >= Y ? Math.max(m, w[3] ? 2 : 1) : m, 0);
+    // края размыты: по высоте цвет плавно нарастает и гаснет вокруг границ войны, к бокам ствола слабеет
+    const runs = [];
+    for (let Y = b; Y <= e;) { const lv = warLvl(Y), from = Y; while (Y <= e && warLvl(Y) === lv) Y++; if (lv) runs.push([tl.y(Math.max(b, from - .5)), tl.y(Math.min(e, Y - .5)), lv > 1 ? .62 : .3]); }
+    if (runs.length) {
+      const F = 30, T0 = TY - F / 2, soft = (t) => (t = Math.max(0, Math.min(1, t)), t * t * (3 - 2 * t));
+      const at = (y) => runs.reduce((m, [y0, y1, a]) => Math.max(m, a * soft((F / 2 - Math.max(y - y0, y1 - y)) / F) / soft((F / 2 + (y0 - y1) / 2) / F)), 0);
+      const n = Math.ceil((BY - T0) / 3), grad = sv("linearGradient", { id: "warGrad", gradientUnits: "userSpaceOnUse", x1: 0, x2: 0, y1: T0, y2: BY }), g = sv("g", { class: "tl-war", "data-runs": runs.length }, grad);
+      for (let i = 0; i <= n; i++) grad.append(sv("stop", { offset: (i / n).toFixed(4), "stop-color": "#d8231a", "stop-opacity": at(T0 + (BY - T0) * i / n).toFixed(3) }));
+      for (const k of [1.12, .96, .8, .6]) {
+        const L = [], R = [];
+        for (let y = T0; y <= BY; y += 8) { const x = xOf(y), hw = birchHW(y) * k; R.push(f1(x + hw) + " " + f1(y)); L.unshift(f1(x - hw) + " " + f1(y)); }
+        g.append(sv("path", { fill: "url(#warGrad)", d: "M " + R.concat(L).join(" L ") + "Z" }));
+      }
+      layer.prepend(g);
+    }
     // события страны — короткие насечки слева, семейные — точки на коре
     for (const [Y] of EVENTS) if (Y > b && Y < e && Y % tick === 0) { const y = tl.y(Y); layer.append(sv("line", { class: "tl-ev", x1: f1(xOf(y) - birchHW(y) - 5), x2: f1(xOf(y) - birchHW(y) - 1), y1: f1(y), y2: f1(y) })); }
     // права мужчин и женщин — ромбики левее насечек; тесно стоящие и те, что задели бы крайние годы, пропускаем: в подсказке они есть
@@ -4135,6 +4159,7 @@ void main() {
       if (oak.lastY !== Y) { oak.lastY = Y; if (fam.some((x) => x.y === Y && x.kind === "death")) oakLeafFall(10); }
       const age = Y - b, rows = [el("b", { text: (approx ? "≈ " : "") + Y + (age > 0 ? " · " + f.firstName + ": " + age + " " + yearsWord(age) : "") })];
       for (const x of fam) if (x.y === Y) rows.push(el("span", { class: "tip-fam " + x.kind, text: x.text }));
+      for (const w of wars) if (w[0] <= Y && (w[1] || NOW) >= Y) rows.push(el("span", { class: "tip-war" + (w[3] ? " big" : ""), text: w[2] + " (" + warYears(w) + ")" }));
       if (EV.has(Y)) rows.push(el("span", { class: "tip-ev", text: EV.get(Y) }));
       for (const x of window.RIGHTS && RIGHTS.byYear.get(Y) || []) rows.push(el("span", { class: "tip-rt " + x.cls, text: x.text }));
       oak.tip.classList.toggle("dock", OAK.N);
@@ -4154,6 +4179,11 @@ void main() {
     const hide = () => { oak.tip.hidden = true; guide.setAttribute("visibility", "hidden"); oak.svg.classList.remove("s-spring", "s-summer", "s-autumn"); oak.lastY = null; if (oak.wind && oak.base) { oak.wind.season = oak.base.season; oak.wind.grey = oak.base.grey; } };
     hit.addEventListener("pointermove", show); hit.addEventListener("pointerdown", show); hit.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") hide(); });
     oak.tlHide = hide;
+    // список войн под древом: нажатие показывает начало войны на стволе
+    oak.wars.hidden = !wars.length;
+    oak.wars.replaceChildren(el("summary", { text: "Войны в годы жизни: " + (f.firstName || shortName(f)) + " · " + wars.length }),
+      el("p", { text: "В эти годы ствол красноватый. Ярче — войны, которые коснулись многих семей, бледнее — на окраинах страны или за границей." }),
+      el("div", {}, ...wars.map((w) => el("button", { type: "button", class: w[3] ? "big" : "", onclick: () => { at(w[0]); const q = OAK.N ? oak.wrap.getBoundingClientRect().bottom - innerHeight + 8 : oak.tip.getBoundingClientRect().top - innerHeight / 2; scrollBy({ top: q, behavior: "smooth" }); } }, w[2] + ", " + warYears(w)))));
   }
 
   function renderOak() {
@@ -4165,14 +4195,14 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Там, где ствол красноватый, шла война. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           el("div", { class: "oak-tl" }, oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           oak.kin = el("button", { type: "button", class: "oak-kin", hidden: true, onclick: () => { if (OAK.N) oak.kinN = oak.kinN === state.focus ? null : state.focus; else oak.kinOn = oak.kinOn === false; renderOak(); oakZoomReset(true); } })),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Приблизить — кнопками + и − или щипком на трекпаде"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
-        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), gender: p.gender, alive: tl.alive, b: tl.b, e: tl.e, approx: tl.approx, places: placesOf(p) } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
+        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), gender: p.gender, alive: tl.alive, b: tl.b, e: tl.e, approx: tl.approx, places: placesOf(p) } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.wars = el("details", { class: "oak-wars", hidden: true }), oak.empty);
       oakWind(oak.cv);
       oakAmbient();
       oakPanZoom(oak.wrap);
@@ -4720,6 +4750,82 @@ void main() {
     [2026, "Год единства народов России. Зимняя Олимпиада в Италии"],
     [2027, "Ставрополю исполняется 250 лет"],
   ];
+  // Войны, где сражались войска страны: [начало, конец (0 — ещё идёт), название, 1 — коснулась многих семей].
+  // Годы сверены со списком войн России в русской Википедии 28.12.2026. Для войн коалиций — годы участия России.
+  const WARS = [
+    [1604, 1605, "Поход Лжедмитрия I на Москву"],
+    [1606, 1607, "Восстание Болотникова", 1],
+    [1609, 1618, "Война с Польшей в Смутное время", 1],
+    [1610, 1617, "Война со Швецией"],
+    [1632, 1634, "Смоленская война с Польшей", 1],
+    [1654, 1667, "Война с Польшей", 1],
+    [1656, 1658, "Война со Швецией"],
+    [1667, 1671, "Восстание Степана Разина", 1],
+    [1672, 1681, "Война с Турцией и Крымом"],
+    [1685, 1687, "Оборона Албазина от китайских войск"],
+    [1686, 1700, "Война с Турцией: Крымские и Азовские походы"],
+    [1700, 1721, "Северная война со Швецией", 1],
+    [1707, 1708, "Восстание Кондратия Булавина на Дону", 1],
+    [1710, 1713, "Война с Турцией"],
+    [1722, 1723, "Персидский поход Петра I"],
+    [1733, 1735, "Война за польское наследство"],
+    [1735, 1739, "Война с Турцией", 1],
+    [1741, 1743, "Война со Швецией"],
+    [1756, 1762, "Семилетняя война", 1],
+    [1768, 1772, "Война с Барской конфедерацией в Польше"],
+    [1768, 1774, "Война с Турцией", 1],
+    [1773, 1775, "Восстание Емельяна Пугачёва", 1],
+    [1787, 1791, "Война с Турцией", 1],
+    [1788, 1790, "Война со Швецией"],
+    [1792, 1792, "Война с Польшей"],
+    [1794, 1794, "Восстание Костюшко в Польше"],
+    [1796, 1796, "Персидский поход"],
+    [1798, 1800, "Война с Францией: походы Суворова и Ушакова"],
+    [1804, 1813, "Война с Персией"],
+    [1805, 1807, "Войны с Наполеоном в Европе", 1],
+    [1806, 1812, "Война с Турцией"],
+    [1808, 1809, "Война со Швецией за Финляндию"],
+    [1812, 1812, "Отечественная война с Наполеоном", 1],
+    [1813, 1814, "Заграничный поход русской армии", 1],
+    [1817, 1864, "Кавказская война"],
+    [1826, 1828, "Война с Персией"],
+    [1828, 1829, "Война с Турцией"],
+    [1830, 1831, "Польское восстание"],
+    [1849, 1849, "Венгерский поход"],
+    [1850, 1868, "Война с Кокандом в Средней Азии"],
+    [1853, 1856, "Крымская война", 1],
+    [1863, 1864, "Польское восстание"],
+    [1873, 1873, "Хивинский поход"],
+    [1875, 1876, "Кокандский поход"],
+    [1877, 1878, "Война с Турцией за Балканы", 1],
+    [1880, 1881, "Ахал-текинская экспедиция в Туркмении"],
+    [1900, 1901, "Поход в Китай, Боксёрское восстание"],
+    [1904, 1905, "Русско-японская война", 1],
+    [1914, 1918, "Первая мировая война", 1],
+    [1918, 1922, "Гражданская война", 1],
+    [1919, 1921, "Советско-польская война"],
+    [1929, 1929, "Конфликт с Китаем на КВЖД"],
+    [1938, 1938, "Бои с Японией у озера Хасан"],
+    [1939, 1939, "Бои с Японией на Халхин-Голе"],
+    [1939, 1939, "Поход Красной армии в Польшу"],
+    [1939, 1940, "Советско-финская война", 1],
+    [1941, 1945, "Великая Отечественная война", 1],
+    [1945, 1945, "Советско-японская война", 1],
+    [1950, 1953, "Корейская война, советские лётчики"],
+    [1956, 1956, "Ввод войск в Венгрию"],
+    [1968, 1968, "Ввод войск в Чехословакию"],
+    [1969, 1969, "Бои с Китаем за остров Даманский"],
+    [1979, 1989, "Афганская война", 1],
+    [1992, 1992, "Конфликт в Приднестровье"],
+    [1992, 1997, "Гражданская война в Таджикистане"],
+    [1994, 1996, "Первая чеченская война", 1],
+    [1999, 2009, "Вторая чеченская война", 1],
+    [2008, 2008, "Война в Южной Осетии"],
+    [2014, 2022, "Вооружённый конфликт в Донбассе"],
+    [2015, 2024, "Военная операция в Сирии"],
+    [2022, 0, "Военные действия на Украине", 1],
+  ];
+  const warYears = (w) => !w[1] ? "с " + w[0] : w[0] === w[1] ? String(w[0]) : w[0] + "–" + w[1];
   const EV = new Map(); for (const [y, t] of EVENTS) EV.set(y, EV.has(y) ? EV.get(y) + ". " + t : t);
   const life = { scroll: null, col: 128, yr: 8 };
 
