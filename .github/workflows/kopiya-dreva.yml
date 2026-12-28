@@ -1,0 +1,39 @@
+# Раз в сутки кладёт на сайт копию древа (имена, даты, родство), чтобы оно открывалось и без Google.
+name: Копия древа
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/kopiya-dreva.yml", ".github/scripts/kopiya-dreva.mjs"]
+permissions:
+  contents: write
+  pages: write
+concurrency: kopiya-dreva
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Взять древо из базы
+        run: |
+          url=$(sed -n 's/.*TREE_API *= *"\([^"]*\)".*/\1/p' config.js)
+          curl -fsSL --retry 3 --retry-all-errors --max-time 90 "$url" -o "$RUNNER_TEMP/base.json"
+          node .github/scripts/kopiya-dreva.mjs "$RUNNER_TEMP/base.json" data/people.json
+      - name: Сохранить, если что-то изменилось
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/people.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Копия древа: обновление"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # Отправка от имени GitHub Actions сама сайт не пересобирает, поэтому просим явно.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

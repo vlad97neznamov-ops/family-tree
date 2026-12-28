@@ -1321,13 +1321,27 @@ const SheetDB = (() => {
     try { return await (await fetch(url, { ...opt, signal: ac.signal })).json(); } finally { clearTimeout(t); }
   }
 
+  // Копия древа на самом сайте (data/people.json, обновляет .github/workflows/kopiya-dreva.yml): имена, даты, родство.
+  // Показываем, только если база не ответила, а на устройстве ещё ничего не сохранено.
+  async function showCopy() {
+    try {
+      const r = await fetch("data/people.json", { cache: "no-cache" }); if (!r.ok) return false;
+      const j = await r.json();
+      if (lastOk || !(j.people || []).length) return !!lastOk;
+      db.copy = j.date || "?";
+      cache.people = new Map(j.people.map((d) => [d.id, { id: d.id, data: d.data }]));
+      emit("people", true);
+      return true;
+    } catch (e) { return false; }
+  }
+
   async function refresh() {
     // С кодом редактора приходят все сведения, без кода у живых только имена.
     const j = code
       ? await ask(API, { method: "POST", body: JSON.stringify({ action: "list", code }) })
       : await ask(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
     if (j.error) throw new Error(j.error);
-    lastOk = Date.now(); saveLocal(j); db.offline = false;
+    lastOk = Date.now(); saveLocal(j); db.offline = false; db.copy = "";
     for (const c of COLS) {
       cache[c] = new Map((j[c] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
       emit(c, false);
@@ -1346,6 +1360,7 @@ const SheetDB = (() => {
   // Общий номер batch позволяет показать и отменить их в истории правок вместе.
   let batch = "";
   async function post(body) {
+    if (db.copy) throw new Error("copy"); // в копии не все сведения: сохранять поверх базы нельзя
     const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...body, code, ...(batch ? { batch } : {}) }) });
     const j = await r.json();
     if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
@@ -1365,7 +1380,14 @@ const SheetDB = (() => {
               for (const cc of COLS) cache[cc] = new Map((loc.j[cc] || []).map((d) => [d.id, { id: d.id, data: d.data }]));
               setTimeout(() => { for (const cc of COLS) emit(cc, true); }, 0);
             }
-            refresh().then(startPolling, (e) => { if (!loc) fail(e); else { db.offline = true; emit("people", true); } startPolling(); });
+            let copy = null;
+            const tryCopy = () => copy || (copy = showCopy());
+            const wait = loc ? 0 : setTimeout(tryCopy, 7000);
+            refresh().then(() => { clearTimeout(wait); startPolling(); }, async (e) => {
+              clearTimeout(wait);
+              if (loc) { db.offline = true; emit("people", true); } else if (!(await tryCopy())) fail(e);
+              startPolling();
+            });
           }
         },
         doc(id) {
@@ -2673,6 +2695,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     sel.value = value || "";
   }
   function openForm(id, prefill = {}) {
+    if (SheetDB.db.copy) { setStatus("Сейчас показана копия древа. Изменить её можно будет, когда база семьи ответит.", true); scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (!state.canWrite) return askLogin(() => openForm(id, prefill));
     const p = id ? P(id) : {};
     state.editing = id; state.prefill = prefill;
@@ -6484,6 +6507,7 @@ void main() {
       clearTimeout(timer); state.loaded = true; state.noBase = false;
       if (!snap.metadata.fromCache) signIn(); // связь появилась позже: входим, если сразу не вышло
       if (state.welcome && Date.now() < state.welcomeUntil) setStatus(state.welcome);
+      else if (SheetDB.db.copy) setStatus("База семьи не отвечает — показана копия древа от " + SheetDB.db.copy.split("-").reverse().join(".") + ", без фотографий.", true);
       else if (snap.metadata.fromCache && SheetDB.db.offline) setStatus("База семьи не отвечает — показано древо, сохранённое на этом устройстве.", true);
       else setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
       if (A && A.pick) A.pick.redraw();
