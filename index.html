@@ -1296,8 +1296,10 @@ const SheetDB = (() => {
   {
     const m = (location.hash + "&" + location.search).match(/[#?&]k=([A-Za-z0-9_-]{4,64})/);
     if (m) {
+      // Та же ссылка, что и раньше: сохранённое древо не стираем, иначе без связи с базой показать будет нечего.
+      const same = code === m[1];
       code = m[1]; fromLink = true;
-      try { localStorage.setItem(CODE_KEY, code); localStorage.removeItem(DATA_KEY); } catch (e) {}
+      try { localStorage.setItem(CODE_KEY, code); if (!same) localStorage.removeItem(DATA_KEY); } catch (e) {}
       try { history.replaceState(null, "", location.pathname); } catch (e) {}
     }
   }
@@ -1313,12 +1315,17 @@ const SheetDB = (() => {
   };
   const fail = (err) => { for (const c of COLS) for (const [, bad] of listeners[c]) { try { bad(err); } catch (e) {} } };
 
+  // Запрос к базе не ждёт вечно: в сетях, где Google не отвечает, он иначе зависает без ошибки.
+  async function ask(url, opt) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 45000);
+    try { return await (await fetch(url, { ...opt, signal: ac.signal })).json(); } finally { clearTimeout(t); }
+  }
+
   async function refresh() {
     // С кодом редактора приходят все сведения, без кода у живых только имена.
-    const r = code
-      ? await fetch(API, { method: "POST", body: JSON.stringify({ action: "list", code }) })
-      : await fetch(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
-    const j = await r.json();
+    const j = code
+      ? await ask(API, { method: "POST", body: JSON.stringify({ action: "list", code }) })
+      : await ask(API + (API.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
     if (j.error) throw new Error(j.error);
     lastOk = Date.now(); saveLocal(j); db.offline = false;
     for (const c of COLS) {
@@ -1392,8 +1399,7 @@ const SheetDB = (() => {
   const auth = {
     get code() { return code; },
     async login(c) {
-      const r = await fetch(API, { method: "POST", body: JSON.stringify({ action: "whoami", code: c }) });
-      const j = await r.json();
+      const j = await ask(API, { method: "POST", body: JSON.stringify({ action: "whoami", code: c }) });
       if (!j.ok) return null;
       code = c; try { localStorage.setItem(CODE_KEY, c); } catch (e) {}
       return j;
@@ -1946,6 +1952,14 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
 
   function renderEmpty() {
     const main = $("main");
+    if (state.noBase) {
+      main.replaceChildren(el("div", { class: "emptystate" },
+        el("h2", { text: "Древо пока не загрузилось" }),
+        el("p", { text: "Сайт открылся, но база семьи не отвечает. С древом всё в порядке, ничего не пропало. Попробуйте другой интернет: домашний вместо мобильного или наоборот. Сайт и сам повторяет попытки." }),
+        el("button", { class: "primary", type: "button", onclick: () => location.reload() }, "Попробовать ещё раз")));
+      $("side").replaceChildren(el("p", { class: "meta", text: "Подробности о людях появятся, когда древо загрузится." }));
+      return;
+    }
     main.replaceChildren(el("div", { class: "emptystate" },
       el("h2", { text: state.loaded ? "Древо пока пустое" : "Здесь появятся ваши родственники" }),
       el("p", { text: state.loaded
@@ -6432,7 +6446,10 @@ void main() {
     if (!SheetDB.configured) { setStatus("Сайт ещё не подключён к таблице с данными.", true); render(); return; }
     state.db = SheetDB.db; state.assets = SheetDB.assets;
     // вход по коду идёт параллельно: данные с телефона показываем сразу
-    if (SheetDB.auth.code) (async () => {
+    let logging = false;
+    const signIn = async () => {
+      if (logging || state.canWrite || !SheetDB.auth.code) return;
+      logging = true;
       try {
         const me = await SheetDB.auth.login(SheetDB.auth.code);
         if (me) {
@@ -6445,8 +6462,9 @@ void main() {
           if (SheetDB.auth.fromLink) setStatus("Эта ссылка для входа больше не действует. Попросите новую у Влада.", true);
           SheetDB.db.refresh().catch(() => {});
         }
-      } catch (e) {}
-    })();
+      } catch (e) {} finally { logging = false; }
+    };
+    signIn();
     state.db.collection("stories").onSnapshot((snap) => { state.stories = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }])); }, () => {});
     state.db.collection("inbox").onSnapshot((snap) => { state.inbox = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }])); if (state.loaded) renderInboxBtn(); }, () => {});
     // на вкладке «Кто это?» не перерисовываем по таймеру, чтобы не сбросить отметки на лицах
@@ -6459,18 +6477,20 @@ void main() {
       if (document.querySelector("dialog[open]") || quietFaces()) return;
       if (state.people.size) render();
     }, () => {});
-    const timer = setTimeout(() => { if (!state.loaded) setStatus("Не получается связаться с базой. Данные могут быть неполными.", true); }, 15000);
+    const noBase = () => { state.noBase = true; setStatus("База семьи не отвечает.", true); if (!document.querySelector("dialog[open]")) render(); };
+    const timer = setTimeout(() => { if (!state.loaded) noBase(); }, 15000);
     state.db.collection("people").onSnapshot((snap) => {
       state.people = new Map(snap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]));
-      clearTimeout(timer); state.loaded = true;
+      clearTimeout(timer); state.loaded = true; state.noBase = false;
+      if (!snap.metadata.fromCache) signIn(); // связь появилась позже: входим, если сразу не вышло
       if (state.welcome && Date.now() < state.welcomeUntil) setStatus(state.welcome);
-      else if (snap.metadata.fromCache && SheetDB.db.offline) setStatus("Нет связи с интернетом — показано то, что сохранено на этом устройстве.", true);
+      else if (snap.metadata.fromCache && SheetDB.db.offline) setStatus("База семьи не отвечает — показано древо, сохранённое на этом устройстве.", true);
       else setStatus(countText() || (state.canWrite ? "" : "Только просмотр"));
       if (A && A.pick) A.pick.redraw();
       if (FT.onPeople) FT.onPeople(); // открыта страница вопроса или записи из книги
       if (document.querySelector("dialog[open]") || quietFaces()) return;
       render();
-    }, () => { clearTimeout(timer); state.loaded = true; setStatus("Не удалось загрузить данные. Обновите страницу позже.", true); render(); });
+    }, () => { clearTimeout(timer); state.loaded = true; noBase(); });
   })();
 })();
 </script>
