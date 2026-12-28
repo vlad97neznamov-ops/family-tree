@@ -1457,9 +1457,39 @@ const SheetDB = (() => {
   const year = (s) => { const m = String(s || "").match(/(\d{4})/); return m ? m[1] : ""; };
   const years = (p) => {
     const b = year(p.birthDate), d = year(p.deathDate);
-    if (!b && !d) return p.deathDate ? "† ?" : "";
-    return (b || "?") + (d ? " – " + d : (p.deathDate ? " – ?" : ""));
+    if (!b && !d) return isGone(p) ? "† ?" : "";
+    return (b || "?") + (d ? " – " + d : (isGone(p) ? " – ?" : ""));
   };
+  // Год рождения: свой или примерный — самый ранний у детей минус 25 (то же правило, что на сервере).
+  let guessFor = null, guessMemo = null;
+  function bornGuess(id) {
+    if (guessFor !== state.people) {
+      guessFor = state.people; guessMemo = new Map();
+      const kids = new Map();
+      for (const c of state.people.values()) for (const par of [c.fatherId, c.motherId]) if (par) { if (!kids.has(par)) kids.set(par, []); kids.get(par).push(c.id); }
+      const est = (x, depth) => {
+        if (guessMemo.has(x)) return guessMemo.get(x);
+        let y = +year((P(x) || {}).birthDate) || null;
+        if (!y && depth < 8) for (const k of kids.get(x) || []) { const ky = est(k, depth + 1); if (ky && (!y || ky - 25 < y)) y = ky - 25; }
+        guessMemo.set(x, y); return y;
+      };
+      for (const x of state.people.keys()) est(x, 0);
+    }
+    return guessMemo.get(id) || null;
+  }
+  // Дата смерти не указана, но человеку было бы больше 100 лет: считаем, что его, вероятно, уже нет.
+  // В таблицу ничего не пишем: исправят год рождения — отметка снимется сама. aliveOk — родные подтвердили, что человек жив.
+  const likelyGone = (p) => { if (!p || p.aliveOk || String(p.deathDate || "").trim()) return false; const y = bornGuess(p.id); return !!y && new Date().getFullYear() - y > 100; };
+  const isGone = (p) => !!(p && String(p.deathDate || "").trim()) || likelyGone(p);
+  async function markAlive(id, on, btn) {
+    if (!state.canWrite) return askLogin(() => markAlive(id, on));
+    const p = P(id); if (!p) return;
+    if (btn) btn.disabled = true;
+    try {
+      await state.db.collection("people").doc(id).update({ aliveOk: on ? "1" : "", updatedBy: state.myName, updatedAt: new Date().toISOString() });
+      setStatus(shortName(p) + (on ? ": отмечено, что " + relWord(p, "жив", "жива", "жив(а)") + "." : ": отметка снята."));
+    } catch (e) { if (btn) btn.disabled = false; if (noAccess(e)) return lostAccess(); setStatus("Не удалось сохранить. Проверьте интернет.", true); }
+  }
   // «?» в дате смерти — человека уже нет, но дата неизвестна
   const NO_DATE = /^(\?|†\s*\??|умер(ла)?|неизвестн[оа]|дата неизвестна)$/i;
   const deathText = (p) => (NO_DATE.test(String(p.deathDate || "").trim()) ? "дата неизвестна" : p.deathDate);
@@ -1501,7 +1531,7 @@ const SheetDB = (() => {
   // Места жизни: поле places — JSON [{n: название, f: с какого года, t: по какой год, now: живёт сейчас, g: "широта, долгота"}]
   function placesOf(p) {
     let a = p && p.places; if (typeof a === "string") { try { a = JSON.parse(a || "[]"); } catch (e) { a = []; } }
-    const s = (v) => String(v ?? "").trim(), gone = !!s(p && p.deathDate), key = (x) => +year(x.f) || +year(x.t) || (x.now ? 9999 : 0);
+    const s = (v) => String(v ?? "").trim(), gone = isGone(p), key = (x) => +year(x.f) || +year(x.t) || (x.now ? 9999 : 0);
     const list = (Array.isArray(a) ? a : []).filter((x) => x && typeof x === "object").map((x) => ({ n: s(x.n), f: s(x.f), t: s(x.t), now: !!x.now && !gone, g: s(x.g) })).filter((x) => x.n || parseGeo(x.g));
     return list.every(key) ? list.sort((x, y) => key(x) - key(y)) : list; // без годов — в том порядке, как записали
   }
@@ -1816,7 +1846,7 @@ const SheetDB = (() => {
       return head + '<tr id="' + esc(p.id) + '"><td class="n">' + (i + 1) + '</td><td class="who"><b>' + esc(fullName(p)) + "</b>" +
         (p.maidenName ? '<div class="sub">урожд. ' + esc(p.maidenName) + "</div>" : "") + '<div class="yrs">' + esc(years(p)) + "</div></td>" +
         "<td>" + (line("Дата", esc(p.birthDate)) + line("Место", esc(p.birthPlace) + geoA(p.birthGeo)) + line("Где жил(а)", placesOf(p).map((x) => esc(x.n) + (placeYears(x) ? " (" + esc(placeYears(x)) + ")" : "") + geoA(x.g)).join("<br>")) || '<span class="none">—</span>') + "</td>" +
-        "<td>" + (death || (p.deathDate ? "" : '<span class="none">жив(а) или нет сведений</span>')) + "</td>" +
+        "<td>" + (death || (p.deathDate ? "" : '<span class="none">' + (likelyGone(p) ? "вероятно, умер(ла): больше 100 лет" : "жив(а) или нет сведений") + "</span>")) + "</td>" +
         "<td>" + fam + (p.notes ? '<div class="note">' + nl(p.notes) + "</div>" : "") + (socs ? line("Контакты", socs) : "") + "</td></tr>";
     }).join("");
     const shots = [...state.photos.values()].sort((a, b) => String(a.year || "9999").localeCompare(String(b.year || "9999")));
@@ -1981,7 +2011,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       const g = parseGeo(x.g), y = placeYears(x);
       return el("div", {}, x.n || fmtGeo(g), y ? el("span", { class: "meta", text: " · " + y }) : null, g ? " " : null, g ? mapA(g) : null);
     })));
-    fact("Умер(ла)", deathText(p), "d"); place("Место смерти", p.deathPlace, p.deathGeo);
+    fact("Умер(ла)", likelyGone(p) ? "вероятно: сейчас было бы больше 100 лет" : deathText(p), "d"); place("Место смерти", p.deathPlace, p.deathGeo);
     const bg = parseGeo(p.burialGeo);
     const burial = (p.burialPlace || p.burialPlot || p.burialNote || bg) ? el("div", { class: "burial" },
       p.burialPlace ? el("div", { class: "bur-name", text: p.burialPlace }) : null,
@@ -1992,7 +2022,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
         el("a", { class: "chip", href: routeUrl(bg), target: "_blank", rel: "noopener" }, "Маршрут"),
         el("a", { class: "chip", href: gmapUrl(bg), target: "_blank", rel: "noopener" }, "Google Карты"),
         el("span", { class: "meta geo-num", text: fmtGeo(bg) })) : null) : null;
-    const gone = !!String(p.deathDate || "").trim();
+    const gone = isGone(p);
     const socBlock = String(p.socials || "").trim() ? el("div", { class: "ct-box" }, el("div", { class: "eyebrow", text: gone ? "Страницы и контакты" : "Как связаться" }), FTContacts.block(p.socials))
       : state.canWrite && !gone ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: () => { openForm(p.id); $("f-soc").open = true; setTimeout(() => $("f-soc").scrollIntoView({ block: "start" }), 60); } }, "+ Добавить телефон, почту или соцсети")) : null;
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
@@ -2036,7 +2066,8 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
         extras.filter((x) => x.tagName === "DETAILS").map((x) => fold("arch", x.querySelector("summary").textContent, 0, [...x.querySelector(".relbody").childNodes])),
         state.canWrite ? fold("edit", "Ещё действия", 0, [
           hasSoc ? null : socBlock,
-          !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
+          !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю"),
+            likelyGone(p) ? el("button", { class: "chip", type: "button", onclick: (e) => markAlive(p.id, true, e.currentTarget) }, relWord(p, "Жив", "Жива", "Жив(а)") + ", больше 100 лет") : null) : null,
           deathText(p) === "дата неизвестна" ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, false, e.currentTarget) }, "Снять отметку о смерти")) : null,
           FT.sideMore ? FT.sideMore(p) : null,
           el("div", { class: "links" }, delBtn)]) : null),
@@ -3589,7 +3620,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   // У тех, у кого есть дети, — серёжки; у остальных — почки.
   function leafCluster(id, p) {
     const rnd = seeded(hashStr(id)), g = sv("g", { class: "oak-leafset" }), outer = sv("g", {}, g);
-    const dead = !!(p && p.deathDate), kids = p ? childrenOf(p.id).length : 0;
+    const dead = isGone(p), kids = p ? childrenOf(p.id).length : 0;
     g.style.animationDelay = (-rnd() * 6).toFixed(2) + "s"; g.style.animationDuration = (6 + rnd() * 3).toFixed(1) + "s";
     const pal = dead ? LEAF_DRY : LEAF;
     for (let i = 0; i < 7; i++) {
@@ -4229,7 +4260,7 @@ void main() {
       // толщина ветки — по числу потомков; ветви ушедших суше и светлее
       const nd = oakDesc(id); e.w = kind === "root" ? 1 : 1 + Math.min(1.4, nd * .14);
       if (e.famc) e.el.classList.remove(e.famc); e.famc = kind === "crown" || kind === "spouse" ? famCls(id).trim() : ""; if (e.famc) e.el.classList.add(e.famc);
-      if (e.el.classList) e.el.classList.toggle("dry", !!t.p.deathDate);
+      if (e.el.classList) e.el.classList.toggle("dry", isGone(t.p));
       e.op0 = e.op; e.op1 = 1;
     }
     for (const [key, e] of oak.edges) if (!want.has(key)) { e.op0 = e.op; e.op1 = 0; e.el.classList.remove("hl"); }
@@ -4714,7 +4745,7 @@ void main() {
       const dy = +year(p.deathDate) || null;
       let end = dy, endKind = "known";
       if (!dy) {
-        if (p.deathDate || (by && by < 1926)) { end = by ? Math.min(NOW, by + 70) : null; endKind = "unknown"; }
+        if (isGone(p)) { end = by ? Math.min(NOW, by + 70) : null; endKind = "unknown"; }
         else { end = NOW; endKind = "alive"; }
       }
       out.set(p.id, { b: by, bKnown: !!known.get(p.id), d: end, endKind });
@@ -5634,9 +5665,9 @@ void main() {
         const inDays = Math.round((d - t0) / 864e5); if (inDays > days) return;
         out.push({ p, kind, inDays, day: +m[1], mon: +m[2] - 1, n: d.getFullYear() - +m[3] });
       };
-      const dead = !!String(p.deathDate || "").trim();
+      const dead = isGone(p);
       add(p.birthDate, dead ? "mem-b" : "bd");
-      if (dead) add(p.deathDate, "mem-d");
+      add(p.deathDate, "mem-d");
     }
     return out.sort((a, b) => a.inDays - b.inDays || (a.kind === "bd" ? -1 : 1));
   }
@@ -6182,7 +6213,7 @@ void main() {
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   FT.showSide = () => sideToggle(false);
-  Object.assign(FT, { familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone, dadless, addDads, dadPlan, dadNames,
+  Object.assign(FT, { bornGuess, likelyGone, isGone, markAlive, familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone, dadless, addDads, dadPlan, dadNames,
     generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
