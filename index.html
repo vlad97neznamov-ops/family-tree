@@ -267,7 +267,6 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .thumb { padding: 4px; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; border-radius: 6px; }
 .thumb img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 3px; background: var(--bg); }
 .thumb.doc img { object-fit: contain; background: #fff; border: 1px solid var(--line); }
-.pdocs { margin-top: 10px; }
 .ph-kind { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
 .thumb { position: relative; }
 .thumb .star { position: absolute; left: 8px; top: 8px; font-size: 11px; line-height: 1.3; background: rgb(0 0 0 / .6); color: #ffd76a; padding: 2px 7px; border-radius: 999px; }
@@ -318,7 +317,8 @@ details.rel .relbody { display: flex; flex-direction: column; gap: 10px; }
 .tree-cut .pith { fill: #8a6a42; }
 .oak-wrap { position: relative; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #eef3ea 0%, #f3efe6 50%, #f7f4ef 100%); }
 .oak-svg { display: block; width: 100%; height: auto; position: relative; }
-.oak-wrap { touch-action: pan-y; cursor: grab; }
+.oak-wrap { touch-action: pan-y; }
+.oak-wrap.zoomed { cursor: grab; }
 .oak-wrap.dragging { cursor: grabbing; }
 .oak-wrap.dragging .oak-medal { cursor: grabbing; }
 .oak-stage { position: relative; transform-origin: 0 0; will-change: transform; }
@@ -625,7 +625,9 @@ button.ghostbtn, #btn-rel, #btn-logout { background: transparent; border-color: 
 .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
 body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr) 320px; }
 .panel { border: 0; border-radius: 22px; padding: 28px; box-shadow: var(--shadow); }
-#side { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+/* своей прокрутки у карточки нет: она едет вместе со страницей. Отступы считает sideFit() */
+#side { position: sticky; top: var(--side-top, 76px); margin-top: var(--side-gap, 0px); overflow-anchor: none; }
+#side .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* и при крупном тексте в два столбца, иначе карточка вдвое длиннее */
 .tree-head { margin-bottom: 18px; align-items: center; }
 .tree-head h2 { font-size: 24px; }
 .meta { font-size: 13px; }
@@ -637,6 +639,19 @@ body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0,
 .kin { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
 .kin b { font-family: var(--f-display); color: var(--accent); font-weight: 600; letter-spacing: -0.01em; }
 .notes { background: var(--bg); border-radius: 14px; padding: 12px 14px; line-height: 1.55; }
+/* подробности в карточке открываются по нажатию */
+.folds { display: flex; flex-direction: column; border-block: 1px solid var(--line); }
+.fold + .fold { border-top: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 500; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: rotate(-45deg); transition: transform .2s; }
+.fold[open] > summary::after { transform: rotate(45deg); }
+.fold > summary:hover { color: var(--accent); }
+.fold > summary .n { color: var(--muted); font-weight: 400; }
+.fold > summary .pre { flex: 1; min-width: 0; display: flex; justify-content: flex-end; gap: 4px; }
+.fold > summary .pre img { width: 32px; height: 32px; border-radius: 7px; object-fit: cover; background: var(--bg); }
+.fold[open] > summary .pre img { visibility: hidden; }
+.fold-in { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 16px; }
 .facts { gap: 8px 16px; }
 .facts .d { font-family: var(--f-data); font-size: 14px; }
 
@@ -680,7 +695,7 @@ details.rel { border-radius: 14px; background: var(--bg); border-color: transpar
 @media (max-width: 1180px) { .nav-actions { margin-left: 0; flex-wrap: wrap; } }
 @media (max-width: 860px) {
   .layout, body.view-life .layout, body.view-oak .layout { grid-template-columns: minmax(0, 1fr); }
-  #side { position: static; max-height: none; overflow: visible; }
+  #side { position: static; margin-top: 0; }
 }
 @media (max-width: 640px) {
   .nav-in { gap: 10px; padding-block: 8px; }
@@ -831,7 +846,21 @@ dialog form.stack > p { margin: 0; }
 :root[data-big="1"] #sources, :root[data-big="2"] #sources,
 :root[data-big="1"] dialog > form, :root[data-big="2"] dialog > form,
 :root[data-big="1"] body:not(.view-oak) #main, :root[data-big="2"] body:not(.view-oak) #main { zoom: var(--z); }
-@media (min-width: 861px) { :root[data-big] #side { max-height: calc((100vh - 96px) / var(--z, 1)); top: calc(76px / var(--z, 1)); } }
+
+@media (min-width: 1180px) { :root[data-big] body.view-oak .layout, :root[data-big] .layout { grid-template-columns: minmax(0, 1fr) calc(320px * var(--z, 1)); } } /* крупный текст — шире и карточка */
+#side .side-head > div { min-width: 0; }
+#side .full { overflow-wrap: anywhere; }
+
+/* карточку можно убрать, чтобы осталось одно древо */
+body.no-side .layout { display: block; }
+body.no-side #side { display: none; }
+#side .side-hide { position: absolute; right: 14px; top: 12px; min-height: 0; padding: 5px 12px; font-size: 13px; color: var(--muted); background: var(--bg); border-color: transparent; z-index: 1; }
+#side .side-hide:hover { color: var(--ink); }
+#side-show { position: fixed; right: max(20px, env(safe-area-inset-right, 0px)); bottom: 20px; z-index: 25; max-width: 320px; padding: 11px 18px; font-size: calc(15px * var(--z, 1)); font-weight: 500; background: #fff; border-color: transparent; box-shadow: 0 6px 24px rgb(0 0 0 / .28); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side .side-hide + .detail { margin-top: 14px; }
+@media (max-width: 860px) { #side { position: relative; top: auto; } #side-show { position: static; display: block; width: 100%; max-width: none; margin-top: 14px; box-shadow: var(--shadow); } }
+#side-show[hidden] { display: none; }
+
 
 /* Простой вид: без анимаций, без сложных вкладок, кнопки крупнее */
 body.simple *, body.simple *::before, body.simple *::after { animation: none !important; transition: none !important; }
@@ -998,6 +1027,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       </div>
     </main>
     <aside class="panel" id="side"></aside>
+    <button type="button" id="side-show" hidden></button>
   </div>
 
   <section class="panel sources" id="sources" hidden>
@@ -1873,10 +1903,64 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   }
 
   let confirmDelete = false;
+  // Карточка справа развёрнута целиком и прокручивается вместе со страницей.
+  // Длинная доезжает до своего конца и там останавливается, короткая остаётся на виду.
+  // Если человека выбрали внизу страницы, карточка начинается на уровне экрана, а не осталась далеко вверху.
+  const SIDE = { gap: 0, key: "", hold: null };
+  function sideFit(fresh, grown) {
+    const side = $("side"), root = side.style;
+    if (innerWidth <= 860) { SIDE.gap = 0; root.removeProperty("--side-top"); root.removeProperty("--side-gap"); return; }
+    const nav = document.querySelector(".nav"), top = Math.round(nav.getBoundingClientRect().height) + 16;
+    const zoom = parseFloat(getComputedStyle(side).zoom) || 1, h = side.getBoundingClientRect().height, room = innerHeight - top - 20;
+    const above = Math.max(0, top - side.parentElement.getBoundingClientRect().top); // насколько начало карточки ушло вверх
+    // открыли пункт, и карточка стала выше экрана: оставляем её там, где она была, чтобы пункт не уехал из-под мыши
+    if (grown && SIDE.hold != null) { SIDE.gap = SIDE.hold - side.parentElement.getBoundingClientRect().top; SIDE.hold = null; }
+    SIDE.gap = h <= room ? 0 : fresh ? above : Math.max(0, Math.min(SIDE.gap, above));
+    root.setProperty("--side-top", Math.min(top, innerHeight - h - 20) / zoom + "px");
+    root.setProperty("--side-gap", SIDE.gap / zoom + "px");
+  }
+  addEventListener("scroll", () => { if (SIDE.gap) sideFit(false); }, { passive: true });
+  addEventListener("resize", () => sideFit(false));
+  $("side").addEventListener("click", (e) => { SIDE.hold = e.target.closest("summary") ? $("side").getBoundingClientRect().top : null; }, true); // место карточки до раскрытия пункта
+  if (window.ResizeObserver) new ResizeObserver(() => sideFit(false, true)).observe($("side"));
+
+  // Пункт карточки, который открывается по нажатию. Что открыто, помним и для следующего человека.
+  const foldsOpen = new Set();
+  function fold(key, title, n, body, pre) {
+    const d = el("details", { class: "fold", "data-fold": key }, el("summary", {}, title, n ? el("span", { class: "n", text: String(n) }) : null, el("span", { class: "pre", "aria-hidden": "true" }, pre || null)), el("div", { class: "fold-in" }, body));
+    d.open = foldsOpen.has(key);
+    d.addEventListener("toggle", () => { if (d.isConnected) foldsOpen[d.open ? "add" : "delete"](key); });
+    return d;
+  }
+
+  // ---------- убрать карточку, чтобы осталось одно древо ----------
+  const TREES = new Set(["oak", "tree", "fan", "anc", "desc", "all"]); // в списке, фото и на карте карточка нужна всегда
+  try { SIDE.off = localStorage.getItem("ft-noside") === "1"; } catch (e) {}
+  function sideOff() { const off = !!SIDE.off && TREES.has(state.view) && state.people.size > 0; document.body.classList.toggle("no-side", off); $("side-show").hidden = !off; return off; }
+  function sideToggle(off) {
+    if (!!SIDE.off === off) return;
+    SIDE.off = off; try { if (off) localStorage.setItem("ft-noside", "1"); else localStorage.removeItem("ft-noside"); } catch (e) {}
+    // древо меняет ширину: на экране должно остаться то же его место
+    const box = () => { const e = state.view === "oak" && oak.wrap; return e && e.isConnected ? e.getBoundingClientRect() : null; };
+    const a = box(), mid = innerHeight / 2, part = a && (mid - a.top) / a.height;
+    SIDE.key = ""; render(); if (state.view === "oak") oakZoomReset(false);
+    const b = box();
+    if (a && b && innerWidth > 860 && part > 0 && part < 1) window.scrollBy({ top: b.top + part * b.height - mid, behavior: "instant" });
+    if (!off && innerWidth <= 860) $("side").scrollIntoView({ behavior: "smooth", block: "start" });
+    sideFit(true);
+    const to = off ? $("side-show") : $("side").querySelector(".side-hide"); if (to) to.focus({ preventScroll: true });
+  }
+  $("side-show").addEventListener("click", () => sideToggle(false));
+
   // дети по матерям (отцам), сводные по одному родителю — отдельно от родных
   const kidLinks = (p, links) => manyFamilies(p) ? familiesOf(p).map((x) => { const n = links("Дети, " + familyWord(p, x), x.kids); if (n) n.classList.add("fam-links", "fam-" + x.c); return n; }) : [links("Дети", childrenOf(p.id))];
   const sibLinks = (p, links) => ["", "по отцу", "по матери"].map((w) => links("Братья и сёстры" + (w && " " + w), siblingsOf(p).filter((s) => halfWord(p, s) === w)));
   async function renderSide() {
+    fillSide();
+    const key = state.view + "|" + state.focus, fresh = key !== SIDE.key;
+    SIDE.key = key; sideFit(fresh);
+  }
+  function fillSide() {
     const side = $("side"); const p = P(state.focus);
     confirmDelete = false;
     if (!p) { side.replaceChildren(el("p", { class: "meta", text: "Выберите человека в древе." })); return; }
@@ -1898,7 +1982,6 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     fact("Умер(ла)", deathText(p), "d"); place("Место смерти", p.deathPlace, p.deathGeo);
     const bg = parseGeo(p.burialGeo);
     const burial = (p.burialPlace || p.burialPlot || p.burialNote || bg) ? el("div", { class: "burial" },
-      el("div", { class: "eyebrow", text: "Захоронение" }),
       p.burialPlace ? el("div", { class: "bur-name", text: p.burialPlace }) : null,
       p.burialPlot ? el("div", { class: "bur-plot", text: p.burialPlot }) : null,
       p.burialNote ? el("p", { class: "bur-note", text: p.burialNote }) : null,
@@ -1911,6 +1994,10 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const socBlock = String(p.socials || "").trim() ? el("div", { class: "ct-box" }, el("div", { class: "eyebrow", text: gone ? "Страницы и контакты" : "Как связаться" }), FTContacts.block(p.socials))
       : state.canWrite && !gone ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: () => { openForm(p.id); $("f-soc").open = true; setTimeout(() => $("f-soc").scrollIntoView({ block: "start" }), 60); } }, "+ Добавить телефон, почту или соцсети")) : null;
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
+    const rel = [relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), ...sibLinks(p, relLinks), ...kidLinks(p, relLinks),
+      relLinks("Дяди и тёти", unclesOf(p).map((u) => u.p)), relLinks("Двоюродные братья и сёстры", cousinsOf(p))].filter(Boolean);
+    const hasSoc = !!String(p.socials || "").trim(), pics = photosOf(p.id), docs = docsOf(p.id), stories = storiesBlock(p);
+    const extras = (FT.sideExtras ? FT.sideExtras(p) : []).filter(Boolean);
     const meta = el("div", { class: "meta" });
     const delBtn = el("button", { class: "danger", type: "button" }, "Удалить");
     delBtn.addEventListener("click", async () => {
@@ -1928,23 +2015,30 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     } else kin = el("div", { class: "kin muted" },
       el("div", { class: "meta", text: "Отметьте себя в древе, и у каждого родственника будет видно, кем он вам приходится." }),
       el("button", { class: "chip", type: "button", onclick: () => setMe(p.id) }, "Это я"));
-    side.replaceChildren(el("div", { class: "detail" },
+    $("side-show").textContent = "Карточка: " + shortName(p);
+    side.replaceChildren(TREES.has(state.view) ? el("button", { type: "button", class: "side-hide", title: "Убрать карточку, оставить только древо", onclick: () => sideToggle(true) }, "Скрыть ✕") : "", el("div", { class: "detail" },
       el("div", { class: "side-head" }, avCircle(p, "big"), el("div", {}, el("div", { class: "eyebrow", text: relWord(p, "мужчина", "женщина", "человек") }), el("div", { class: "full", text: fullName(p) }), el("div", { class: "yrs", style: "font-family:var(--f-data);color:var(--muted)", text: years(p) }))),
-      socBlock,
+      hasSoc ? socBlock : null,
       kin,
       facts.children.length ? facts : null,
-      state.canWrite && !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
-      state.canWrite && deathText(p) === "дата неизвестна" ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, false, e.currentTarget) }, "Снять отметку о смерти")) : null,
-      burial,
       p.autoDad ? el("p", { class: "meta", text: "Добавлен автоматически по отчеству: пока известно только имя." + (state.canWrite ? " Нажмите «Редактировать», чтобы дополнить." : "") }) : null,
-      p.notes ? el("p", { class: "notes", text: p.notes }) : null,
-      storiesBlock(p),
       p.private ? el("p", { class: "meta", text: "Телефон, почта, соцсети, место рождения и заметки живых родственников видны после входа с кодом." }) : null,
-      photoBlock(p),
-      ...(FT.sideExtras ? FT.sideExtras(p) : []),
-      relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), ...sibLinks(p, relLinks), ...kidLinks(p, relLinks),
-      relLinks("Дяди и тёти", unclesOf(p).map((u) => u.p)), relLinks("Двоюродные братья и сёстры", cousinsOf(p)),
-      el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать"), state.canWrite ? delBtn : null),
+      ...extras.filter((x) => x.tagName !== "DETAILS"),
+      el("div", { class: "folds" },
+        rel.length ? fold("kin", "Родные", parentsOf(p).length + spousesOf(p).length + siblingsOf(p).length + childrenOf(p.id).length + unclesOf(p).length + cousinsOf(p).length, rel) : null,
+        fold("photos", "Фотографии", pics.length, photoBlock(p, pics), pics.filter((ph) => purl(ph)).slice(0, 3).map((ph) => el("img", { src: purl(ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer" }))),
+        docs.length || state.canWrite ? fold("docs", "Документы", docs.length, docBlock(p, docs)) : null,
+        stories ? fold("stories", "Воспоминания", [...state.stories.values()].filter((x) => x.personId === p.id).length, stories) : null,
+        p.notes ? fold("notes", "Заметки", 0, el("p", { class: "notes", text: p.notes })) : null,
+        burial ? fold("burial", "Захоронение", 0, burial) : null,
+        extras.filter((x) => x.tagName === "DETAILS").map((x) => fold("arch", x.querySelector("summary").textContent, 0, [...x.querySelector(".relbody").childNodes])),
+        state.canWrite ? fold("edit", "Ещё действия", 0, [
+          hasSoc ? null : socBlock,
+          !p.deathDate ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, true, e.currentTarget) }, relWord(p, "Умер", "Умерла", "Умер(ла)") + ", дату не знаю")) : null,
+          deathText(p) === "дата неизвестна" ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: (e) => markGone(p.id, false, e.currentTarget) }, "Снять отметку о смерти")) : null,
+          FT.sideMore ? FT.sideMore(p) : null,
+          el("div", { class: "links" }, delBtn)]) : null),
+      el("div", { class: "actions" }, el("button", { class: "primary", type: "button", onclick: () => openForm(p.id) }, "Редактировать")),
       meta));
     if (p.updatedBy && !/^u_/.test(p.updatedBy) && state.canWrite) meta.textContent = "Последнее изменение: " + p.updatedBy;
 
@@ -1955,6 +2049,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     document.body.classList.toggle("view-life", state.view === "life");
     document.body.classList.toggle("view-oak", state.view === "oak");
     document.body.classList.toggle("view-map", state.view === "map");
+    sideOff();
     $("sources").hidden = state.view !== "list";
     $("btn-add").hidden = !(state.loaded && state.people.size);
     $("btn-login").hidden = state.canWrite || !SheetDB.configured;
@@ -3830,7 +3925,7 @@ void main() {
     if (OAK.N) oak.wrap.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  // ---------- древо как карта: тянуть, колёсико, щипок ----------
+  // ---------- древо как карта: тянуть, щипок, Ctrl/⌘ + колёсико (просто колёсико прокручивает страницу) ----------
   // Сцена (фото + SVG) двигается и масштабируется целиком; рамка остаётся на месте.
   function oakZ() {
     const W = oak.wrap.clientWidth, sw = oak.stage.offsetWidth || W;
@@ -3866,10 +3961,14 @@ void main() {
       return { c, d, x: oak.z.x, y: oak.z.y, s: oak.z.s, n: v.length };
     };
     wrap.addEventListener("wheel", (e) => {
-      if (!oak.z) return; e.preventDefault();
+      if (!oak.z || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); // щипок на трекпаде приходит как Ctrl + колёсико
       const [x, y] = local(e), dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       oakZoomAt(Math.exp(-dy * (e.ctrlKey ? .01 : .0018)), x, y, false);
     }, { passive: false });
+    // Safari на Mac: щипок на трекпаде приходит отдельными событиями
+    let gs = 1;
+    wrap.addEventListener("gesturestart", (e) => { if (pts.size) return; e.preventDefault(); gs = 1; });
+    wrap.addEventListener("gesturechange", (e) => { if (pts.size || !oak.z) return; e.preventDefault(); const [x, y] = local(e); oakZoomAt(e.scale / gs, x, y, false); gs = e.scale; });
     wrap.addEventListener("pointerdown", (e) => {
       if (!oak.z || (e.pointerType === "mouse" && e.button !== 0) || e.target.closest(".oak-zoom, .oak-tip, .oak-tl")) return;
       pts.set(e.pointerId, local(e)); start = snap(); if (pts.size === 1) { moved = false; scrub = e.pointerType === "touch" && e.target.classList.contains("oak-hit"); }
@@ -4038,7 +4137,7 @@ void main() {
           el("div", { class: "oak-tl" }, oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           oak.kin = el("button", { type: "button", class: "oak-kin", hidden: true, onclick: () => { if (OAK.N) oak.kinN = oak.kinN === state.focus ? null : state.focus; else oak.kinOn = oak.kinOn === false; renderOak(); oakZoomReset(true); } })),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
-          oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
+          oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Приблизить — кнопками + и − или щипком на трекпаде"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
         window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), gender: p.gender, alive: tl.alive, b: tl.b, e: tl.e, approx: tl.approx, places: placesOf(p) } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
       oakWind(oak.cv);
@@ -4904,13 +5003,13 @@ void main() {
     upMsg(doc ? (files.length > 1 ? "Документы добавлены: " + files.length + "." : "Документ добавлен.") : files.length > 1 ? "Фото добавлены: " + files.length + "." : "Фото добавлено.");
     setTimeout(() => { if (!state.upWarn) { state.upMsg = ""; for (const e of document.querySelectorAll(".up-status")) e.textContent = ""; } }, 8000);
   }
-  function photoBlock(p) {
-    const list = photosOf(p.id), docs = docsOf(p.id);
+  function photoBlock(p, list) {
     return el("div", { class: "pblock" },
-      el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
       list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id, list))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
-      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать главное фото") : null, uploadButton(p.id)),
-      docs.length || state.canWrite ? el("div", { class: "meta pdocs", text: "Документы" + (docs.length ? " · " + docs.length : "") }) : null,
+      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать главное фото") : null, uploadButton(p.id)));
+  }
+  function docBlock(p, docs) {
+    return el("div", { class: "pblock" },
       docs.length ? el("div", { class: "pgrid" }, docs.map((ph) => photoThumb(ph, p.id, docs))) : null,
       state.canWrite ? el("div", { class: "pbtns" }, uploadButton(p.id, true)) : null);
   }
@@ -5653,7 +5752,6 @@ void main() {
     const addBtn = el("button", { type: "button", class: "chip", onclick: () => openStory(p.id) }, "🎙 Добавить воспоминание");
     if (!list.length && !state.canWrite) return null;
     return el("div", { class: "stories" },
-      el("div", { class: "eyebrow", text: "Воспоминания" + (list.length ? " · " + list.length : "") }),
       ...list.map((s) => {
         let ask = false;
         const del = state.canWrite ? el("button", { type: "button", class: "chip danger" }, "Удалить") : null;
@@ -6081,6 +6179,7 @@ void main() {
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
+  FT.showSide = () => sideToggle(false);
   Object.assign(FT, { familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone, dadless, addDads, dadPlan, dadNames,
     generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
