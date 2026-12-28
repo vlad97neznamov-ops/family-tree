@@ -391,6 +391,20 @@ body.simple .sapling image { animation: none; }
 .oak-limb.root.hl .r-hl { fill: #ffd36b; fill-opacity: .85; }
 .oak-limb.hl .dk { fill: #e0b04a; fill-opacity: .8; }
 .oak-marry { fill: none; stroke: #c49a45; stroke-width: 2; stroke-dasharray: 3 6; stroke-linecap: round; }
+/* несколько семей у одного человека: у каждой свой цвет (кольцо, нить к ребёнку, пунктир к супругу) */
+.fam-0 { --fam: #a35f00; } .fam-1 { --fam: #1f62b0; } .fam-2 { --fam: #9a2f78; } .fam-3 { --fam: #0d7468; } .fam-4 { --fam: #b03a2e; } .fam-x { --fam: #66666c; }
+.oak-medal .famring { fill: #fff; stroke: var(--fam); stroke-width: 7; }
+.oak-medal .famt { font-weight: 600; font-size: .9em; fill: var(--fam, #55555b); }
+.oak-limb.crown[class*="fam-"]:not(.hl) .dk { fill: color-mix(in srgb, var(--fam) 45%, #fff); fill-opacity: .85; }
+.oak-marry[class*="fam-"] { stroke: color-mix(in srgb, var(--fam) 60%, #fff); stroke-width: 3; }
+.pcard.fam { box-shadow: 0 0 0 2px var(--fam); }
+.famgrp { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fam-label { padding: 1px 10px; border-radius: 999px; background: var(--card, #fff); color: var(--fam); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.tree-lines path[class*="fam-"], .tree-lines path.couple[class*="fam-"] { stroke: var(--fam); stroke-width: 2; }
+.fam-links > .meta { color: var(--fam); font-weight: 600; }
+.par-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.par-hint .chip { background: #fff; border: 1px solid var(--line); }
+.par-hint[hidden] { display: none; }
 .oak-leafset { transform-box: fill-box; transform-origin: 50% 90%; animation: oakRustle 6s ease-in-out infinite alternate; }
 .oak-tlset { animation: tlIn .7s ease .45s backwards; }
 .tl-mark { fill: #2c2723; fill-opacity: .35; }
@@ -429,6 +443,14 @@ body.simple .sapling image { animation: none; }
 .rt-cmp dl { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .rt-cmp dl > div { min-width: 0; background: var(--surface); border-radius: 12px; padding: 8px 11px; }
 .rt-cmp dt { font-size: 12px; color: var(--muted); } .rt-cmp dd { margin: 0; font-weight: 600; line-height: 1.35; } .rt-cmp dd .rt-src { font-weight: 400; }
 @media (max-width: 640px) { .rt-cmp dl { grid-template-columns: repeat(2, 1fr); } }
+#rightsdlg.rt-wide { width: min(1040px, calc(100vw - 24px)); }
+#rightsdlg .rt-now[hidden] { display: none; }
+.rt-epoch { border-top: 1px solid var(--line-strong); padding-top: 16px; margin-top: 6px; } .rt-epoch h3 small { font-weight: 500; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.rt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .rt-two > div { min-width: 0; border-radius: 16px; padding: 14px 16px; background: var(--bg); } .rt-two > div:first-child { background: #f4eefb; }
+.rt-two .rt-row { grid-template-columns: 74px 10px 1fr; } .rt-two .rt-list { margin-top: 6px; }
+.rt-seats dl { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 8px; } .rt-seats dl > div { background: var(--bg); border-radius: 12px; padding: 7px 11px; } .rt-seats dt { font-size: 12px; color: var(--muted); } .rt-seats dd { margin: 0; font-weight: 600; } .rt-seats dd .rt-src { font-weight: 400; }
+.rt-side { display: none; }
+@media (max-width: 760px) { .rt-side { display: flex; flex-wrap: nowrap; position: sticky; top: 0; z-index: 2; background: #fff; padding: 8px 0; margin: 6px 0; } [data-side="home"] .rt-two > div:last-child, [data-side="away"] .rt-two > div:first-child { display: none; } .rt-two { grid-template-columns: 1fr; gap: 10px; } .rt-two > div { padding: 12px 13px; } .rt-two .rt-row { grid-template-columns: 62px 10px 1fr; } }
 .rt-row:first-child { border-top: 0; } .rt-row .rt-dot { margin-top: 6px; }
 .rt-y b { display: block; } .rt-y small { font-size: 12px; color: var(--muted); }
 @media (max-width: 640px) { .rt-row { grid-template-columns: 68px 10px 1fr; gap: 9px; } .rt-now { padding: 14px; } }
@@ -517,11 +539,11 @@ body.view-life .layout { grid-template-columns: minmax(0, 1fr) 300px; }
 }
 .tgroups { display: grid; gap: 14px; }
 .tgroups h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
-.trow { display: grid; grid-template-columns: minmax(200px, auto) 1fr; gap: 4px 12px; align-items: center; padding: 4px 0; }
+.tgroups .trow { display: grid; grid-template-columns: minmax(200px, auto) 1fr; gap: 4px 12px; align-items: center; padding: 4px 0; }
 .trow .tool { justify-content: flex-start; text-align: left; }
 .trow:has(> button[hidden]) { display: none; }
 .tgroups section:not(:has(.trow > button:not([hidden]))) { display: none; }
-@media (max-width: 560px) { .trow { grid-template-columns: 1fr; padding: 2px 0 8px; } .trow .meta { padding-left: 4px; } }
+@media (max-width: 560px) { .tgroups .trow { grid-template-columns: 1fr; padding: 2px 0 8px; } .trow .meta { padding-left: 4px; } }
 details.how summary { cursor: pointer; list-style-position: inside; }
 details.how[open] summary { margin-bottom: 4px; }
 .home-dates .lbl { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; align-items: baseline; }
@@ -1069,6 +1091,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
       <div class="grid2">
         <label>Отец / родитель<select id="f-father"></select></label>
         <label>Мать / родитель<select id="f-mother"></select></label>
+        <div class="par-hint" id="f-parhint" hidden></div>
       </div>
       <div>
         <div class="hint" style="margin-bottom:6px">Супруг(а)</div>
@@ -1491,6 +1514,30 @@ const SheetDB = (() => {
     ids.delete(p.id);
     return [...ids].map(P).filter(Boolean);
   };
+  // Семьи человека: [{ s: второй родитель или null, kids, c: номер цвета }] в порядке браков — по старшему общему ребёнку,
+  // супруги без детей — как записаны. Дети, у которых второй родитель не указан, — последней семьёй.
+  const familiesOf = (p) => {
+    const kids = childrenOf(p.id), other = (c) => P(c.fatherId === p.id ? c.motherId : c.fatherId);
+    let last = 0;
+    const list = spousesOf(p).map((s) => { const own = kids.filter((c) => other(c) === s); return { s, kids: own, at: (last = +year(own[0] && own[0].birthDate) || last) }; }).sort((a, b) => a.at - b.at);
+    const rest = kids.filter((c) => !other(c)); if (rest.length) list.push({ s: null, kids: rest });
+    return list.map((x, i) => ({ s: x.s, kids: x.kids, c: x.s ? i % 5 : "x" }));
+  };
+  // несколько ли у человека семей: тогда детей показываем по матерям (отцам), иначе всё как обычно
+  const manyFamilies = (p) => spousesOf(p).length > 1;
+  // фамилия, если у другой жены (мужа) такое же имя; иначе пусто
+  const twinSurname = (p, s) => s.firstName && spousesOf(p).some((o) => o !== s && o.firstName === s.firstName) ? s.maidenName || s.lastName || "" : "";
+  // «мать — Анна», а если имена у жён одинаковые — с фамилией
+  const familyWord = (p, fam, sep = " — ") => {
+    if (!fam.s) return p.gender === "f" ? "отец не указан" : p.gender === "m" ? "мать не указана" : "второй родитель не указан";
+    const s = fam.s, sur = twinSurname(p, s);
+    return relWord(s, "отец", "мать", "родитель") + sep + (s.firstName || shortName(s)) + (sur ? " " + sur : "");
+  };
+  // общий только один родитель: «по отцу» / «по матери»; если второй у кого-то не записан — не гадаем
+  const halfWord = (p, o) => {
+    const fa = p.fatherId && p.fatherId === o.fatherId, mo = p.motherId && p.motherId === o.motherId;
+    return fa && !mo && p.motherId && o.motherId ? "по отцу" : mo && !fa && p.fatherId && o.fatherId ? "по матери" : "";
+  };
   // боковая родня: братья и сёстры отца и матери (side: -1 — по отцу, 1 — по матери)
   const unclesOf = (p) => {
     const seen = new Set([p.id, p.fatherId, p.motherId, ...siblingsOf(p).map((s) => s.id)]), out = [];
@@ -1586,23 +1633,31 @@ const SheetDB = (() => {
     const sRow = row();
     const addSib = addCard("брат или сестра", { siblingId: f.id, fatherId: f.fatherId || "", motherId: f.motherId || "", lastName: f.gender === "f" ? "" : (f.lastName || "") });
     if (addSib) sRow.append(addSib);
-    for (const s of siblingsOf(f)) sRow.append(card(s, relWord(s, "брат", "сестра", "сиблинг")));
+    for (const s of siblingsOf(f)) sRow.append(card(s, [relWord(s, "брат", "сестра", "сиблинг"), halfWord(f, s)].filter(Boolean).join(" ")));
+    const sps = spousesOf(f), many = manyFamilies(f), fams = many ? familiesOf(f) : [];
+    const spCard = (s) => { const n = card(s, relWord(s, "муж", "жена", "партнёр")), x = fams.find((o) => o.s === s); if (x) n.classList.add("fam", "fam-" + x.c); return n; };
+    // несколько жён или мужей — по обе стороны от человека, слева направо по порядку
+    const cut = many ? sps.length >> 1 : 0, spOrder = many ? fams.map((x) => x.s).filter(Boolean) : sps;
+    for (const s of spOrder.slice(0, cut)) sRow.append(spCard(s));
     sRow.append(card(f, "", "focus"));
-    const sps = spousesOf(f);
-    for (const s of sps) sRow.append(card(s, relWord(s, "муж", "жена", "партнёр")));
+    for (const s of spOrder.slice(cut)) sRow.append(spCard(s));
     const addSp = addCard("супруг(а)", { spouseId: f.id, gender: f.gender === "m" ? "f" : f.gender === "f" ? "m" : "" });
     if (addSp) sRow.append(addSp);
     inner.append(sRow);
 
     // Children
-    const kids = childrenOf(f.id);
+    const kids = many ? fams.flatMap((x) => x.kids) : childrenOf(f.id);
     const cRow = row();
-    for (const c of kids) cRow.append(card(c, relWord(c, "сын", "дочь", "ребёнок")));
+    const kidCard = (c) => card(c, relWord(c, "сын", "дочь", "ребёнок"));
+    if (many) for (const x of fams) {
+      const add = x.s && addCard("ребёнок", { gender: "", lastName: f.gender === "f" ? x.s.lastName || "" : f.lastName || "", [f.gender === "f" ? "motherId" : "fatherId"]: f.id, [f.gender === "f" ? "fatherId" : "motherId"]: x.s.id });
+      if (x.kids.length || add) cRow.append(el("div", { class: "famgrp fam-" + x.c }, el("div", { class: "fam-label", text: familyWord(f, x) }), el("div", { class: "side-cards" }, ...x.kids.map(kidCard), add)));
+    } else for (const c of kids) cRow.append(kidCard(c));
     const pf = { gender: "" };
     if (f.gender === "f") pf.motherId = f.id; else pf.fatherId = f.id;
     if (sps.length === 1) { if (f.gender === "f") pf.fatherId = sps[0].id; else pf.motherId = sps[0].id; }
     if (f.gender === "m") pf.lastName = f.lastName || "";
-    const addC = addCard("ребёнок", pf); if (addC) cRow.append(addC);
+    const addC = many ? null : addCard("ребёнок", pf); if (addC) cRow.append(addC);
     if (cRow.children.length) inner.append(cRow);
 
     // Grandchildren
@@ -1621,7 +1676,8 @@ const SheetDB = (() => {
     const rects = new Map();
     for (const c of inner.querySelectorAll(".pcard[data-id]")) {
       const r = c.getBoundingClientRect();
-      rects.set(c.dataset.id, { l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top, cx: (r.left + r.right) / 2 - base.left, cy: (r.top + r.bottom) / 2 - base.top });
+      const fg = c.closest(".famgrp");
+      rects.set(c.dataset.id, { ft: fg ? fg.getBoundingClientRect().top - base.top : null, l: r.left - base.left, r: r.right - base.left, t: r.top - base.top, b: r.bottom - base.top, cx: (r.left + r.right) / 2 - base.left, cy: (r.top + r.bottom) / 2 - base.top });
     }
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
@@ -1629,12 +1685,16 @@ const SheetDB = (() => {
     svg.setAttribute("width", inner.scrollWidth); svg.setAttribute("height", inner.scrollHeight);
     const path = (d, cls) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); if (cls) p.setAttribute("class", cls); svg.append(p); };
     const coupled = (a, b) => Math.abs(a.cy - b.cy) < 4 && Math.min(Math.abs(b.l - a.r), Math.abs(a.l - b.r)) < 40;
-    const done = new Set();
+    const done = new Set(), f = P(state.focus), fams = f && manyFamilies(f) ? familiesOf(f) : [];
+    const famOf = (ids) => fams.findIndex((x) => ids.includes(f.id) && (x.s ? ids.includes(x.s.id) : ids.length === 1));
     const couple = (ida, idb) => {
       const k = [ida, idb].sort().join("|"); if (done.has(k)) return;
-      const a = rects.get(ida), b = rects.get(idb); if (!a || !b || !coupled(a, b)) return;
-      done.add(k); const [L, R] = a.cx < b.cx ? [a, b] : [b, a];
-      path(`M${L.r} ${L.cy} H${R.l}`, "couple");
+      const a = rects.get(ida), b = rects.get(idb), fi = famOf([ida, idb]), cls = "couple" + (fi < 0 ? "" : " fam-" + fams[fi].c); if (!a || !b) return;
+      const [L, R] = a.cx < b.cx ? [a, b] : [b, a];
+      // между мужем и женой стоит другая жена — связь идёт дугой над ней
+      if (!coupled(a, b)) { if (fi >= 0) { done.add(k); path(`M${L.cx} ${L.t} C${L.cx} ${Math.min(L.t, R.t) - 18} ${R.cx} ${Math.min(L.t, R.t) - 18} ${R.cx} ${R.t}`, cls); } return; }
+      done.add(k);
+      path(`M${L.r} ${L.cy} H${R.l}`, cls);
     };
     // one "bus" per set of parents shown on screen
     const groups = new Map();
@@ -1646,23 +1706,24 @@ const SheetDB = (() => {
       groups.get(k).kids.push(id);
     }
     for (const { parents, kids } of groups.values()) {
+      const fi = famOf(parents);
       const pr = parents.map((x) => rects.get(x));
       let sx, sy;
       if (pr.length === 2 && coupled(pr[0], pr[1])) {
         couple(parents[0], parents[1]);
         const [L, R] = pr[0].cx < pr[1].cx ? pr : [pr[1], pr[0]];
         sx = (L.r + R.l) / 2; sy = L.cy;
-      } else { sx = pr.reduce((s, r) => s + r.cx, 0) / pr.length; sy = Math.max(...pr.map((r) => r.b)); }
+      } else if (fi >= 0 && parents.length === 2) { const o = rects.get(parents.find((x) => x !== f.id)); sx = o.cx; sy = o.b; }
+      else { sx = pr.reduce((s, r) => s + r.cx, 0) / pr.length; sy = Math.max(...pr.map((r) => r.b)); }
       const kr = kids.map((x) => rects.get(x));
-      const top = Math.min(...kr.map((r) => r.t));
+      const top = Math.min(...kr.map((r) => fi >= 0 && r.ft != null ? r.ft : r.t));
       if (top <= sy) continue;
-      const my = Math.max(sy + 8, top - 22);
+      const my = Math.max(sy + 8, top - (fi < 0 ? 22 : 8 + (fams.length - fi) * 5));
       const xs = kr.map((r) => r.cx).concat(sx);
       let d = `M${sx} ${sy} V${my} M${Math.min(...xs)} ${my} H${Math.max(...xs)}`;
       for (const r of kr) d += ` M${r.cx} ${my} V${r.t}`;
-      path(d);
+      path(d, fi < 0 ? "" : "fam-" + fams[fi].c);
     }
-    const f = P(state.focus);
     if (f) for (const s of spousesOf(f)) couple(f.id, s.id);
     inner.prepend(svg);
   }
@@ -1887,6 +1948,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   }
   $("side-show").addEventListener("click", () => sideToggle(false));
 
+  // дети по матерям (отцам), сводные по одному родителю — отдельно от родных
+  const kidLinks = (p, links) => manyFamilies(p) ? familiesOf(p).map((x) => { const n = links("Дети, " + familyWord(p, x), x.kids); if (n) n.classList.add("fam-links", "fam-" + x.c); return n; }) : [links("Дети", childrenOf(p.id))];
+  const sibLinks = (p, links) => ["", "по отцу", "по матери"].map((w) => links("Братья и сёстры" + (w && " " + w), siblingsOf(p).filter((s) => halfWord(p, s) === w)));
   async function renderSide() {
     fillSide();
     const key = state.view + "|" + state.focus, fresh = key !== SIDE.key;
@@ -1926,7 +1990,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const socBlock = String(p.socials || "").trim() ? el("div", { class: "ct-box" }, el("div", { class: "eyebrow", text: gone ? "Страницы и контакты" : "Как связаться" }), FTContacts.block(p.socials))
       : state.canWrite && !gone ? el("div", { class: "links" }, el("button", { class: "chip", type: "button", onclick: () => { openForm(p.id); $("f-soc").open = true; setTimeout(() => $("f-soc").scrollIntoView({ block: "start" }), 60); } }, "+ Добавить телефон, почту или соцсети")) : null;
     const relLinks = (label, list) => list.length ? el("div", {}, el("div", { class: "meta", text: label }), el("div", { class: "links" }, list.map((x) => el("button", { class: "chip", type: "button", onclick: () => setFocus(x.id), text: shortName(x) })))) : null;
-    const rel = [relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), relLinks("Братья и сёстры", siblingsOf(p)), relLinks("Дети", childrenOf(p.id)),
+    const rel = [relLinks("Родители", parentsOf(p)), relLinks("Супруги", spousesOf(p)), ...sibLinks(p, relLinks), ...kidLinks(p, relLinks),
       relLinks("Дяди и тёти", unclesOf(p).map((u) => u.p)), relLinks("Двоюродные братья и сёстры", cousinsOf(p))].filter(Boolean);
     const hasSoc = !!String(p.socials || "").trim(), pics = photosOf(p.id), docs = docsOf(p.id), stories = storiesBlock(p);
     const extras = (FT.sideExtras ? FT.sideExtras(p) : []).filter(Boolean);
@@ -2633,7 +2697,15 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   })();
   for (const id of ["f-burplace", "f-burplot", "f-burgeo"]) $(id).addEventListener("input", extraSummary);
   // Краткая сводка родства в свёрнутом блоке.
+  // указан один родитель, а у него есть супруги — предлагаем выбрать второго одним касанием
+  function parentHint() {
+    const box = $("f-parhint"), dad = P($("f-father").value), mum = P($("f-mother").value), one = dad && !mum ? dad : mum && !dad ? mum : null, sel = $(dad ? "f-mother" : "f-father");
+    const list = one ? familiesOf(one).map((x) => x.s).filter((s) => s && s.id !== state.editing) : [];
+    box.hidden = !list.length;
+    box.replaceChildren(el("span", { text: (dad ? "Мать" : "Отец") + ":" }), ...list.map((s) => el("button", { type: "button", class: "chip", onclick: () => { sel.value = s.id; sel.dispatchEvent(new Event("change")); } }, shortName(s))));
+  }
   function relSummary() {
+    parentHint();
     const nm = (sel) => { const o = P($(sel).value); return o ? shortName(o) : ""; };
     const parts = [];
     if (nm("f-father")) parts.push("отец: " + nm("f-father"));
@@ -2780,7 +2852,9 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     // видимая часть сцены по ширине (на телефоне уже), растяжение картинки дерева от земли и размер годов на стволе
     N: false, VX: 0, VW: 1000, SX: 1, SY: 1, YF: 12.5,
     // телефон: высота видимой части (H), её верх и высота в единицах сцены (FT, FH) и выбранная подробность подписей (LV — номер в NLV)
-    H: 0, FT: 0, FH: 0, LV: 0 };
+    H: 0, FT: 0, FH: 0, LV: 0,
+    // семьи выбранного человека: id → { c: цвет семьи, text: подпись «мать Анна» }; у сводных братьев и сестёр только подпись
+    FAM: new Map() };
   // подробность подписей на телефоне: радиусы и шрифты по поколениям, фамилия, годы и девичья фамилия
   const NLV = [
     { me: 42, R: [35, 31, 28, 25], F: [19, 18, 17, 16.5], sur: true, yr: true },
@@ -2886,22 +2960,24 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     return kind === "me" ? 21 : kind === "crown" ? Math.max(6.5, r * .5) : r >= 36 ? 18 : r >= 31 ? 16.5 : r >= 27 ? 14.5 : 13;
   }
   function oakLabelLines(p, me) {
+    const fam = !me && OAK.FAM.has(p.id) ? OAK.FAM.get(p.id).text : "";
     const mdn = p.gender === "f" && p.maidenName && p.maidenName !== p.lastName ? "(" + p.maidenName + ")" : "";
     const lines = [[p.firstName, me ? p.middleName : ""].filter(Boolean).join(" "), (p.lastName || "") + (mdn && me ? " " + mdn : "")];
     if (!me && OAK.N) {
       const v = NLV[OAK.LV], fn = /^\(/.test(p.firstName || "") ? "?" : p.firstName;
-      return { lines: v.sur ? [fn, p.lastName, v.yr ? mdn : ""].filter(Boolean) : [fn || p.lastName], yr: v.yr ? years(p) : "" };
+      return { lines: OAK.FAM.has(p.id) && OAK.FAM.get(p.id).sur ? [fn, "(" + OAK.FAM.get(p.id).sur + ")"] : v.sur ? [fn, p.lastName, v.yr ? mdn : ""].filter(Boolean) : [fn || p.lastName], yr: v.yr ? years(p) : "", fam };
     }
     if (mdn && !me) lines.push(mdn);
-    return { lines, yr: years(p) };
+    return { lines, yr: years(p), fam };
   }
   function oakLabelBox(p, r, kind) {
     const fs = oakLabelFont(r, kind), L = oakLabelLines(p, kind === "me");
     oakMeasure.font = `600 ${fs}px Inter, system-ui, sans-serif`;
     let w = 0; for (const t of L.lines) w = Math.max(w, oakMeasure.measureText(t).width);
     if (L.yr) { oakMeasure.font = `500 ${fs * .9}px Inter, system-ui, sans-serif`; w = Math.max(w, oakMeasure.measureText(L.yr).width); }
+    if (L.fam) { oakMeasure.font = `600 ${fs * .9}px Inter, system-ui, sans-serif`; w = Math.max(w, oakMeasure.measureText(L.fam).width); }
     // подложка: поля по бокам .4 строки; top — зазор под медальоном, base — базовая линия первой строки
-    const n = L.lines.filter(Boolean).length + (L.yr ? 1 : 0), top = 4 * Math.min(1, fs / 13), ph = (n * 1.15 + .27) * fs;
+    const n = L.lines.filter(Boolean).length + (L.yr ? 1 : 0) + (L.fam ? 1 : 0), top = 4 * Math.min(1, fs / 13), ph = (n * 1.15 + .27) * fs;
     return { w: w + fs * .8, h: top + ph, fs, top, ph, base: top + fs * .98 };
   }
   // Расстановка для телефона: древо целиком на одном экране с читаемыми именами. Показываем столько поколений,
@@ -2938,9 +3014,11 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       if (d < 9) for (const c of childrenOf(p.id)) if (!seen.has(c.id)) { seen.add(c.id); const k = build(c, d + 1, p.id); n.kids.push(k); n.all += 1 + k.all; }
       return n;
     };
-    const top = [];
-    for (const k of childrenOf(f.id)) if (!seen.has(k.id)) { seen.add(k.id); top.push(build(k, 1, "@trunk" + (+year(k.birthDate) || ""))); }
-    const sibs = siblingsOf(f).filter((s) => !seen.has(s.id)), spouse = spousesOf(f).find((s) => !seen.has(s.id) && !sibs.includes(s));
+    const top = [], fams = oakFamilies(f);
+    for (const k of fams.kids) if (!seen.has(k.id)) { seen.add(k.id); top.push(build(k, 1, "@trunk" + (+year(k.birthDate) || ""))); }
+    const sibs = siblingsOf(f).filter((s) => !seen.has(s.id));
+    // двое супругов стоят по сторонам от человека, остальные — строкой ниже
+    const sp = fams.sp.filter((s) => !seen.has(s.id) && !sibs.includes(s)), cut = sp.length >> 1, spL = cut ? sp[cut - 1] : null, spR = sp[cut], spMore = sp.filter((s) => s !== spL && s !== spR);
     const fy = year(f.birthDate), left = [], right = [], bk = (a, b) => sortKey(a).localeCompare(sortKey(b));
     for (const s of sibs) { const y = year(s.birthDate); (y && fy ? (y <= fy ? left : right) : (left.length <= right.length ? left : right)).push(s); }
     left.sort(bk).reverse(); right.sort(bk);
@@ -2952,15 +3030,19 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       const add = (p, x, y, r, kind, parent, more = 0) => { L.set(p.id, { p, x, y, r, kind, parent, more }); };
       add(f, CX, CY, v.me, "me", null);
       const meB = oakLabelBox(f, v.me, "me"); let low = CY + v.me + meB.h;
-      if (spouse) {
-        const r = v.R[1], b = box(spouse, r, "spouse"), y = CY + 6; low = Math.max(low, y + r + b.h);
-        add(spouse, Math.min(HI - b.w / 2, Math.max(CX + 150, CX + (meB.w + b.w) / 2 + 8)), y, r, "spouse", f.id);
+      for (const [s, dir] of [[spL, -1], [spR, 1]]) if (s) {
+        const r = v.R[1], b = box(s, r, "spouse"), y = CY + 6, dx = Math.max(150, (meB.w + b.w) / 2 + 8); low = Math.max(low, y + r + b.h);
+        add(s, dir < 0 ? Math.max(LO + b.w / 2, CX - dx) : Math.min(HI - b.w / 2, CX + dx), y, r, "spouse", f.id);
+      }
+      for (const line of pack(spMore.map((p, i) => ({ p, x: VX + (i + .5) / spMore.length * VW, ...box(p, v.R[1], "spouse") })))) {
+        const r = v.R[1], y = low + 12 + r; for (const it of line) add(it.p, it.x, y, r, "spouse", f.id);
+        low = y + r + Math.max(...line.map((it) => it.h));
       }
       // братья и сёстры — рядами по сторонам ствола: старшие слева, младшие справа
       let sibTop = Infinity;
       const side = (list, dir) => {
         const r = v.R[1], x0 = dir < 0 ? LO : CX + 74, x1 = dir < 0 ? CX - 74 : HI;
-        let yb = dir > 0 && spouse ? CY + 6 - r - 12 : G + 2, i = 0;
+        let yb = (dir > 0 ? spR : spL) ? CY + 6 - r - 12 : G + 2, i = 0;
         while (i < list.length) {
           const row = []; let w = 0;
           for (; i < list.length; i++) { const b = box(list[i], r, "sib"); if (row.length && w + b.w > x1 - x0) break; row.push({ p: list[i], ...b, more: oakDesc(list[i].id) }); w += b.w; }
@@ -3166,6 +3248,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
   const kinBusy = (L) => [...L.values()].filter((t) => t.kind !== "kin").flatMap((t) => { const b = oakLabelBox(t.p, t.r, t.kind), w = b.w / 2 + b.fs * .5 + 6, m = t.r + 11; return [[t.x - m, t.y - m, t.x + m, t.y + m], [t.x - w, t.y + t.r - 6, t.x + w, t.y + t.r + b.h + 10]]; });
   // телефон, кнопка «Двоюродные»: в земле родители, их братья и сёстры и деды, над землёй — ростки
   function oakLayoutKin(f, { box, pack, HU, HEAD, gens, above }) {
+    OAK.FAM = new Map();
     const { G, CX, CY, VX, VW } = OAK, us = oakKin(f, new Set(ancestry(f.id).dist.keys()));
     // родня только с одной стороны — рассаживаем ростки по обе стороны ствола, чтобы им хватило места
     if (us.length > 1 && us.every((u) => u.side === us[0].side)) [...us].sort((a, b) => b.all - a.all).forEach((u, i) => { u.side = i % 2 ? 1 : -1; });
@@ -3194,10 +3277,19 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     }
     return L;
   }
+  // подписи и цвета семей; возвращает { kids, sp } — детей и супругов в порядке браков
+  function oakFamilies(f) {
+    OAK.FAM = new Map();
+    for (const s of siblingsOf(f)) { const t = halfWord(f, s); if (t) OAK.FAM.set(s.id, { text: t }); }
+    if (!manyFamilies(f)) return { kids: childrenOf(f.id), sp: spousesOf(f) };
+    const fams = familiesOf(f);
+    for (const x of fams) { for (const c of x.kids) OAK.FAM.set(c.id, { c: x.c, text: familyWord(f, x, " ") }); if (x.s) OAK.FAM.set(x.s.id, { c: x.c, text: "", sur: twinSurname(f, x.s) }); }
+    return { kids: fams.flatMap((x) => x.kids), sp: fams.map((x) => x.s).filter(Boolean) };
+  }
   function oakLayout(f) {
     OAK.SAPS = [];
     if (OAK.N) return oakLayoutNarrow(f);
-    const { W, G, CX, CY } = OAK, L = new Map();
+    const { W, G, CX, CY } = OAK, L = new Map(), fams = oakFamilies(f);
     const add = (p, x, y, r, kind, parent) => { if (!p || L.has(p.id)) return false; L.set(p.id, { p, x, y, r, kind, parent }); return true; };
     add(f, CX, CY, 50, "me", null);
     // корни: предки по нумерации Аненталя (отец 2k, мать 2k+1)
@@ -3240,7 +3332,7 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
       return n;
     };
     const top = [];
-    for (const k of childrenOf(f.id)) if (!seen.has(k.id)) { seen.add(k.id); top.push(build(k, 1)); }
+    for (const k of fams.kids) if (!seen.has(k.id)) { seen.add(k.id); top.push(build(k, 1)); }
     if (top.length) {
       let maxD = 1; const walk = (n, fn) => { fn(n); n.kids.forEach((c) => walk(c, fn)); };
       top.forEach((n) => walk(n, (x) => { maxD = Math.max(maxD, x.d); }));
@@ -3277,12 +3369,13 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     // боковые ветви: старшие братья и сёстры слева, младшие справа
     const sibs = siblingsOf(f).filter((s) => !L.has(s.id));
     // каждый следующий — на ветви повыше, чтобы ветви не перекрывали друг друга
-    const spouse = spousesOf(f).find((s) => !L.has(s.id) && !sibs.includes(s));
+    // один супруг — справа; несколько — по обе стороны ствола, слева направо по порядку браков, дети в кроне стоят так же
+    const sp = fams.sp.filter((s) => !L.has(s.id) && !sibs.includes(s)), cut = sp.length >> 1, spL = sp.slice(0, cut).reverse(), spR = sp.slice(cut);
     const side = (list, dir) => {
       // два яруса вперемешку: соседние подписи не налезают друг на друга
       const n = list.length, gx = n > 1 ? Math.min(130, 290 / (n - 1)) : 0, k = n > 4 ? Math.max(.7, 4 / n) : 1;
-      // справа внизу стоит супруг: табличка над ним не должна задевать его портрет
-      const low = (s) => dir > 0 && spouse ? Math.min(470, 606 - 33 - 8 - 32 * k - oakLabelBox(s, 32 * k, "sib").h) : 470;
+      // внизу стоит супруг: табличка над ним не должна задевать его портрет
+      const m = (dir < 0 ? spL : spR).length, low = (s) => m ? Math.min(470, 606 - 33 - (m > 1 ? 22 : 8) - 32 * k - oakLabelBox(s, 32 * k, "sib").h) : 470;
       list.forEach((s, i) => add(s, CX + dir * (170 + i * gx), low(s) - (i % 2) * 112 * k, 32 * k, "sib", (dir < 0 ? "@sideL" : "@sideR") + Math.min(i, 3)));
     };
     const fy = year(f.birthDate), left = [], right = [];
@@ -3290,7 +3383,10 @@ ${docs.length ? '<h2>Документы</h2><div class="card"><table><thead><tr>
     const bk = (a, b) => sortKey(a).localeCompare(sortKey(b));
     side(left.sort(bk).reverse(), -1);
     side(right.sort(bk), 1);
-    if (spouse) add(spouse, CX + Math.max(172, (oakLabelBox(f, 50, "me").w + oakLabelBox(spouse, 30, "spouse").w) / 2 + 18), 606, 30, "spouse", f.id);
+    for (const [list, dir] of [[spL, -1], [spR, 1]]) {
+      const w = (s) => Math.max(76, oakLabelBox(s, 30, "spouse").w); let x = 0;
+      list.forEach((s, i) => { x = i ? x + (w(list[i - 1]) + w(s)) / 2 + 12 : Math.max(172, (oakLabelBox(f, 50, "me").w + w(s)) / 2 + 18); add(s, CX + dir * x, 606, 30, "spouse", f.id); L.get(s.id).far = i > 0; });
+    }
     for (const dir of [-1, 1]) { const us = kin.filter((u) => u.side === dir && L.has(u.p.id)); if (!us.length) continue;
       const area = { A: dir < 0 ? 14 : CX + 88, B: dir < 0 ? CX - 88 : W - 14, YT: OAK.PY0 + 14, YB: G - 14, fs: 14.5 };
       kinSaplings(L, us, { ...area, busy: [...kinBusy(L), dir > 0 ? [W - 70, OAK.PY0, W, OAK.PY0 + 190] : [0, OAK.PY0, 230, OAK.PY0 + 62]] }); }
@@ -3561,6 +3657,7 @@ void main() {
     n.lbl = sv("g", {}, sv("g", { transform: n.tilt }, n.own, sv("rect", { x: f1(-w / 2 - 6), y: -8, width: f1(w + 12), height: f1(t.h + 8), fill: "none", stroke: "none", "pointer-events": "all" }), label));
     n.inner.replaceChildren(n.disk, n.lbl);
   }
+  const oakSig = (p, kind, r, more) => { const m = OAK.FAM.get(p.id); return [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), avKey(p), kind, r, OAK.N, OAK.LV, more, m && m.c, m && m.text, m && m.sur].join("|"); };
   function oakMedalContent(n) {
     const p = n.p, R = OAK.R0, cid = "oakc" + hashStr(p.id);
     const v = avOf(p), ph = v && v.ph, g = v && v.a ? avGeom(v) : null;
@@ -3579,6 +3676,8 @@ void main() {
     const label = sv("text", { class: "lbl", "text-anchor": "middle", y: f1(B.base), "font-size": f1(fs) });
     L.lines.filter(Boolean).forEach((t, i) => label.append(sv("tspan", { x: 0, dy: i ? "1.15em" : 0 }, document.createTextNode(t))));
     if (L.yr) label.append(sv("tspan", { x: 0, dy: "1.15em", class: "yr" }, document.createTextNode(L.yr)));
+    if (L.fam) { rows.push([oakMeasure.measureText(L.fam).width * .9, B.base + (rows.length * 1.15 - .33) * fs]); label.append(sv("tspan", { x: 0, dy: "1.15em", class: "famt" }, document.createTextNode(L.fam))); }
+    if (OAK.FAM.has(p.id) && OAK.FAM.get(p.id).c != null) disk.prepend(sv("circle", { r: R + 7, class: "famring" }));
     n.disk = disk; n.own = sv("g", {}); n.lbl = sv("g", {}, n.own, label); n.rows = rows; n.fs = fs;
     n.inner.replaceChildren(disk, n.lbl);
     // отметка «ветвь продолжается»: у предков под подписью, у потомков над медальоном
@@ -3587,7 +3686,7 @@ void main() {
       const w = oakMeasure.measureText(t).width + 16, y = dn ? B.h + 2 : -2 * n.lr - 25;
       n.lbl.append(sv("g", { class: "oak-more", transform: `translate(0 ${f1(y)})` }, sv("rect", { x: f1(-w / 2), y: 0, width: f1(w), height: 21, rx: 10.5 }), sv("text", { "text-anchor": "middle", y: 15.6, "font-size": fz }, document.createTextNode(t))));
     }
-    n.sig = [p.firstName, p.middleName, p.lastName, p.maidenName, years(p), avKey(p), n.kind, n.lr, OAK.N, OAK.LV, n.more].join("|");
+    n.sig = oakSig(p, n.kind, n.lr, n.more);
   }
 
   function oakChain(id) { const out = []; let k = id, guard = 0; while (k && !k.startsWith("@") && k !== state.focus && guard++ < 10) { out.push(k); const n = oak.nodes.get(k); k = n && n.parent; } return out; }
@@ -3640,7 +3739,12 @@ void main() {
       if (!n || !a) { e.el.style.opacity = 0; continue; }
       e.op = e.op1 ? lerp(e.op0, 1, Math.max(0, (t - .3) / .7)) : e.op0 * Math.max(0, 1 - t * 2.4);
       e.el.style.opacity = e.op.toFixed(3);
-      if (e.kind === "spouse") e.p1.setAttribute("d", `M ${f1(a.x + a.r * .9)} ${f1(a.y + 12)} Q ${f1((a.x + n.cur.x) / 2)} ${f1(Math.max(a.y, n.cur.y) + 34)} ${f1(n.cur.x - n.cur.r)} ${f1(n.cur.y + 4)}`);
+      if (e.kind === "spouse") {
+        const b = n.cur, d = b.x < a.x ? -1 : 1, m = (a.x + b.x) / 2;
+        e.p1.setAttribute("d", b.y - a.y > 60 ? `M ${f1(a.x + d * a.r * .8)} ${f1(a.y + a.r * .6)} Q ${f1(b.x)} ${f1(a.y + a.r)} ${f1(b.x)} ${f1(b.y - b.r)}` // строкой ниже
+          : n.far ? `M ${f1(a.x + d * a.r * .8)} ${f1(a.y - a.r * .6)} Q ${f1(m)} ${f1(b.y - b.r - 26)} ${f1(b.x)} ${f1(b.y - b.r)}` // дугой над тем, кто стоит ближе
+          : `M ${f1(a.x + d * a.r * .9)} ${f1(a.y + 12)} Q ${f1(m)} ${f1(Math.max(a.y, b.y) + 34)} ${f1(b.x - d * b.r)} ${f1(b.y + 4)}`);
+      }
       // к дяде или тёте корень идёт от общего предка вверх
       else if (e.kind === "root") setRoot(e, rootGeom(e.up ? edgeG("root", n.cur, a, e.w).map((q, i) => i > 7 ? q * .45 : q) : edgeG("root", a, n.cur, e.w), e.seed));
       else if (e.kind === "kin") { if (n.br) e.p1.setAttribute("d", n.br); }
@@ -3857,7 +3961,7 @@ void main() {
     oakSetBase(ly.b ? ageSeason(Math.max(ly.d || NOW, ly.b) - ly.b) : 0, gone ? 1 : 0);
     if (!ly.b || (OAK.N && OAK.KIN)) return; // на телефоне рядом с ростками шкале лет тесно
     const b = ly.b, e = Math.max(b + 1, ly.d || NOW), approx = !ly.bKnown;
-    const tl = oak.tl = { b, e, approx, y: (Y) => BY - (Y - b) / (e - b) * (BY - TY), yr: (y) => b + (BY - y) / (BY - TY) * (e - b) };
+    const tl = oak.tl = { b, e, approx, alive: !gone, y: (Y) => BY - (Y - b) / (e - b) * (BY - TY), yr: (y) => b + (BY - y) / (BY - TY) * (e - b) };
     const xOf = trunkX;
     const fam = tl.fam = oakFamilyEvents(f, b, e);
     // десятилетия — как тёмные полоски на коре, с подписью года
@@ -3925,14 +4029,14 @@ void main() {
       oak.svg = oakSkeleton(); oak.nodes.clear(); oak.edges.clear(); oak.vb = null; oak.hover = null;
       oak.head = el("h2", {}); oak.empty = el("p", { class: "meta" });
       main.replaceChildren(
-        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
+        el("div", { class: "tree-head" }, oak.head, el("details", { class: "meta how" }, el("summary", { text: "Нажмите на любого человека — он встанет к стволу. Как читать древо?" }), el("span", { text: "Ствол — жизнь выбранного человека, от рождения у земли до сегодняшнего дня. Проведите по стволу, чтобы увидеть годы, семейные события и что происходило в стране. Ромбики слева от ствола — как менялись права мужчин и женщин. Корни — предки, по бокам — братья и сёстры, наверху — дети и внуки. Если жён или мужей было несколько, они стоят по обе стороны, у каждой семьи свой цвет, а под именем ребёнка написано, кто его мать или отец. Имена у корней рядом с родителями — дяди и тёти, маленькие берёзки — их семьи, двоюродные и их дети: слева родня отца, справа — матери; на телефоне их открывает кнопка «Двоюродные»." }))),
         oak.wrap = el("div", { class: "oak-wrap" }, oak.stage = el("div", { class: "oak-stage" }, oak.cv = el("canvas", { class: "oak-photo", "aria-hidden": "true" }), oak.svg, oak.fx = el("div", { class: "oak-fx", "aria-hidden": "true" })),
           el("div", { class: "oak-tl" }, oak.back = el("button", { type: "button", class: "oak-back", hidden: true, onclick: () => { const id = oak.trail[oak.trail.length - 1]; if (id) oakGo(id); } }),
           oak.kin = el("button", { type: "button", class: "oak-kin", hidden: true, onclick: () => { if (OAK.N) oak.kinN = oak.kinN === state.focus ? null : state.focus; else oak.kinOn = oak.kinOn === false; renderOak(); oakZoomReset(true); } })),
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Приблизить — кнопками + и − или щипком на трекпаде"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
-        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), b: tl.b, e: tl.e, approx: tl.approx } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
+        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), gender: p.gender, alive: tl.alive, b: tl.b, e: tl.e, approx: tl.approx, places: placesOf(p) } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
       oakWind(oak.cv);
       oakAmbient();
       oakPanZoom(oak.wrap);
@@ -3964,6 +4068,7 @@ void main() {
       if (t.parent && t.parent.startsWith("@")) { const a = oakAnchor(t.parent, t); return { x: a.x, y: a.y }; }
       return { x: t.x, y: t.y };
     };
+    const famCls = (id) => { const m = OAK.FAM.get(id); return m && m.c != null ? " fam-" + m.c : ""; };
     for (const n of oak.nodes.values()) n.from = { ...n.cur };
     for (const [id, t] of L) {
       let n = oak.nodes.get(id);
@@ -3981,12 +4086,12 @@ void main() {
       }
       const kindChanged = n.kind !== t.kind;
       n.p = t.p; n.kind = t.kind; n.parent = t.parent; n.more = t.more;
-      n.g.setAttribute("class", "oak-medal " + t.kind + (t.p.gender === "f" ? " f" : t.p.gender === "m" ? " m" : ""));
+      n.g.setAttribute("class", "oak-medal " + t.kind + (t.p.gender === "f" ? " f" : t.p.gender === "m" ? " m" : "") + famCls(id)); n.far = t.far;
       const rel = t.kind === "kin" && kinWord(f.id, id); if (n.tt) n.tt.remove(); n.tt = rel ? sv("title", {}, document.createTextNode(rel.word)) : null; if (n.tt) n.g.prepend(n.tt);
-      n.g.setAttribute("aria-label", fullName(t.p) + (rel ? ", " + rel.word : "") + (t.more ? `. Дальше ещё ${t.more}, нажмите, чтобы открыть` : ""));
+      n.g.setAttribute("aria-label", fullName(t.p) + (rel ? ", " + rel.word : "") + (OAK.FAM.has(id) && OAK.FAM.get(id).text ? ", " + OAK.FAM.get(id).text : "") + (t.more ? `. Дальше ещё ${t.more}, нажмите, чтобы открыть` : ""));
       n.br = t.br; n.g.classList.toggle("twig", !!t.twig);
       if (t.kind === "kin") { n.lr = t.r; oakKinContent(n, t); }
-      else if (kindChanged || n.sig !== [t.p.firstName, t.p.middleName, t.p.lastName, t.p.maidenName, years(t.p), avKey(t.p), t.kind, t.r, OAK.N, OAK.LV, t.more].join("|")) { n.lr = t.r; oakMedalContent(n); }
+      else if (kindChanged || n.sig !== oakSig(t.p, t.kind, t.r, t.more)) { n.lr = t.r; oakMedalContent(n); }
       const leafy = false;
       if (leafy && !n.leaf) { n.leaf = leafCluster(id, t.p); n.leaf.style.opacity = 0; oak.L.leaves.append(n.leaf); }
       n.to = { x: t.x, y: t.y, r: t.r, op: 1, lop: leafy ? 1 : 0 };
@@ -4018,6 +4123,7 @@ void main() {
       }
       // толщина ветки — по числу потомков; ветви ушедших суше и светлее
       const nd = oakDesc(id); e.w = kind === "root" ? 1 : 1 + Math.min(1.4, nd * .14);
+      if (e.famc) e.el.classList.remove(e.famc); e.famc = kind === "crown" || kind === "spouse" ? famCls(id).trim() : ""; if (e.famc) e.el.classList.add(e.famc);
       if (e.el.classList) e.el.classList.toggle("dry", !!t.p.deathDate);
       e.op0 = e.op; e.op1 = 1;
     }
@@ -5969,8 +6075,8 @@ void main() {
   applyUI();
 
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
-  Object.assign(FT, { state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
-    showSide: () => sideToggle(false), generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
+  Object.assign(FT, { showSide: () => sideToggle(false), familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone,
+    generations, ancestry, kinWord, purl, isDoc, photosOf, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();
