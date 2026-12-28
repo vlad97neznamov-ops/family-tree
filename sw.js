@@ -39,7 +39,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
-    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js|chat\.js|chat\.css|tasks\.js)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
+    if (req.mode === "navigate" || /\/(index\.html|config\.js|sw\.js|more\.js|more\.css|push\.js|chat\.js|chat\.css|tasks\.js|people\.json)?$/.test(u.pathname) || u.pathname.endsWith(".webmanifest")) e.respondWith(networkFirst(req));
     else e.respondWith(staleWhileRevalidate(req, V));
     return;
   }
