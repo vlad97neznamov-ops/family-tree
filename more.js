@@ -35,14 +35,7 @@
     const pad = /около|ок\.|прим|~|\?/i.test(s) ? 5 : 0;
     return { from: Math.min(...ys) - pad, to: Math.max(...ys) + pad };
   }
-  // Предположительно жив: нет даты смерти и родился не раньше 1926 года (то же правило, что на сервере).
-  function bornGuess(id, depth = 0) {
-    const p = P(id), y = p && +year(p.birthDate); if (y) return y;
-    if (!p || depth > 7) return null;
-    const ks = childrenOf(id).map((c) => bornGuess(c.id, depth + 1)).filter(Boolean);
-    return ks.length ? Math.min(...ks) - 25 : null;
-  }
-  const isLiving = (p) => { if (String(p.deathDate || "").trim()) return false; const y = bornGuess(p.id); return !(y && y < 1926); };
+  const { bornGuess, isGone, likelyGone } = FT, isLiving = (p) => !isGone(p);
 
   // =====================================================================
   // ---------- веер предков ----------
@@ -163,7 +156,7 @@
     const by = new Map(), out = [], cur = new Date().getFullYear();
     for (const e of ev) if (e.kind !== "burialPlace" && (e.y || e.now)) { if (!by.has(e.p.id)) by.set(e.p.id, []); by.get(e.p.id).push(e); }
     for (const [id, all] of by) {
-      const p = P(id), born = +year(p.birthDate) || 0, died = +year(p.deathDate) || 0, gone = !!String(p.deathDate || "").trim();
+      const p = P(id), born = +year(p.birthDate) || 0, died = +year(p.deathDate) || 0, gone = isGone(p);
       if (died && Y > died) continue;
       const death = all.find((e) => e.kind === "deathPlace"), start = (e) => (e.kind === "lived" ? e.f || (e.now ? cur : e.t) : +e.y);
       if (death && +death.y === Y) out.push(death);
@@ -337,7 +330,6 @@
       if (D && (D.day ? D.day > new Date() : D.from > now)) add("df", [p.id], "Дата смерти ещё не наступила.");
       if (B && D && (B.day && D.day ? D.day < B.day : D.to < B.from)) add("bd>dd", [p.id], `Дата смерти (${p.deathDate}) раньше даты рождения (${p.birthDate}).`);
       if (B && D && D.from - B.to > 105) add("long", [p.id], `Получается, что возраст больше ${D.from - B.to - 1} лет. Проверьте даты.`);
-      if (B && !p.deathDate && now - B.to > 100) add("alive", [p.id], `Сейчас было бы больше ${now - B.to - 1} лет, а дата смерти не указана.`);
       if (FT.ancestry(p.id).dist.size && parentsOf(p).some((x) => FT.ancestry(x.id).dist.has(p.id))) add("loop", [p.id], "Записан предком самого себя: проверьте родителей.");
       if (p.fatherId && p.fatherId === p.motherId) add("same", [p.id], "Отцом и матерью записан один и тот же человек.");
       for (const [par, isM, k] of [[P(p.fatherId), false, "f"], [P(p.motherId), true, "m"]]) {
@@ -380,15 +372,18 @@
   let goneAll = false;
   function goneBlock() {
     const Y = FT.lifeYears(), born = (p) => (Y.get(p.id) || {}).b || 9999, all = people().sort((a, b) => born(a) - born(b));
-    const open = all.filter((p) => !String(p.deathDate || "").trim()), done = all.filter((p) => FT.deathText(p) === "дата неизвестна"), show = goneAll ? open : open.slice(0, 12);
-    const row = (p, gone) => el("div", { class: "ck-gone" },
+    const open = all.filter(isLiving), auto = all.filter(likelyGone), done = all.filter((p) => FT.deathText(p) === "дата неизвестна"), show = goneAll ? open : open.slice(0, 12);
+    const row = (p, gone, old) => el("div", { class: "ck-gone" },
       el("div", {}, el("button", { type: "button", class: "ck-nm", onclick: () => setFocus(p.id) }, fullName(p)),
         el("div", { class: "meta", text: born(p) === 9999 ? "год рождения неизвестен" : (year(p.birthDate) ? "" : "примерно ") + born(p) + " г. р." })),
-      el("button", { type: "button", class: "chip", onclick: (e) => FT.markGone(p.id, gone, e.currentTarget) }, gone ? "Уже нет в живых" : "Снять отметку"));
+      el("button", { type: "button", class: "chip", onclick: (e) => (old ? FT.markAlive(p.id, true, e.currentTarget) : FT.markGone(p.id, gone, e.currentTarget)) }, old ? relWord(p, "Жив", "Жива", "Жив(а)") : gone ? "Уже нет в живых" : "Снять отметку"));
     const d = el("details", { class: "ck-gap", open: openGaps.has("gone") }, el("summary", {}, "Кого уже нет в живых?", el("span", { class: "meta", text: "отметить без даты смерти" })),
       el("p", { class: "hint", text: "У этих людей не указана дата смерти. Если человека уже нет, нажмите «Уже нет в живых»: дату знать не нужно, её можно вписать позже." }),
       ...show.map((p) => row(p, true)),
       open.length > show.length ? el("button", { type: "button", class: "chip", onclick: () => { goneAll = true; FT.render(); } }, "Показать всех · " + open.length) : null,
+      auto.length ? el("h4", { text: "Вероятно, уже нет: больше 100 лет" }) : null,
+      auto.length ? el("p", { class: "hint", text: "Сайт отметил их сам по году рождения, а если он не указан, то по возрасту детей. Если человек жив, нажмите «Жив» или «Жива»." }) : null,
+      ...auto.map((p) => row(p, true, true)),
       done.length ? el("h4", { text: "Отмечены, дата неизвестна" }) : null, ...done.map((p) => row(p, false)));
     d.addEventListener("toggle", () => { if (d.open) openGaps.add("gone"); else openGaps.delete("gone"); });
     return d;
@@ -646,10 +641,10 @@
     const names4 = (l) => l.map((x) => fullName(x) + (years(x) ? " (" + years(x) + ")" : "")).join(", ");
     const img = (ph, big) => el("img", { src: purl(ph, big), alt: "", referrerpolicy: "no-referrer" });
     const entry = (p) => {
-      const facts = el("dl", { class: "bk-f" }), row = (k, v) => v && facts.append(el("dt", { text: k }), el("dd", { text: v })), died = !!String(p.deathDate || "").trim();
+      const facts = el("dl", { class: "bk-f" }), row = (k, v) => v && facts.append(el("dt", { text: k }), el("dd", { text: v })), died = isGone(p);
       row("Девичья фамилия", p.maidenName !== p.lastName && p.maidenName); row(relWord(p, "Родился", "Родилась", "Рождение"), [p.birthDate, p.birthPlace].filter(Boolean).join(", "));
       row(relWord(p, "Где жил", "Где жила", "Где жил(а)"), placesText(p));
-      if (died) row(relWord(p, "Умер", "Умерла", "Смерть"), [FT.deathText(p), p.deathPlace].filter(Boolean).join(", ")); row("Место захоронения", [p.burialPlace, p.burialPlot].filter(Boolean).join(", "));
+      if (died) row(relWord(p, "Умер", "Умерла", "Смерть"), [likelyGone(p) ? "вероятно, дата неизвестна" : FT.deathText(p), p.deathPlace].filter(Boolean).join(", ")); row("Место захоронения", [p.burialPlace, p.burialPlot].filter(Boolean).join(", "));
       row("Родители", names4(parentsOf(p))); row(FT.manyFamilies(p) ? relWord(p, "Жёны", "Мужья", "В браке") : relWord(p, "Жена", "Муж", "В браке"), names4(FT.familiesOf(p).map((x) => x.s).filter(Boolean))); if (FT.manyFamilies(p)) for (const x of FT.familiesOf(p)) row("Дети, " + FT.familyWord(p, x), names4(x.kids)); else row("Дети", names4(childrenOf(p.id)));
       const phs = o.photos ? photosOf(p.id).filter((ph) => purl(ph) && (ph.people || []).includes(p.id) && !used.has(ph.id)).slice(0, 6) : []; phs.forEach((ph) => used.add(ph.id));
       const st = o.stories ? [...state.stories.values()].filter((s) => s.personId === p.id) : [];
