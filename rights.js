@@ -62,6 +62,28 @@ window.RIGHTS = (() => {
     afg: "https://www.unesco.org/en/articles/five-years-unesco-calls-full-restoration-right-education-afghan-girls-and-women",
     wb: "https://www.worldbank.org/en/news/press-release/2026/02/24/women-s-economic-opportunity-laws-only-half-enforced-globally",
     ipu: "https://www.ipu.org/news/press-releases/2026-03/womens-representation-in-parliament-sees-sluggish-gains",
+    atLaw: "https://ius.bg.ac.rs/wp-content/uploads/2021/09/Mundsperger-Marie-Therese-Womens-suffrage-in-the-Austrian-monarchy-1848-1918.pdf",
+    atUni: "https://geschichte.univie.ac.at/en/node/31374",
+    ukProp: "https://en.wikipedia.org/wiki/Married_Women%27s_Property_Act_1882",
+    deCode: "https://hist259.web.unc.edu/german-civil-code-burgerliches-gesetzbuch-bgb-1900/",
+    deUni: "https://germanhistorydocs.org/wilhelmine-germany-and-the-first-world-war-1890-1918/female-university-students-1908",
+    deParty: "https://www.bpb.de/geschichte/deutsche-geschichte/frauenwahlrecht/278831/die-parteien-und-das-frauenwahlrecht-im-kaiserreich",
+    deRape: "https://feminist.org/news/german-law-criminalizes-marital-rape/",
+    ottLaw: "https://en.wikipedia.org/wiki/Family_law_in_the_Ottoman_Empire",
+    ottW: "https://en.wikipedia.org/wiki/Women_in_the_Ottoman_Empire",
+    trW: "https://en.wikipedia.org/wiki/Women_in_Turkey",
+    trWork: "https://www.refworld.org/node/29048",
+    cnMar: "https://en.wikipedia.org/wiki/New_Marriage_Law",
+    cnW: "https://en.wikipedia.org/wiki/Women_in_China",
+    cnViol: "https://asiapacific.unwomen.org/en/news-and-events/stories/2016/03/family-violence-law-takes-a-historical-step-forward-for-women",
+    cnPens: "https://www.hlc.com/en/publications/statutory-retirement-age-reform-in-china",
+    ddr50: "https://www.bpb.de/geschichte/zeitgeschichte/deutschland-chronik/131423/27-september-1950",
+    ddrAb: "https://www.rosalux.de/news/id/52742/das-abtreibungsrecht-in-der-ddr",
+    pl: "https://en.wikipedia.org/wiki/Abortion_in_Poland",
+    inW: "https://en.wikipedia.org/wiki/Women_in_India",
+    inSeats: "https://www.drishtijudiciary.com/current-affairs/womens-reservation-law-brought-into-force",
+    br: "https://en.wikipedia.org/wiki/Women%27s_rights_in_Brazil",
+    parl: "https://numbersatlas.com/politics/women-in-parliament-by-country/",
     divorce: "https://www.consultant.ru/law/podborki/razvod_s_beremennoj_zhenoj/",
   };
   // [год, вид, что изменилось, источник или несколько]; вид: "+" шаг к равенству, "-" шаг назад или запрет, "=" разные правила для мужчин и женщин
@@ -104,7 +126,8 @@ window.RIGHTS = (() => {
     [2025, "+", "Женщинам разрешили работать машинистами экскаватора на открытых горных работах. Отцы берут уже 14% отпусков по уходу за ребёнком", [S.excav, S.dads]],
     [2026, "=", "Женщинам по-прежнему ограничены 100 видов работ. В новой Госдуме 80 женщин из 450 депутатов", [S.jobs, S.duma]],
   ];
-  // То же для других стран: [год, край, вид, что изменилось, источник]; край: eu — Франция и Европа, us — США, world — остальной мир
+  // То же для других стран: [год, край, вид, что изменилось, источник]; край: eu — Франция и Европа, us — США, world — остальной мир.
+  // Название страны с двоеточием в начале текста важно: по нему событие попадает в сравнение по эпохам
   const ABROAD = [
     [1804, "eu", "-", "Франция: по Кодексу Наполеона замужняя женщина бесправна, как несовершеннолетняя, и должна слушаться мужа", [S.frBank, S.frIcp]],
     [1861, "eu", "+", "Франция: Жюли Добье первой из женщин сдала экзамен на бакалавра", S.frEdu],
@@ -114,26 +137,29 @@ window.RIGHTS = (() => {
     [1907, "eu", "+", "Франция: замужняя женщина сама распоряжается своей зарплатой", S.frBank],
     [1908, "us", "=", "Верховный суд разрешил ограничивать рабочий день женщин десятью часами", S.us],
     [1913, "eu", "+", "Женщины Норвегии получили право голоса", S.vote],
-    [1918, "eu", "+", "Право голоса получили женщины Германии, а в Великобритании — только женщины старше 30 лет, и не все", S.vote],
+    [1918, "eu", "+", "Германия: женщины получили право голоса", S.vote],
+    [1918, "eu", "+", "Великобритания: право голоса получили женщины старше 30 лет, и то не все", S.vote],
     [1920, "us", "+", "Женщины получили право голоса по всей стране. Чернокожих женщин защитили на деле только в 1965 году", [S.usLaw, S.vote]],
     [1924, "eu", "+", "Франция: у девочек и мальчиков одинаковая программа, девочки готовятся к тому же экзамену на бакалавра", S.frEdu],
     [1926, "world", "+", "Турция: женщины получили равные права в наследстве, браке и разводе", S.tr],
     [1928, "eu", "+", "Великобритания: женщины голосуют наравне с мужчинами", S.vote],
     [1938, "eu", "+", "Франция: отменена обязанность жены слушаться мужа, она может сама подписывать договоры", S.frIcp],
-    [1944, "eu", "+", "Женщины Франции получили право голоса", S.fr],
+    [1944, "eu", "+", "Франция: женщины получили право голоса", S.fr],
     [1958, "eu", "+", "ФРГ: муж больше не решает всё за жену. Работать она может, если это не мешает семье", S.de],
     [1963, "us", "+", "Запрещено платить женщине меньше за ту же работу", S.usLaw],
     [1964, "us", "+", "Запрещено отказывать в работе из-за пола", S.usLaw],
     [1965, "eu", "+", "Франция: жена может работать и открыть счёт в банке без разрешения мужа", [S.fr, S.frBank]],
     [1965, "us", "+", "Супругам разрешили противозачаточные средства по всей стране", S.us],
     [1967, "eu", "+", "Франция: разрешены противозачаточные средства", S.fr],
-    [1970, "eu", "+", "Франция: вместо «отцовской власти» над детьми — общая власть обоих родителей. Великобритания приняла закон о равной оплате, он заработал в 1975-м", [S.fr, S.uk]],
+    [1970, "eu", "+", "Франция: вместо «отцовской власти» над детьми — общая власть обоих родителей", S.fr],
+    [1970, "eu", "+", "Великобритания: принят закон о равной оплате, он заработал в 1975 году", S.uk],
     [1971, "eu", "+", "Женщины Швейцарии получили право голоса на общенациональных выборах", S.ch],
     [1972, "us", "+", "Запрещено неравенство полов в школах и вузах, которые получают деньги государства", S.usLaw],
     [1973, "us", "+", "Верховный суд разрешил аборт по всей стране", S.us],
     [1974, "us", "+", "Банкам запрещено отказывать женщине в кредите из-за пола. Раньше часто требовали поручителя-мужчину", S.usBank],
     [1974, "eu", "+", "Швеция первой в мире ввела оплачиваемый отпуск по уходу за ребёнком и для матери, и для отца", S.se],
-    [1975, "eu", "+", "Франция: разрешён аборт. Испания: жене больше не нужно разрешение мужа, чтобы работать", [S.fr, S.es]],
+    [1975, "eu", "+", "Франция: разрешён аборт", S.fr],
+    [1975, "eu", "+", "Испания: жене больше не нужно разрешение мужа, чтобы работать", S.es],
     [1975, "us", "+", "Штатам запретили не допускать женщин в присяжные", S.us],
     [1977, "eu", "+", "ФРГ: жена может работать без всяких оговорок", S.de],
     [1979, "world", "+", "ООН приняла конвенцию о ликвидации дискриминации женщин", S.cedaw],
@@ -152,8 +178,39 @@ window.RIGHTS = (() => {
     [2021, "us", "+", "Камала Харрис — первая женщина на посту вице-президента", S.usHist],
     [2021, "world", "-", "Афганистан: девочкам закрыли учёбу после начальной школы", S.afg],
     [2022, "us", "-", "Верховный суд отменил право на аборт по всей стране, теперь решает каждый штат", S.usHist],
-    [2024, "eu", "+", "Франция записала свободу прервать беременность в Конституцию", S.fr],
-    [2025, "eu", "+", "Франция: секс без согласия прямо назван в законе насилием. Дания призывает женщин наравне с мужчинами", [S.fr, S.euArmy]],
+    [2024, "eu", "+", "Франция: свобода прервать беременность записана в Конституцию", S.fr],
+    [2025, "eu", "+", "Франция: секс без согласия прямо назван в законе насилием", S.fr],
+    [2025, "eu", "=", "Дания: женщин призывают в армию наравне с мужчинами", S.euArmy],
+    // государства, похожие на Российскую империю, СССР и нынешнюю Россию
+    [1867, "eu", "-", "Австро-Венгрия: женщинам запрещено состоять в политических союзах. Запрет отменили только в 1918 году", S.atLaw],
+    [1869, "world", "+", "Османская империя: начальная школа стала обязательной, открывается много школ для девочек", S.ottW],
+    [1882, "eu", "+", "Великобритания: замужней женщине разрешили самой владеть имуществом, покупать и продавать его", S.ukProp],
+    [1897, "eu", "+", "Австро-Венгрия: женщин допустили в Венский университет, а в 1900 году и на его медицинский факультет", S.atUni],
+    [1900, "eu", "-", "Германия: по новому Гражданскому кодексу последнее слово в семье за мужем", [S.deCode, S.de]],
+    [1900, "eu", "+", "Германия: в Бадене женщины впервые стали полноправными студентками, к 1909 году их приняли во всех землях", S.deUni],
+    [1907, "eu", "-", "Австро-Венгрия: в австрийской части голосовать разрешили всем мужчинам, но не женщинам", S.atLaw],
+    [1908, "eu", "+", "Германия: женщинам разрешили вступать в политические партии", S.deParty],
+    [1917, "world", "+", "Османская империя: жена может развестись, если муж пропал или бросил её без средств", S.ottLaw],
+    [1930, "world", "+", "Турция: женщины голосуют на местных выборах", S.trW],
+    [1932, "world", "+", "Бразилия: женщины получили право голоса", S.br],
+    [1934, "world", "+", "Турция: женщины голосуют на всех выборах и могут избираться в парламент", S.trW],
+    [1950, "world", "+", "Китай: запрещены браки по принуждению и наложницы, женщина может развестись и владеть землёй", S.cnMar],
+    [1950, "eu", "+", "ГДР: муж и жена по закону решают семейные дела на равных", S.ddr50],
+    [1950, "eu", "-", "ГДР: аборты снова запрещены, кроме особых случаев", S.ddrAb],
+    [1956, "eu", "+", "Польша: аборт разрешён женщинам в трудных жизненных условиях", S.pl],
+    [1962, "world", "+", "Бразилия: замужняя женщина может владеть собственным имуществом", S.br],
+    [1972, "eu", "+", "ГДР: аборт разрешён по желанию женщины в первые три месяца", S.ddrAb],
+    [1979, "world", "-", "Китай: семьям разрешают иметь только одного ребёнка", S.cnW],
+    [1992, "world", "+", "Турция: жене больше не нужно разрешение мужа, чтобы работать", S.trWork],
+    [1993, "eu", "-", "Польша: аборт запрещён почти во всех случаях", S.pl],
+    [1997, "eu", "+", "Германия: изнасилование в браке стало преступлением", S.deRape],
+    [2002, "world", "+", "Турция: муж и жена уравнены в правах на имущество, в браке и при разводе", S.trW],
+    [2005, "world", "+", "Индия: дочери в индуистских семьях наследуют имущество наравне с сыновьями", S.inW],
+    [2006, "world", "+", "Бразилия: домашнее насилие внесли в уголовный закон, наказания утроили", S.br],
+    [2016, "world", "+", "Китай: вступил в силу закон против домашнего насилия", S.cnViol],
+    [2021, "world", "-", "Турция: страна вышла из Стамбульской конвенции о защите женщин от насилия", S.trW],
+    [2025, "world", "=", "Китай: пенсионный возраст начали повышать, женщинам до 55 или 58 лет, мужчинам до 63", S.cnPens],
+    [2026, "world", "=", "Индия: вступил в силу закон о трети мест для женщин в парламенте, но к выборам его пока не применяют", S.inSeats],
   ];
   const AREA = { ru: "Россия", eu: "Европа", us: "США", world: "Мир" };
   // Array.prototype.sort сохраняет порядок равных, поэтому внутри года первой идёт Россия
@@ -164,6 +221,20 @@ window.RIGHTS = (() => {
     ["Женщины в парламенте", ["17,8%", S.duma], ["36%", S.frParl], ["28%", S.usCong], ["27,5%", S.ipu]],
     ["Женщины зарабатывают меньше на", ["33,7%", S.pay], ["14%", S.frPay], ["16%", S.usPay], ["11,1%", S.euPay, "Евросоюз"]],
   ];
+  // Эпохи нашей страны и похожие на неё в то время государства, последний год входит в эпоху.
+  // peers: названия — как в начале текста событий; США там без названия, их узнаём по краю us
+  const EPOCHS = [
+    { to: 1917, name: "Российская империя", span: "до 1917 года", why: "Большие империи того времени", peers: ["Германия", "Австро-Венгрия", "Османская империя", "Великобритания"] },
+    { to: 1991, name: "Советская Россия и СССР", span: "1918–1991", why: "Вторая сверхдержава и другие социалистические страны", peers: ["США", "ГДР", "Польша", "Китай"] },
+    { to: 9999, name: "Россия", span: "с 1992 года", why: "Большие страны наших дней", peers: ["США", "Германия", "Китай", "Турция", "Индия", "Бразилия"],
+      seats: [["Россия", "17,8%", S.duma], ["США", "28%", S.usCong], ["Германия", "32,4%", S.parl], ["Китай", "26,5%", S.parl], ["Турция", "20,1%", S.trW], ["Бразилия", "18,1%", S.parl], ["Индия", "13,8%", S.parl]] },
+  ];
+  // «Турция: женщины…» → ["Турция", "Женщины…"]
+  const splitCountry = (a, t) => {
+    if (a === "ru") return ["Россия", t]; if (a === "us") return ["США", t];
+    const m = t.match(/^([А-ЯЁ][^:.,]{2,24}): (.)/); return m ? [m[1], m[2].toUpperCase() + t.slice(m[0].length)] : ["", t];
+  };
+  const isFrance = (x) => { if (/франц/i.test(x.n)) return true; const g = window.FT.parseGeo(x.g); return !!g && g[0] > 42.4 && g[0] < 51 && g[1] > -5 && g[1] < 7.4 && !/испан|бельг|швейц|люксемб|герман/i.test(x.n); };
   const TODAY_RU = [
     ["Что ограничено женщинам", [
       ["100 видов работ в 21 отрасли", "Среди них подземные работы, часть химических производств, металлургия, бурение скважин. На некоторые женщину могут взять, если работодатель подтвердил безопасные условия.", S.jobs],
@@ -221,14 +292,14 @@ window.RIGHTS = (() => {
   const byYear = new Map();
   for (const [y, k, t] of EVENTS) byYear.set(y, [...(byYear.get(y) || []), { cls: KIND[k][0], text: t }]);
 
-  // life: { name, b, e, approx } — годы жизни выбранного человека, или null, если они неизвестны
+  // life: { name, gender, b, e, approx, places } — годы жизни и места выбранного человека (places — из placesOf), или null, если годы неизвестны
   function open(life) {
     const { el } = window.FT;
     let d = document.getElementById("rightsdlg");
     if (!d) { d = el("dialog", { id: "rightsdlg", class: "wide", "aria-labelledby": "rights-title" }); document.body.append(d); }
     const src = (u) => [].concat(u).flatMap((x, i) => [i ? " " : null, el("a", { class: "rt-src", href: x, target: "_blank", rel: "noopener" }, i ? String(i + 1) : "источник")]);
     const lived = (y) => !!life && y >= life.b && y <= life.e;
-    let area = "all", all = !ALL.some(([y]) => lived(y));
+    let area = "epoch", side = "home", all = !ALL.some(([y]) => lived(y));
     const hasLife = !all;
     const pick = (label, on, go) => el("button", { type: "button", "aria-pressed": String(on), onclick: go }, label);
     const areas = el("div", { class: "rt-tabs", role: "group", "aria-label": "Страна" }), now = el("section", { class: "rt-now" }), past = el("section", {});
@@ -236,22 +307,60 @@ window.RIGHTS = (() => {
       el("div", { class: "rt-cmp" }, COMPARE.map(([h, ...cells]) => el("div", { class: "rt-cmp-row" }, el("h4", { text: h }),
         el("dl", {}, cells.map(([t, u, name], i) => el("div", {}, el("dt", { text: name || ["Россия", "Франция", "США", "Мир"][i] }), el("dd", {}, t + " ", src(u)))))))),
       el("p", { class: "hint", text: "Зарплаты в странах считают по-разному, поэтому сравнение примерное. Что ограничено женщинам и мужчинам в каждой стране, смотрите по кнопкам выше." })];
+    const row = (y, k, t, u, badge) => {
+      const age = lived(y) ? y - life.b : null;
+      return el("div", { class: "rt-row " + KIND[k][0] },
+        el("div", { class: "rt-y" }, el("b", { text: String(y) }), age == null ? null : el("small", { text: age ? (life.approx ? "≈ " : "") + age + " " + window.FT.plural(age, "год", "года", "лет") : "год рождения" })),
+        el("span", { class: "rt-dot", role: "img", "aria-label": KIND[k][1], title: KIND[k][1] }),
+        el("p", {}, badge, t + " ", src(u)));
+    };
+    // места с понятными границами: год начала и конца; у записи без конца, за которой есть следующая, считаем только год начала
+    const places = (life && life.places || []).map((x, i, a) => {
+      const f = +window.FT.year(x.f) || 0, t = +window.FT.year(x.t) || 0;
+      return { n: x.n.replace(/\s*\(.*$/, ""), fr: isFrance(x), f: f || (life ? life.b : 0), t: t || (f && i < a.length - 1 ? f : life.e) };
+    });
+    const inFrance = (y) => places.some((x) => x.fr && y >= x.f && y <= x.t);
+    const lives = !life ? "" : life.alive ? "живёт" : life.gender === "f" ? "жила" : life.gender === "m" ? "жил" : "живёт или жил(а)";
+    // две колонки на каждую эпоху: что было там, где жил человек, и что в это время в похожих странах
+    const epochs = () => EPOCHS.map((ep, i) => {
+      const from = i ? EPOCHS[i - 1].to + 1 : 0, inEp = (y) => y >= from && y <= ep.to && (all || lived(y));
+      if (!all && (life.b > ep.to || life.e < from)) return null;
+      const home = [], away = [];
+      for (const [y, a, k, t, u] of ALL) {
+        if (!inEp(y)) continue;
+        const [c, text] = splitCountry(a, t), fr = !all && inFrance(y);
+        if (c === (fr ? "Франция" : "Россия")) home.push(row(y, k, text, u, fr ? el("span", { class: "rt-area eu", text: c }) : null));
+        else if (ep.peers.includes(c)) away.push(row(y, k, text, u, el("span", { class: "rt-area " + a, text: c })));
+      }
+      const where = all ? [] : [...new Set(places.filter((x) => x.n && x.f <= ep.to && x.t >= from).map((x) => x.n))];
+      const none = (t) => el("p", { class: "hint", text: t });
+      return el("section", { class: "rt-epoch" }, el("h3", {}, ep.name + " ", el("small", { text: ep.span })),
+        el("div", { class: "rt-two" },
+          el("div", {}, el("h4", { text: all ? "В нашей стране" : "Там, где " + lives + " " + life.name }), where.length ? el("p", { class: "hint", text: where.join("; ") }) : none(all ? "Законы для всей страны" : "Законы страны, где " + (life.alive ? "проходит жизнь" : life.gender === "f" ? "она жила" : life.gender === "m" ? "он жил" : "прошла жизнь")),
+            el("div", { class: "rt-list" }, home.length ? home : none("За эти годы перемен в списке нет."))),
+          el("div", {}, el("h4", { text: "В это время в похожих странах" }), none(ep.why + ": " + ep.peers.join(", ")),
+            el("div", { class: "rt-list" }, away.length ? away : none("За эти годы перемен в списке нет.")))),
+        ep.seats ? el("div", { class: "rt-cmp-row rt-seats" }, el("h4", { text: "Сколько женщин в парламенте в последние годы" }), el("dl", {}, ep.seats.map(([c, t, u]) => el("div", {}, el("dt", { text: c }), el("dd", {}, t + " ", src(u)))))) : null);
+    }).filter(Boolean);
+    const lifeTabs = () => hasLife ? el("div", { class: "rt-tabs", role: "group", "aria-label": "Годы" }, pick("При жизни: " + life.name, !all, () => { all = false; draw(); }), pick("Все годы", all, () => { all = true; draw(); })) : "";
+    const key = () => el("div", { class: "rt-key" }, Object.values(KIND).map(([c, t]) => el("span", { class: c }, el("i", { class: "rt-dot" }), t)));
     const draw = () => {
-      areas.replaceChildren(...[["all", "Сравнить"], ["ru", "Россия"], ["eu", "Франция и Европа"], ["us", "США"], ["world", "Весь мир"]].map(([k, t]) => pick(t, area === k, () => { area = k; draw(); areas.querySelector('[aria-pressed="true"]').focus(); })));
+      areas.replaceChildren(...[["epoch", "Дома и в мире"], ["all", "Сравнить"], ["ru", "Россия"], ["eu", "Франция и Европа"], ["us", "США"], ["world", "Весь мир"]].map(([k, t]) => pick(t, area === k, () => { area = k; draw(); areas.querySelector('[aria-pressed="true"]').focus(); })));
+      now.hidden = area === "epoch"; d.classList.toggle("rt-wide", area === "epoch");
+      if (area === "epoch") {
+        // на телефоне колонки не помещаются рядом: показываем одну, переключатель остаётся наверху при прокрутке
+        const flip = (v) => () => { side = v; draw(); d.querySelector(".rt-side [aria-pressed=true]").focus({ preventScroll: true }); };
+        past.dataset.side = side;
+        past.replaceChildren(lifeTabs(), key(), el("div", { class: "rt-tabs rt-side", role: "group", "aria-label": "Что показать" }, pick("Дома", side === "home", flip("home")), pick("В похожих странах", side === "away", flip("away"))), ...epochs());
+        return;
+      }
       now.replaceChildren(el("h3", { text: NOWT[area] }),
         ...(area === "all" ? compare() : TODAY[area].map(([h, items]) => el("div", { class: "rt-group" }, el("h4", { text: h }), el("ul", {}, items.map(([b, t, u]) => el("li", {}, el("b", { text: b + ". " }), t + " ", src(u))))))),
         el("p", { class: "hint", text: "Сведения проверены " + CHECKED + "." }));
       const rows = ALL.filter(([y, a]) => (area === "all" || a === area) && (all || lived(y)));
       past.replaceChildren(el("h3", { text: PASTT[area] }),
-        hasLife ? el("div", { class: "rt-tabs", role: "group", "aria-label": "Годы" }, pick("При жизни: " + life.name, !all, () => { all = false; draw(); }), pick("Все годы", all, () => { all = true; draw(); })) : "",
-        el("div", { class: "rt-key" }, Object.values(KIND).map(([c, t]) => el("span", { class: c }, el("i", { class: "rt-dot" }), t))),
-        el("div", { class: "rt-list" }, rows.length ? rows.map(([y, a, k, t, u]) => {
-          const age = lived(y) ? y - life.b : null;
-          return el("div", { class: "rt-row " + KIND[k][0] },
-            el("div", { class: "rt-y" }, el("b", { text: String(y) }), age == null ? null : el("small", { text: age ? (life.approx ? "≈ " : "") + age + " " + window.FT.plural(age, "год", "года", "лет") : "год рождения" })),
-            el("span", { class: "rt-dot", role: "img", "aria-label": KIND[k][1], title: KIND[k][1] }),
-            el("p", {}, area === "all" ? el("span", { class: "rt-area " + a, text: AREA[a] }) : null, t + " ", src(u)));
-        }) : el("p", { class: "hint", text: "В эти годы здесь событий нет. Нажмите «Все годы»." })));
+        lifeTabs(), key(),
+        el("div", { class: "rt-list" }, rows.length ? rows.map(([y, a, k, t, u]) => row(y, k, t, u, area === "all" ? el("span", { class: "rt-area " + a, text: AREA[a] }) : null)) : el("p", { class: "hint", text: "В эти годы здесь событий нет. Нажмите «Все годы»." })));
     };
     draw();
     d.replaceChildren(el("form", { method: "dialog", class: "stack" },

@@ -432,6 +432,14 @@ body.simple .sapling image { animation: none; }
 .rt-cmp dl { margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .rt-cmp dl > div { min-width: 0; background: var(--surface); border-radius: 12px; padding: 8px 11px; }
 .rt-cmp dt { font-size: 12px; color: var(--muted); } .rt-cmp dd { margin: 0; font-weight: 600; line-height: 1.35; } .rt-cmp dd .rt-src { font-weight: 400; }
 @media (max-width: 640px) { .rt-cmp dl { grid-template-columns: repeat(2, 1fr); } }
+#rightsdlg.rt-wide { width: min(1040px, calc(100vw - 24px)); }
+#rightsdlg .rt-now[hidden] { display: none; }
+.rt-epoch { border-top: 1px solid var(--line-strong); padding-top: 16px; margin-top: 6px; } .rt-epoch h3 small { font-weight: 500; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.rt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .rt-two > div { min-width: 0; border-radius: 16px; padding: 14px 16px; background: var(--bg); } .rt-two > div:first-child { background: #f4eefb; }
+.rt-two .rt-row { grid-template-columns: 74px 10px 1fr; } .rt-two .rt-list { margin-top: 6px; }
+.rt-seats dl { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 8px; } .rt-seats dl > div { background: var(--bg); border-radius: 12px; padding: 7px 11px; } .rt-seats dt { font-size: 12px; color: var(--muted); } .rt-seats dd { margin: 0; font-weight: 600; } .rt-seats dd .rt-src { font-weight: 400; }
+.rt-side { display: none; }
+@media (max-width: 760px) { .rt-side { display: flex; flex-wrap: nowrap; position: sticky; top: 0; z-index: 2; background: #fff; padding: 8px 0; margin: 6px 0; } [data-side="home"] .rt-two > div:last-child, [data-side="away"] .rt-two > div:first-child { display: none; } .rt-two { grid-template-columns: 1fr; gap: 10px; } .rt-two > div { padding: 12px 13px; } .rt-two .rt-row { grid-template-columns: 62px 10px 1fr; } }
 .rt-row:first-child { border-top: 0; } .rt-row .rt-dot { margin-top: 6px; }
 .rt-y b { display: block; } .rt-y small { font-size: 12px; color: var(--muted); }
 @media (max-width: 640px) { .rt-row { grid-template-columns: 68px 10px 1fr; gap: 9px; } .rt-now { padding: 14px; } }
@@ -3861,7 +3869,7 @@ void main() {
     oakSetBase(ly.b ? ageSeason(Math.max(ly.d || NOW, ly.b) - ly.b) : 0, gone ? 1 : 0);
     if (!ly.b || (OAK.N && OAK.KIN)) return; // на телефоне рядом с ростками шкале лет тесно
     const b = ly.b, e = Math.max(b + 1, ly.d || NOW), approx = !ly.bKnown;
-    const tl = oak.tl = { b, e, approx, y: (Y) => BY - (Y - b) / (e - b) * (BY - TY), yr: (y) => b + (BY - y) / (BY - TY) * (e - b) };
+    const tl = oak.tl = { b, e, approx, alive: !gone, y: (Y) => BY - (Y - b) / (e - b) * (BY - TY), yr: (y) => b + (BY - y) / (BY - TY) * (e - b) };
     const xOf = trunkX;
     const fam = tl.fam = oakFamilyEvents(f, b, e);
     // десятилетия — как тёмные полоски на коре, с подписью года
@@ -3936,7 +3944,7 @@ void main() {
           el("div", { class: "oak-zoom" }, el("button", { type: "button", "aria-label": "Приблизить", title: "Приблизить", onclick: () => oakZoomBy(1.5) }, oakZoomIcon("M12 5v14M5 12h14")), el("button", { type: "button", "aria-label": "Отдалить", title: "Отдалить", onclick: () => oakZoomBy(1 / 1.5) }, oakZoomIcon("M5 12h14")), el("button", { type: "button", "aria-label": "Показать всё древо", title: "Показать всё древо", onclick: () => oakZoomReset(true) }, oakZoomIcon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"))),
           oak.hint = el("div", { class: "oak-hint" }, matchMedia("(pointer: coarse)").matches ? "Двумя пальцами — приблизить и двигать" : "Колёсико — приблизить, потяните мышью — двигать"),
           oak.tip = el("div", { class: "life-tip oak-tip", hidden: true }), oak.show = el("div", { class: "oak-show", "aria-hidden": "true" }, el("div", { class: "sh-box" }), el("div", { class: "sh-cap" }))),
-        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), b: tl.b, e: tl.e, approx: tl.approx } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
+        window.RIGHTS ? el("div", { class: "oak-below" }, el("button", { type: "button", id: "btn-rights", onclick: () => { const p = P(state.focus), tl = oak.tl; RIGHTS.open(p && tl ? { name: p.firstName || shortName(p), gender: p.gender, alive: tl.alive, b: tl.b, e: tl.e, approx: tl.approx, places: placesOf(p) } : null); } }, el("i", { class: "rt-dot", "aria-hidden": "true" }), "Права мужчин и женщин: как менялись и что сегодня")) : "", oak.empty);
       oakWind(oak.cv);
       oakAmbient();
       oakPanZoom(oak.wrap);
