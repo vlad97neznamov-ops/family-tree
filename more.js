@@ -551,7 +551,7 @@
   // =====================================================================
   const FIELD = { firstName: "имя", lastName: "фамилия", middleName: "отчество", maidenName: "девичья фамилия", gender: "пол", birthDate: "дата рождения", birthPlace: "место рождения", deathDate: "дата смерти", deathPlace: "место смерти", notes: "заметки",
     fatherId: "отец", motherId: "мать", spouseIds: "супруги", siblingIds: "братья и сёстры", birthGeo: "точка рождения на карте", deathGeo: "точка смерти на карте", places: "где жил(а)", burialPlace: "кладбище", burialPlot: "место на кладбище", burialGeo: "координаты могилы", burialNote: "как найти могилу",
-    socials: "контакты", avPhoto: "миниатюра", kind: "фото или документ", checkOk: "отметка «всё верно»", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
+    socials: "контакты", avPhoto: "главное фото", kind: "фото или документ", checkOk: "отметка «всё верно»", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
   const nameOf = (id, extra) => { const p = P(id) || extra.get(id); return p ? shortName(p) : "удалённый человек"; };
   function showVal(f, v, extra) {
     if (v == null || v === "" || v === "[]") return "пусто";
