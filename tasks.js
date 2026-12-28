@@ -31,6 +31,8 @@
 
   // ---------- задачи, которые составляет сам сайт ----------
   // Только прямые предки до прабабушек и прадедушек (и предки мужа или жены): дальше родные обычно уже не помнят.
+  // Незнамов и Незнамова — одна фамилия; если у жены записана другая, она, скорее всего, и есть девичья
+  const sameName = (a, b) => { const k = (x) => String(x || "").toLowerCase().replace(/(ая|ый|ой|ий|а)$/, ""); return !k(a) || !k(b) || k(a) === k(b); };
   function autoTasks() {
     const me = state.me && P(state.me); if (!me) return [];
     const Y = FT.lifeYears(), born = (p) => (Y.get(p.id) || {}).b || 0, line = new Map([...ancestry(me.id).dist].filter(([, d]) => d <= 3));
@@ -40,13 +42,17 @@
       const p = P(id), self = id === me.id, y = born(p); if (y && y < 1890) continue;
       const nm = self ? "Вы" : fullName(p) || "Без имени", k = !self && kinWord(me.id, id), kin = k ? "Вам приходится: " + k.word + ". " : "";
       const add = (key, n, title, why, fill) => { if (!known.has(id + ":" + key)) out.push({ auto: true, id: "a:" + id + ":" + key, key: id + ":" + key, title, why: kin + why, persons: id, w: d * 10 + n, fill }); };
+      const edit = () => FT.openForm(id), kid = childrenOf(id)[0];
+      if (!self && (!p.firstName || /неизвест/i.test(p.firstName))) { // человек есть, имени нет: сначала узнаём имя
+        if (kid) add("name", 0, fullName(kid) + ": как звали " + relWord(p, "отца", "маму", "родителя") + "?", "Подойдёт даже одно имя. С девичьей фамилией откроется новая ветвь.", edit);
+        continue;
+      }
       const f = P(p.fatherId), m = P(p.motherId), parent = (g) => () => FT.openForm(null, { childId: id, gender: g });
       if (!f && !m) add("parents", 0, self ? "Как звали ваших родителей?" : nm + ": как звали родителей?", "Это следующее поколение древа. Подойдёт всё, что помните: имя, отчество, фамилия, откуда родом.", parent(""));
       else if (!m) add("mother", 1, self ? "Как звали вашу маму?" : nm + ": как звали маму?", "По имени и девичьей фамилии откроется новая ветвь.", parent("f"));
       else if (!f) add("father", 1, self ? "Как звали вашего отца?" : nm + ": как звали отца?", "По имени и фамилии откроется новая ветвь.", parent("m"));
-      const edit = () => FT.openForm(id);
-      if (p.gender === "f" && !p.maidenName && spousesOf(p).length) add("maiden", 2, self ? "Какая у вас девичья фамилия?" : nm + ": какая девичья фамилия?", "Без неё нельзя искать родителей в архивах.", edit);
-      if (!year(p.birthDate) || !p.birthPlace) add("birth", self ? 4 : 3, self ? "Когда и где вы родились?" : nm + ": когда и где " + relWord(p, "родился", "родилась", "родился(ась)") + "?", "Архивы ищут по месту и году рождения. Можно примерно: «около 1930, село под Воронежем».", edit);
+      if (p.gender === "f" && !p.maidenName && spousesOf(p).some((s) => sameName(s.lastName, p.lastName))) add("maiden", 2, self ? "Какая у вас девичья фамилия?" : nm + ": какая девичья фамилия?", "Без неё нельзя искать родителей в архивах.", edit);
+      if (!year(p.birthDate) || !p.birthPlace) add("birth", String(p.deathDate || "").trim() ? 3 : 33 /* о живых можно спросить и позже */, self ? "Когда и где вы родились?" : nm + ": когда и где " + relWord(p, "родился", "родилась", "родился(ась)") + "?", "Архивы ищут по месту и году рождения. Можно примерно: «около 1930, село под Воронежем».", edit);
       if (d && !siblingsOf(p).length) add("sibs", 5, nm + ": были ли братья и сёстры?", "Через них находятся родственники, о которых в семье не знают.", null);
     }
     return out.sort((a, b) => a.w - b.w);
