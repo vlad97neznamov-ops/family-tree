@@ -269,6 +269,8 @@ legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
 .thumb.doc img { object-fit: contain; background: #fff; border: 1px solid var(--line); }
 .pdocs { margin-top: 10px; }
 .ph-kind { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
+.thumb { position: relative; }
+.thumb .star { position: absolute; left: 8px; top: 8px; font-size: 11px; line-height: 1.3; background: rgb(0 0 0 / .6); color: #ffd76a; padding: 2px 7px; border-radius: 999px; }
 .thumb .cap { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
 .thumb .q { font-size: 11px; color: var(--other); }
 .phbig { width: 100%; max-height: 52vh; object-fit: contain; background: var(--bg); border-radius: 8px; }
@@ -744,6 +746,10 @@ html.pv-open, html.pv-open body { overflow: hidden; overscroll-behavior: none; }
 .pv-ppl { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 .pv-p { background: rgb(255 255 255 / .16); color: #fff; border: 0; border-radius: 999px; padding: 4px 11px; min-height: 0; font-size: 13px; cursor: pointer; }
 .pv-p.q { opacity: .7; font-style: italic; }
+.pv-main { margin-top: 10px; font-size: 13px; }
+.pv-main .pv-ppl { margin-top: 6px; }
+.pv-main .pv-star { padding: 7px 14px; font-weight: 600; }
+.pv-main .pv-star.on { color: #ffd76a; }
 .pv-strip { display: flex; gap: 2px; overflow-x: auto; padding: 4px calc(50% - 22px); scrollbar-width: none; scroll-snap-type: x proximity; }
 .pv-strip::-webkit-scrollbar { display: none; }
 .pv-th { flex: 0 0 34px; height: 46px; padding: 0; border: 0; border-radius: 3px; overflow: hidden; background: #222; opacity: .6; transition: flex-basis .2s ease, opacity .2s ease; scroll-snap-align: center; min-height: 0; cursor: pointer; }
@@ -4587,7 +4593,7 @@ void main() {
   const shotsOf = (id) => [...state.photos.values()].filter((ph) => (ph.people || []).includes(id) || (ph.guessPeople || []).includes(id)).sort(byYear);
   const photosOf = (id) => shotsOf(id).filter((ph) => !isDoc(ph));
   const docsOf = (id) => shotsOf(id).filter(isDoc);
-  // миниатюра человека: выбранный снимок и кадр (центр x/y, приближение z, пропорции a = ширина/высота)
+  // главное фото человека (его видно на древе): выбранный снимок и кадр (центр x/y, приближение z, пропорции a = ширина/высота)
   function avOf(p) {
     if (!p) return null;
     const ph = p.avPhoto && state.photos.get(p.avPhoto);
@@ -4607,10 +4613,10 @@ void main() {
     return el("span", { class: "avc " + (cls || "") }, img);
   }
   function avatar(p) { const v = avOf(p); return v ? el("img", { class: "av", src: purl(v.ph), alt: "", loading: "lazy", referrerpolicy: "no-referrer", style: `object-position:${(v.x * 100).toFixed(0)}% ${(v.y * 100).toFixed(0)}%` }) : null; }
-  function openAvatar(pid) {
+  function openAvatar(pid, phId) {
     const p = P(pid), list = photosOf(pid).filter((ph) => purl(ph)); if (!p || !list.length) return;
-    const cur = avOf(p);
-    let sel = cur && list.includes(cur.ph) ? { ...cur } : { ph: list[0], x: .5, y: .5, z: 1, a: 0 };
+    const cur = avOf(p), want = phId && list.find((ph) => ph.id === phId);
+    let sel = want && !(cur && cur.ph === want) ? { ph: want, x: .5, y: .5, z: 1, a: 0 } : cur && list.includes(cur.ph) ? { ...cur } : { ph: list[0], x: .5, y: .5, z: 1, a: 0 };
     let d = $("avdlg"); if (!d) { d = el("dialog", { id: "avdlg" }); document.body.append(d); }
     const img = el("img", { referrerpolicy: "no-referrer", draggable: "false", alt: "" });
     const circle = el("div", { class: "av-edit", title: "Перетащите, чтобы сдвинуть" }, img);
@@ -4631,25 +4637,29 @@ void main() {
     const err = el("span", { class: "formerr", role: "alert" });
     const save = async (patch) => {
       err.textContent = "Сохраняю…";
-      try { await state.db.collection("people").doc(pid).update(patch); d.close(); render(); }
+      try { await state.db.collection("people").doc(pid).update(patch); d.close(); render(); if (PV.root && !PV.root.hidden) pvShow(0); }
       catch (e) { if (noAccess(e)) { d.close(); return lostAccess(); } err.textContent = "Не удалось сохранить. Попробуйте ещё раз."; }
     };
     d.replaceChildren(el("form", { method: "dialog", class: "avform", onsubmit: (e) => { e.preventDefault(); if (!sel.a) return; fitXY(); save({ avPhoto: sel.ph.id, avX: sel.x.toFixed(3), avY: sel.y.toFixed(3), avZ: sel.z.toFixed(2), avA: sel.a.toFixed(4) }); } },
-      el("h2", { text: "Миниатюра: " + shortName(p) }),
-      el("p", { class: "meta", text: list.length > 1 ? "Выберите снимок, потом перетащите и приблизьте лицо в круге." : "Перетащите и приблизьте лицо в круге." }),
+      el("h2", { text: "Главное фото: " + shortName(p) }),
+      el("p", { class: "meta", text: list.length > 1 ? "Этот снимок будет на древе, остальные останутся как есть. Выберите фото, потом перетащите и приблизьте лицо в круге." : "Этот снимок будет на древе. Перетащите и приблизьте лицо в круге." }),
       list.length > 1 ? strip : null,
       el("div", { class: "av-stage" }, circle, el("label", { class: "av-zoom" }, el("span", { text: "−" }), zoom, el("span", { text: "+" }))),
       el("div", { class: "formfoot" }, err, el("div", { class: "actions" },
         cur && p.avPhoto ? el("button", { type: "button", onclick: () => save({ avPhoto: "", avX: "", avY: "", avZ: "", avA: "" }) }, "Сбросить") : null,
         el("button", { type: "button", onclick: () => d.close() }, "Отмена"), el("button", { type: "submit", class: "primary" }, "Сохранить")))));
     load(); d.showModal();
+    const on = strip.querySelector(".on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
   }
+  // снимок, который сейчас показан на древе у этого человека
+  const isMain = (p, ph) => { const v = avOf(p); return !!v && v.ph.id === ph.id; };
   const photoThumb = (ph, pid, list) => {
     const guess = pid && !(ph.people || []).includes(pid);
-    return el("button", { class: "thumb" + (isDoc(ph) ? " doc" : ""), type: "button", onclick: () => list && purl(ph) ? openViewer(list, ph.id) : openPhoto(ph.id) },
+    return el("button", { class: "thumb" + (isDoc(ph) ? " doc" : ""), type: "button", onclick: () => list && purl(ph) ? openViewer(list, ph.id, pid) : openPhoto(ph.id) },
       el("img", { src: purl(ph), alt: ph.title || "Фото", loading: "lazy", referrerpolicy: "no-referrer" }),
       el("span", { class: "cap", text: (ph.year ? ph.year + " · " : "") + (phTitle(ph) || "Без подписи") }),
-      guess ? el("span", { class: "q", text: "под вопросом" }) : null);
+      guess ? el("span", { class: "q", text: "под вопросом" }) : null,
+      pid && isMain(P(pid), ph) ? el("span", { class: "star", text: "★ главное" }) : null);
   };
   function uploadButton(personId, doc) {
     if (!state.assets) return null;
@@ -4690,7 +4700,7 @@ void main() {
     return el("div", { class: "pblock" },
       el("div", { class: "meta", text: "Фотографии" + (list.length ? " · " + list.length : "") }),
       list.length ? el("div", { class: "pgrid" }, list.map((ph) => photoThumb(ph, p.id, list))) : el("p", { class: "meta", text: "Пока нет снимков." + (state.canWrite ? " Загрузите фото или отметьте человека на снимке во вкладке «Фото»." : "") }),
-      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать миниатюру") : null, uploadButton(p.id)),
+      el("div", { class: "pbtns" }, state.canWrite && list.some((ph) => purl(ph)) ? el("button", { type: "button", onclick: () => openAvatar(p.id) }, "Выбрать главное фото") : null, uploadButton(p.id)),
       docs.length || state.canWrite ? el("div", { class: "meta pdocs", text: "Документы" + (docs.length ? " · " + docs.length : "") }) : null,
       docs.length ? el("div", { class: "pgrid" }, docs.map((ph) => photoThumb(ph, p.id, docs))) : null,
       state.canWrite ? el("div", { class: "pbtns" }, uploadButton(p.id, true)) : null);
@@ -4781,9 +4791,9 @@ void main() {
   // Листать свайпом влево-вправо, щипком приближать, двойной тап — приблизить/отдалить,
   // смахнуть вниз — закрыть, тап — спрятать/показать подписи. На компьютере — стрелки, колёсико, Esc.
   const PV = { list: [], i: 0, root: null };
-  function openViewer(list, id) {
+  function openViewer(list, id, pid) {
     list = list.filter((ph) => purl(ph)); if (!list.length) return;
-    PV.list = list; PV.i = Math.max(0, list.findIndex((ph) => ph.id === id));
+    PV.list = list; PV.pid = pid || null; PV.i = Math.max(0, list.findIndex((ph) => ph.id === id));
     if (!PV.root) pvBuild();
     PV.root.hidden = false; PV.root.classList.remove("bare"); document.documentElement.classList.add("pv-open");
     requestAnimationFrame(() => PV.root.classList.add("on"));
@@ -4832,10 +4842,21 @@ void main() {
     PV.cap.replaceChildren(
       el("div", { class: "pv-t", text: ph.title && !/^[0-9A-F-]{20,}|^IMG_|^\d{4}-\d\d-\d\d_|^\d+$/i.test(ph.title) ? ph.title : "" }),
       el("div", { class: "pv-m", text: [ph.year, ph.place].filter(Boolean).join(" · ") }),
-      ppl.length || guess.length ? el("div", { class: "pv-ppl" }, ppl.map((p) => pvPerson(p, false)), guess.map((p) => pvPerson(p, true))) : null);
+      ppl.length || guess.length ? el("div", { class: "pv-ppl" }, ppl.map((p) => pvPerson(p, false)), guess.map((p) => pvPerson(p, true))) : null,
+      pvMain(ph, ppl));
     for (const [k, t] of PV.thumbs.entries()) t.classList.toggle("cur", k === PV.i);
     const cur = PV.thumbs[PV.i]; if (cur) cur.scrollIntoView({ block: "nearest", inline: "center", behavior: dir ? "smooth" : "auto" });
     PV.root.querySelector(".pv-nav.prev").hidden = PV.root.querySelector(".pv-nav.next").hidden = n < 2;
+  }
+  // «Сделать главным»: из карточки — для её человека, из фотоархива — для того, кто отмечен на снимке
+  function pvMain(ph, ppl) {
+    if (!state.canWrite || isDoc(ph)) return null;
+    const who = PV.pid && P(PV.pid) ? [P(PV.pid)] : ppl; if (!who.length) return null;
+    const pick = (p, text) => el("button", { type: "button", class: "pv-p pv-star" + (isMain(p, ph) ? " on" : ""), onclick: (e) => { e.stopPropagation(); openAvatar(p.id, ph.id); } }, (isMain(p, ph) ? "★ " : "☆ ") + text);
+    const box = el("div", { class: "pv-main" });
+    if (who.length === 1) box.append(pick(who[0], isMain(who[0], ph) ? "Главное фото на древе" : "Сделать главным фото"));
+    else box.append(el("button", { type: "button", class: "pv-p pv-star", onclick: (e) => { e.stopPropagation(); box.replaceChildren(el("div", { text: "Чьё это главное фото?" }), el("div", { class: "pv-ppl" }, who.map((p) => pick(p, shortName(p))))); } }, "☆ Сделать главным фото"));
+    return box;
   }
   const pvPerson = (p, q) => el("button", { type: "button", class: "pv-p" + (q ? " q" : ""), title: q ? "Под вопросом" : "Открыть на древе", onclick: (e) => { e.stopPropagation(); pvClose(); state.view = "tree"; setFocus(p.id); render(); } }, shortName(p) + (q ? " ?" : ""));
   function pvStrip() {
