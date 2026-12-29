@@ -26,6 +26,7 @@
       ready = true; off = ""; save();
     } catch (e) { if (mine !== code()) return; off = e.code === "unknown_action" ? "server" : e.code === "no_access" ? "access" : "net"; }
     home(); if (state.view === "tasks") draw();
+    if (FT.onTasks) FT.onTasks(); // новые задачи видны и в новостях (news.js)
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && code() && Date.now() - at > 5 * 60e3) load(); });
 
@@ -61,6 +62,7 @@
   const mine = () => T.tasks.filter((t) => t.uid === T.me);
   const isOpen = (t) => !t.status;
   const given = () => mine().filter((t) => isOpen(t) && !String(t.id).startsWith("a_")).sort((a, b) => (+a.ord || 0) - (+b.ord || 0));
+  FT.myTasks = given;
   const fresh = () => (T.admin ? T.tasks.filter((t) => t.status && !t.seen && t.uid !== T.me) : []);
   const whoIs = (uid) => T.people.find((x) => x.uid === uid) || { uid, name: "Родственник", personId: "" };
 
