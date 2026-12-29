@@ -1,4 +1,4 @@
-{"date":"2026-12-28","people":[
+{"date":"2026-12-29","people":[
 {"id":"dad_p0bc428c4c1","data":{"firstName":"Сергей","lastName":"Лапшин","gender":"m","autoDad":"1","private":"1"}},
 {"id":"dad_p18de0ed49b","data":{"firstName":"Семён","lastName":"Рязанов","gender":"m","autoDad":"1"}},
 {"id":"dad_p21fe1ad019","data":{"firstName":"Василий","lastName":"Цветков","gender":"m","autoDad":"1","private":"1"}},
@@ -37,6 +37,8 @@
 {"id":"p21fe1ad019","data":{"firstName":"Виктория","middleName":"Васильевна","lastName":"Цветкова","gender":"f","fatherId":"dad_p21fe1ad019","spouseIds":["p8dda7cd51f"],"private":"1"}},
 {"id":"p23ea6af0bb","data":{"firstName":"Владислав","middleName":"Александрович","lastName":"Незнамов","gender":"m","birthDate":"20.12.1997","fatherId":"pb9f54aa431","motherId":"p50da27c7c0","siblingIds":["pb6a71638f1"],"private":"1"}},
 {"id":"p27a83f2a7c","data":{"firstName":"Данил","middleName":"Юрьевич","lastName":"Бутенко","gender":"m","fatherId":"pce779036d1","motherId":"p3d25b9314a","siblingIds":["p08b577d6e8"],"private":"1"}},
+{"id":"p2912tatyana","data":{"firstName":"Татьяна","gender":"f","spouseIds":["p8fcc160993"],"private":"1"}},
+{"id":"p2912yana","data":{"firstName":"Яна","middleName":"Владимировна","gender":"f","fatherId":"p8fcc160993","motherId":"p2912tatyana","private":"1"}},
 {"id":"p2a1a2adcb5","data":{"firstName":"Андрей","middleName":"Викторович","lastName":"Петренко","gender":"m","fatherId":"dad_p2a1a2adcb5","spouseIds":["paf08c4169b"],"private":"1"}},
 {"id":"p2a97bdf8c5","data":{"firstName":"Владимир","lastName":"Агарков","gender":"m","spouseIds":["p335fe01c63"],"private":"1"}},
 {"id":"p2d3dd3fbb7","data":{"firstName":"Сергей","middleName":"Викторович","lastName":"Мануйлов","gender":"m","fatherId":"p69bcda0c22","motherId":"p18de0ed49b","spouseIds":["pc1bd38cdda"],"siblingIds":["p0d96b65856"],"private":"1"}},
@@ -60,7 +62,7 @@
 {"id":"p822d2646b7","data":{"firstName":"Даниил","middleName":"Андреевич","lastName":"Петренко","gender":"m","fatherId":"p2a1a2adcb5","motherId":"paf08c4169b","private":"1"}},
 {"id":"p870756df4d","data":{"firstName":"Валерия","middleName":"Сергеевна","lastName":"Мануйлова","gender":"f","fatherId":"p2d3dd3fbb7","motherId":"pc1bd38cdda","spouseIds":["pf62afcda45"],"siblingIds":["pd125851c5f"],"private":"1"}},
 {"id":"p8dda7cd51f","data":{"firstName":"Сергей","middleName":"Алексеевич","lastName":"Бутенко","gender":"m","fatherId":"p46dc86e677","motherId":"p0204981180","spouseIds":["p21fe1ad019"],"siblingIds":["pce779036d1"],"private":"1"}},
-{"id":"p8fcc160993","data":{"firstName":"Владимир","middleName":"Николаевич","lastName":"Саврасов","gender":"m","birthDate":"25.08.1957","deathDate":"04.08.2022","fatherId":"pcdcd6ce712","motherId":"p3e6bd107ec","spouseIds":["pb4d05e7818"],"siblingIds":["p06360fa6f2"]}},
+{"id":"p8fcc160993","data":{"firstName":"Владимир","middleName":"Николаевич","lastName":"Саврасов","gender":"m","birthDate":"25.08.1957","deathDate":"04.08.2022","fatherId":"pcdcd6ce712","motherId":"p3e6bd107ec","spouseIds":["p2912tatyana","pb4d05e7818"],"siblingIds":["p06360fa6f2"]}},
 {"id":"p978203ea07","data":{"firstName":"Константин","middleName":"Андреевич","lastName":"Степанов","gender":"m","fatherId":"p49687164c5","motherId":"p0bc428c4c1","siblingIds":["p71ab4dd96b"],"private":"1"}},
 {"id":"p9a2d2fad04","data":{"firstName":"Анастасия","middleName":"Фёдоровна","lastName":"Форост","gender":"f","birthDate":"1903","deathDate":"1986","fatherId":"dad_p9a2d2fad04","spouseIds":["pe8acbc3219"]}},
 {"id":"p9c4d3767b0","data":{"firstName":"Иван","middleName":"Николаевич","lastName":"Собкало","gender":"m","fatherId":"pf62afcda45","motherId":"p870756df4d","siblingIds":["pec122071a1"],"private":"1"}},
