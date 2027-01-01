@@ -63,6 +63,7 @@
   // ---------- окно ----------
   function open() {
     const p = me(); if (!p) return FT.openMe(open);
+    if (!fit(p)) { show(); return FT.setStatus(isGone(p) ? "Похоже, вы отметили не себя: этого человека уже нет в живых." : "Спасибо, в вашей карточке уже всё заполнено.", isGone(p)); } // отметил себя, а дополнять нечего
     if (!dlg || dlgFor !== p.id) { if (dlg) dlg.remove(); dlg = build(p); dlgFor = p.id; document.body.append(dlg); } // отложенное не стираем: начатое останется в окне
     dlg.showModal(); dlg.scrollTop = 0; show();
   }
