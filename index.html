@@ -5904,14 +5904,16 @@ void main() {
     $("medlg").showModal();
     setTimeout(() => { const q = $("me-pick").querySelector("input"); if (q && !q.hidden) q.focus(); }, 50);
   }
+  // «10.03.1967» или без года, «02.01 (год неизвестен)»: день, месяц, год. То же правило в Code.gs (dayMon_)
+  const dayMon = FT.dayMon = (s) => { const m = String(s || "").trim().match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{4})$|(?=$|\s))/); return m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 ? m : null; };
   function upcomingDates(days = 30) {
     const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
     for (const p of state.people.values()) {
       const add = (s, kind) => {
-        const m = String(s || "").match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if (!m) return;
+        const m = dayMon(s); if (!m) return;
         let d = new Date(t0.getFullYear(), +m[2] - 1, +m[1]); if (d < t0) d = new Date(t0.getFullYear() + 1, +m[2] - 1, +m[1]);
         const inDays = Math.round((d - t0) / 864e5); if (inDays > days) return;
-        out.push({ p, kind, inDays, day: +m[1], mon: +m[2] - 1, n: d.getFullYear() - +m[3] });
+        out.push({ p, kind, inDays, day: +m[1], mon: +m[2] - 1, n: m[3] ? d.getFullYear() - +m[3] : 0 });
       };
       const dead = isGone(p);
       add(p.birthDate, dead ? "mem-b" : "bd");
@@ -5940,7 +5942,7 @@ void main() {
       ...(list.length ? [] : [el("span", { class: "meta", text: "В ближайший месяц памятных дат нет." })]), ...list.map((x) => {
       const when = x.inDays === 0 ? "сегодня" : x.inDays === 1 ? "завтра" : x.day + " " + MONTHS[x.mon];
       const what = x.kind === "bd" ? "🎂 " : "🕯 ";
-      const tail = x.kind === "bd" ? yrsN(x.n) : x.kind === "mem-b" ? yrsN(x.n) + " со дня рождения" : "день памяти, " + yrsN(x.n);
+      const tail = !x.n ? (x.kind === "mem-d" ? "день памяти" : "день рождения") : x.kind === "bd" ? yrsN(x.n) : x.kind === "mem-b" ? yrsN(x.n) + " со дня рождения" : "день памяти, " + yrsN(x.n);
       return el("button", { type: "button", class: "dt" + (x.inDays === 0 ? " today" : ""), onclick: () => { if (state.view === "list") state.view = "oak"; setFocus(x.p.id); } },
         el("span", { text: what + when }), el("b", { text: shortName(x.p) }), el("small", { text: tail }));
     }));

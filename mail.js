@@ -57,7 +57,7 @@
   // Чьи даты приходят: сайт предлагает сам (mailAuto_ в Code.gs), а человек добавляет и убирает кого хочет
   async function pickPeople(me) {
     const got = await api("who", { personId: me.id }), auto = new Set(got.auto), on = new Set(got.ids);
-    const dm = (v) => { const m = String(v || "").match(/^(\d{1,2})\.(\d{1,2})\.\d{4}$/); return m ? +m[1] + " " + MONTHS[+m[2] - 1] : ""; };
+    const dm = (v) => { const m = FT.dayMon(v); return m ? +m[1] + " " + MONTHS[+m[2] - 1] : ""; };
     const info = (p) => { const gone = FT.isGone(p), b = dm(p.birthDate), d = gone && dm(p.deathDate); return [b && "🎂 " + b, d && "🕯 " + d].filter(Boolean).join(", ") || "точной даты пока нет"; };
     const all = [...state.people.values()].map((p) => ({ p, name: fullName(p), info: info(p) })).sort((a, b) => a.name.localeCompare(b.name, "ru"));
     const first = new Set(on), q = el("input", { type: "search", placeholder: "Найти человека", "aria-label": "Найти человека" }), list = el("div", { class: "mail-list" }), n = el("p", { class: "meta" }), err = el("span", { class: "formerr", role: "alert" });

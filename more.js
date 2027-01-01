@@ -31,6 +31,7 @@
       if (d.getMonth() !== +full[2] - 1 || d.getDate() !== +full[1]) return { bad: true };
       return { day: d, from: +full[3], to: +full[3] };
     }
+    if (FT.dayMon(s)) return null; // день и месяц без года: записано понятно, но в годах сравнить нельзя
     const ys = (s.match(/\d{4}/g) || []).map(Number); if (!ys.length) return { bad: true };
     const pad = /около|ок\.|прим|~|\?/i.test(s) ? 5 : 0;
     return { from: Math.min(...ys) - pad, to: Math.max(...ys) + pad };
@@ -662,14 +663,14 @@
     });
     const fanId = o.who || (state.me && P(state.me) && inBook.has(state.me) ? state.me : list.slice().sort((a, b) => FT.ancestry(b.id).dist.size - FT.ancestry(a.id).dist.size)[0].id), depth = Math.max(2, Math.min(5, Math.max(...FT.ancestry(fanId).dist.values())));
     const cover = o.who && avOf(P(o.who)) ? avOf(P(o.who)).ph : [...state.photos.values()].filter((ph) => purl(ph) && !FT.isDoc(ph) && (ph.people || []).filter((x) => inBook.has(x)).length > 1).sort((a, b) => b.people.length - a.people.length)[0];
-    const dates = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"].map((m, i) => [m, list.flatMap((p) => { const w = when(p.birthDate); return w && w.day && w.day.getMonth() === i ? [[w.day.getDate(), shortName(p), w.from]] : []; }).sort((a, b) => a[0] - b[0])]).filter((x) => x[1].length);
+    const dates = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"].map((m, i) => [m, list.flatMap((p) => { const w = FT.dayMon(p.birthDate); return w && +w[2] === i + 1 ? [[+w[1], shortName(p), w[3] || ""]] : []; }).sort((a, b) => a[0] - b[0])]).filter((x) => x[1].length);
     const status = el("span", { class: "meta" }), print = el("button", { type: "button", class: "primary", onclick: () => window.print() }, "Печать или PDF");
     const old = document.title, close = () => { book.remove(); document.body.classList.remove("book-mode"); document.title = old; };
     const book = el("div", { class: "book" }, el("div", { class: "bk-bar" }, el("button", { type: "button", onclick: close }, "← Закрыть"), status, print),
       el("article", { class: "bk" },
         el("section", { class: "bk-cover" }, cover && o.photos ? img(cover, true) : el("div", { class: "bk-leaf", text: "🌳" }), el("h1", { text: o.title }), el("p", { text: o.who ? "Предки и потомки: " + fullName(P(o.who)) : top.join(" · ") }), el("p", { class: "bk-yr", text: peopleN(list.length) + " · " + new Date().getFullYear() })),
         el("section", { class: "bk-ch bk-fan" }, el("h2", { text: "Предки: " + shortName(P(fanId)) }), fanSVG(fanId, depth, { print: true })), ...chapters,
-        dates.length ? el("section", { class: "bk-ch" }, el("h2", { text: "Дни рождения" }), el("div", { class: "bk-cal" }, ...dates.map(([m, l]) => el("div", {}, el("h4", { text: m }), ...l.map(([d, n, y]) => el("div", { text: `${d} — ${n}, ${y}` })))))) : null));
+        dates.length ? el("section", { class: "bk-ch" }, el("h2", { text: "Дни рождения" }), el("div", { class: "bk-cal" }, ...dates.map(([m, l]) => el("div", {}, el("h4", { text: m }), ...l.map(([d, n, y]) => el("div", { text: `${d} — ${n}${y ? ", " + y : ""}` })))))) : null));
     document.body.append(book); document.body.classList.add("book-mode"); document.title = o.title; book.scrollTop = 0; window.scrollTo(0, 0);
     // печатать можно, когда все фото загрузились
     const imgs = [...book.querySelectorAll("img")]; let left = imgs.length; imgs.forEach((x) => { x.loading = "eager"; });
