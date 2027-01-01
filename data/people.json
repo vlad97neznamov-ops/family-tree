@@ -1,4 +1,4 @@
-{"date":"2026-12-29","people":[
+{"date":"2027-01-01","people":[
 {"id":"dad_p0bc428c4c1","data":{"firstName":"Сергей","lastName":"Лапшин","gender":"m","autoDad":"1","private":"1"}},
 {"id":"dad_p18de0ed49b","data":{"firstName":"Семён","lastName":"Рязанов","gender":"m","autoDad":"1"}},
 {"id":"dad_p21fe1ad019","data":{"firstName":"Василий","lastName":"Цветков","gender":"m","autoDad":"1","private":"1"}},
@@ -11,7 +11,7 @@
 {"id":"dad_p7d75b1a7bb","data":{"firstName":"Алексей","lastName":"Степанов","gender":"m","autoDad":"1","private":"1"}},
 {"id":"dad_p9a2d2fad04","data":{"firstName":"Фёдор","lastName":"Форост","gender":"m","deathDate":"?","autoDad":"1"}},
 {"id":"dad_p_lozovaya_elena","data":{"firstName":"Денис","lastName":"Винников","gender":"m","autoDad":"1"}},
-{"id":"dad_p_lozovoy_petr","data":{"firstName":"Фёдор","lastName":"Лозовой","gender":"m","autoDad":"1"}},
+{"id":"dad_p_lozovoy_petr","data":{"firstName":"Фёдор","lastName":"Лозовой","gender":"m","deathDate":"?","spouseIds":["p_lozovaya_fedora"]}},
 {"id":"dad_p_savrasov_petr_f","data":{"firstName":"Фёдор","lastName":"Саврасов","gender":"m","deathDate":"?","autoDad":"1"}},
 {"id":"dad_p_savrasova_evdokia","data":{"firstName":"Иван","lastName":"Стульев","gender":"m","deathDate":"?","autoDad":"1"}},
 {"id":"dad_p_savrasova_marfa","data":{"firstName":"Михаил","gender":"m","deathDate":"?","autoDad":"1"}},
@@ -67,7 +67,10 @@
 {"id":"p9a2d2fad04","data":{"firstName":"Анастасия","middleName":"Фёдоровна","lastName":"Форост","gender":"f","birthDate":"1903","deathDate":"1986","fatherId":"dad_p9a2d2fad04","spouseIds":["pe8acbc3219"]}},
 {"id":"p9c4d3767b0","data":{"firstName":"Иван","middleName":"Николаевич","lastName":"Собкало","gender":"m","fatherId":"pf62afcda45","motherId":"p870756df4d","siblingIds":["pec122071a1"],"private":"1"}},
 {"id":"p_lozovaya_elena","data":{"firstName":"Владилена","middleName":"Денисовна","lastName":"Лозовая","maidenName":"Винникова","gender":"f","deathDate":"?","fatherId":"dad_p_lozovaya_elena","spouseIds":["p_lozovoy_petr"]}},
-{"id":"p_lozovoy_petr","data":{"firstName":"Пётр","middleName":"Фёдорович","lastName":"Лозовой","gender":"m","deathDate":"?","fatherId":"dad_p_lozovoy_petr","spouseIds":["p_lozovaya_elena"]}},
+{"id":"p_lozovaya_fedora","data":{"firstName":"Матрёна","middleName":"Семёновна","lastName":"Лозовая","gender":"f","deathDate":"?","spouseIds":["dad_p_lozovoy_petr"]}},
+{"id":"p_lozovoy_petr","data":{"firstName":"Пётр","middleName":"Фёдорович","lastName":"Лозовой","gender":"m","deathDate":"?","fatherId":"dad_p_lozovoy_petr","motherId":"p_lozovaya_fedora","spouseIds":["p_lozovaya_elena"],"siblingIds":["p_lozovoy_stefan","p_lozovoy_vasily"]}},
+{"id":"p_lozovoy_stefan","data":{"firstName":"Стефан","middleName":"Фёдорович","lastName":"Лозовой","gender":"m","birthDate":"1918","deathDate":"?","fatherId":"dad_p_lozovoy_petr","motherId":"p_lozovaya_fedora","siblingIds":["p_lozovoy_petr","p_lozovoy_vasily"]}},
+{"id":"p_lozovoy_vasily","data":{"firstName":"Василий","middleName":"Фёдорович","lastName":"Лозовой","gender":"m","deathDate":"?","fatherId":"dad_p_lozovoy_petr","motherId":"p_lozovaya_fedora","siblingIds":["p_lozovoy_petr","p_lozovoy_stefan"]}},
 {"id":"p_mashamom","data":{"firstName":"(имя неизвестно)","gender":"f","deathDate":"?","spouseIds":["p_vanya"]}},
 {"id":"p_nadezhda","data":{"firstName":"Надежда (?)","middleName":"Васильевна","lastName":"Незнамова","gender":"f","deathDate":"?","fatherId":"p_vasiliy","spouseIds":["p_timofey"]}},
 {"id":"p_savrasov_alexandr","data":{"firstName":"Александр","middleName":"Ефремович","lastName":"Саврасов","gender":"m","birthDate":"около 1895","deathDate":"?","fatherId":"p_savrasov_efrem","motherId":"p_savrasova_tatyana_s","spouseIds":["p_savrasova_evdokia"]}},
