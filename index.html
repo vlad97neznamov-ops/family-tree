@@ -892,7 +892,7 @@ body.simple .hero .sub { display: none; }
 body.simple .meta { font-size: 14px; }
 
 /* Анкета */
-body.anketa-mode .hero, body.anketa-mode .home, body.anketa-mode .layout, body.anketa-mode #sources, body.anketa-mode .nav .tabs, body.anketa-mode .nav-actions { display: none !important; }
+body.anketa-mode .hero, body.anketa-mode .hello-bar, body.anketa-mode .home, body.anketa-mode .layout, body.anketa-mode #sources, body.anketa-mode .nav .tabs, body.anketa-mode .nav-actions { display: none !important; }
 .anketa { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); padding: clamp(20px, 4vw, 40px); max-width: 760px; width: 100%; margin: 24px auto 0; display: flex; flex-direction: column; gap: 18px; font-size: 16px; }
 .anketa h1 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.03em; }
 .anketa h3 { font-size: 20px; margin-top: 8px; }
@@ -1014,6 +1014,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; flex: none; }
   </div>
 </header>
 <div class="wrap">
+  <div class="home-q hello-bar" id="hello-bar" role="region" aria-label="Расскажите о себе" hidden></div>
   <section class="hero">
     <h1>Семейное древо</h1>
     <p class="sub">Наша семья: люди, даты, фотографии и воспоминания. <button type="button" class="linkish" id="btn-about" aria-expanded="false">Кто что видит?</button></p>
@@ -5755,7 +5756,7 @@ void main() {
     try {
       const me = await SheetDB.auth.login(c);
       if (!me) { $("login-err").textContent = "Такого кода нет. Проверьте и попробуйте ещё раз."; return; }
-      state.canWrite = true; state.myName = me.name; state.admin = !!me.admin;
+      state.canWrite = true; state.myName = me.name; state.admin = !!me.admin; state.myPerson = me.personId || ""; state.hello = me.hello;
       $("logindlg").close(); setStatus("Загружаю полные данные…");
       try { await SheetDB.db.refresh(); } catch (e2) {}
       setStatus(countText()); render();
@@ -6478,7 +6479,7 @@ void main() {
       try {
         const me = await SheetDB.auth.login(SheetDB.auth.code);
         if (me) {
-          state.canWrite = true; state.myName = me.name; state.admin = !!me.admin;
+          state.canWrite = true; state.myName = me.name; state.admin = !!me.admin; state.myPerson = me.personId || ""; state.hello = me.hello;
           if (me.personId && (!state.me || SheetDB.auth.fromLink)) { state.me = me.personId; lsSet("ft-me", me.personId); }
           if (SheetDB.auth.fromLink) { state.welcome = "Здравствуйте" + (me.name ? ", " + me.name : "") + "! Вы вошли по личной ссылке — теперь можно добавлять людей, фото и воспоминания."; state.welcomeUntil = Date.now() + 20000; setStatus(state.welcome); }
           if (state.loaded && !document.querySelector("dialog[open]")) render();
@@ -6527,6 +6528,7 @@ void main() {
 <script src="chat.js"></script>
 <script src="tasks.js"></script>
 <script src="news.js"></script>
+<script src="hello.js"></script>
 
 </body>
 </html>
