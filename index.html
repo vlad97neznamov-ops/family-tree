@@ -929,6 +929,12 @@ body.anketa-mode .hero, body.anketa-mode .hello-bar, body.anketa-mode .home, bod
 .rec-time { font-variant-numeric: tabular-nums; color: #c0392b; font-weight: 600; }
 .rec audio { height: 40px; max-width: 100%; }
 .rec .hint { flex-basis: 100%; }
+.rec-prev { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
+.rec-prev:empty { display: none; }
+.keep { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.keep label { display: flex; flex-direction: row; gap: 10px; align-items: center; font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.keep input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: #2f7d4f; }
+.story-voice { display: flex; flex-direction: column; gap: 4px; }
 
 /* Воспоминания в карточке */
 .stories { display: flex; flex-direction: column; gap: 10px; }
@@ -1476,7 +1482,7 @@ const SheetDB = (() => {
   };
   // анкета «Расскажите о себе» — отправляется без кода
   const anketa = async (payload) => {
-    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...payload, action: "anketa" }) });
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ ...payload, ...(code ? { code } : {}), action: "anketa" }) });
     const j = await r.json();
     if (j.error) { const e = new Error(j.error); e.code = j.error; throw e; }
     return j;
@@ -5946,10 +5952,53 @@ void main() {
     }));
   }
 
+  // ---------- текст, записанный с голоса ----------
+  // Распознавание речи не ставит знаков препинания и режет слова. Исправляем очевидное, остальное человек проверяет сам.
+  const MORE_RE = /^(и|а|но|или|да|что|чтобы|потому|поэтому|котор\S*|когда|если|хотя|где|куда|откуда|из-за|с|со|в|во|на|по|к|ко|у|о|об|от|до|для|за|из|под|над|при|без|через|около|вместе|то|тоже|также|ещё)$/i;
+  function knownWords() { // названия мест и фамилии из древа: по ним склеиваем разорванные слова; без последней буквы, чтобы узнать и «в Караганде»
+    const m = new Set();
+    for (const p of state.people.values()) for (const s of [p.birthPlace, p.deathPlace, p.lastName, p.maidenName, ...placesOf(p).map((x) => x.n)]) for (const w of String(s || "").match(/[А-ЯЁ][а-яё]{6,}/g) || []) m.add(w.toLowerCase().slice(0, -1));
+    return m;
+  }
+  function tidyVoice(t) {
+    t = String(t || "").replace(/\s+/g, " ").trim(); if (!t) return "";
+    const words = knownWords(), known = (w) => words.has(w.toLowerCase().slice(0, -1)), ws = t.split(" "), out = [];
+    for (let i = 0; i < ws.length; i++) {
+      const two = i + 1 < ws.length ? ws[i] + ws[i + 1].toLowerCase() : "";
+      if (two && known(two) && !known(ws[i]) && !known(ws[i + 1])) { out.push(two.charAt(0).toUpperCase() + two.slice(1)); i++; } else out.push(ws[i]);
+    }
+    return out.join(" ")
+      .replace(/([а-яё0-9]) (но|чтобы|хотя|потому что|так как) /gi, (m, a, b) => a + ", " + b.toLowerCase() + " ")
+      .replace(/([а-яё0-9]) ((?:(?:в|во|на|с|со|из|от|о|об|к|у|для|за|по|под|при|без) )?котор(?:ый|ая|ое|ые|ого|ой|ую|ым|ом|ых|ыми|ому))(?= |$)/gi, "$1, $2")
+      .replace(/(^| )(и|а|или|не|только|даже|именно), (чтобы|хотя|потому что|так как) /gi, "$1$2 $3 ");
+  }
+  // Новый кусок речи после паузы: либо продолжает фразу, либо начинает новую
+  function addVoice(old, add) {
+    add = tidyVoice(add); old = String(old || "").replace(/\s+$/, ""); if (!add) return old;
+    const up = (s) => s.charAt(0).toUpperCase() + s.slice(1), first = add.split(" ")[0].replace(/[,.!?]+$/, "");
+    if (!old) return up(add);
+    if (/[.!?…:\n]$/.test(old)) return old + " " + up(add);
+    if (!MORE_RE.test(first) || /^(в \d|с тех пор|с этого)/i.test(add)) return old + ". " + up(add);
+    return old + (/^(а|но|что|чтобы|потому|поэтому|котор\S*|когда|если|хотя|где|куда|откуда)$/i.test(first) && !/,$/.test(old) ? ", " : " ") + add.charAt(0).toLowerCase() + add.slice(1);
+  }
+  const endVoice = (t) => { t = t.trim(); return t && !/[.!?…]$/.test(t) ? t.replace(/[,;:]$/, "") + "." : t; };
+
   // ---------- запись голоса ----------
   // Пишет звук и, если браузер умеет, сразу переводит речь в текст в поле textArea.
-  function recorder(box, textArea) {
-    const st = { blob: null, mime: "", dur: 0, busy: false };
+  // ask: спрашивать, оставить ли голос на сайте. "code" — вошёл по коду, "guest" — без кода (тогда голос без отметки никуда не отправляем).
+  function recorder(box, textArea, ask) {
+    const st = { blob: null, mime: "", dur: 0, busy: false, keep: false, heard: false, checked: false };
+    st.voice = () => (st.keep ? "all" : "mine");
+    st.sendBlob = () => (st.blob && (ask !== "guest" || st.keep) ? st.blob : null);
+    // Перед отправкой: распознанный текст человек один раз перечитывает
+    st.needCheck = (btn, err) => {
+      if (!st.heard || st.checked || !textArea || !textArea.value.trim()) return false;
+      textArea.value = endVoice(textArea.value); textArea.dispatchEvent(new Event("input", { bubbles: true }));
+      st.checked = true; st.label = st.label || btn.textContent; btn.textContent = "Всё верно, отправить";
+      err.textContent = "Прочитайте текст ещё раз: сайт мог ошибиться в словах и запятых. Поправьте прямо в нём и нажмите «Всё верно, отправить».";
+      textArea.rows = Math.max(textArea.rows, 8); textArea.focus({ preventScroll: true }); textArea.scrollIntoView({ block: "center" });
+      st.btn = btn; return true;
+    };
     box.classList.add("rec");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
       box.replaceChildren(el("span", { class: "hint", text: "Этот браузер не умеет записывать голос. Текст можно надиктовать кнопкой микрофона на клавиатуре телефона." }));
@@ -5967,7 +6016,7 @@ void main() {
         rec.onresult = (e) => {
           let add = ""; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) add += e.results[i][0].transcript + " ";
           add = add.trim(); if (!add) return;
-          textArea.value = (textArea.value.trim() ? textArea.value.replace(/\s*$/, " ") : "") + add.charAt(0).toUpperCase() + add.slice(1);
+          textArea.value = addVoice(textArea.value, add); st.heard = true; st.checked = false; if (st.btn) st.btn.textContent = st.label;
           textArea.dispatchEvent(new Event("input", { bubbles: true }));
         };
         rec.onerror = (e) => { if (/not-allowed|audio-capture|service-not-allowed|network/.test(e.error)) rec = null; };
@@ -6004,6 +6053,8 @@ void main() {
       const au = el("audio", { controls: true, preload: "metadata" }); au.src = URL.createObjectURL(st.blob);
       prev.replaceChildren(au, el("span", { class: "meta", text: "Запись " + fmtDur(st.dur) }),
         el("button", { type: "button", class: "chip", onclick: () => { st.blob = null; st.dur = 0; prev.replaceChildren(); btn.textContent = "🎙 Записать голосом"; } }, "Удалить запись"));
+      if (ask) prev.append(keepBox(st.keep, (on) => { st.keep = on; }, ask === "guest"),
+        ask === "guest" ? el("a", { class: "chip", href: au.src, download: "moy-rasskaz." + (/mp4/.test(st.mime) ? "m4a" : /ogg/.test(st.mime) ? "ogg" : "webm") }, "Сохранить запись себе") : "");
     }
     btn.addEventListener("click", () => (mr && mr.state === "recording" ? stop() : start()));
     st.stop = stop;
@@ -6012,6 +6063,19 @@ void main() {
   }
 
   // ---------- воспоминания (голос и текст) в карточке человека ----------
+  // Отметка «оставить голос на сайте». Пока её нет, запись слышит только тот, кто её сделал.
+  function keepBox(on, set, guest) {
+    const no = guest ? "Сейчас голос на сайт не попадёт: родные увидят только текст. Запись можно сохранить себе." : "Сейчас голос услышите только вы, когда войдёте под своим кодом. Родные увидят только текст.";
+    const cb = el("input", { type: "checkbox", checked: on }), hint = el("span", { class: "hint" });
+    const sync = () => { hint.textContent = cb.checked ? "Голос смогут слушать все, кому открыт этот рассказ." : no; };
+    cb.addEventListener("change", () => { set(cb.checked); sync(); }); sync();
+    return el("div", { class: "keep" }, el("label", {}, cb, el("span", { text: "Оставить аудиозапись на сайте" })), hint);
+  }
+  // Что показать на месте голоса: проигрыватель, проигрыватель с пометкой для автора или ничего
+  function storyVoice(s) {
+    if (s.audioId) return el("div", { class: "story-voice" }, storyPlayer(s.audioId, s.dur), s.voice !== "all" && s.voiceMine ? el("span", { class: "meta", text: "🔒 Голос слышите только вы" }) : null);
+    return s.voiceHidden && !s.text ? el("p", { class: "meta", text: "Рассказ записан голосом. Автор оставил запись только себе." }) : null;
+  }
   const audioUrls = new Map();
   function storyPlayer(audioId, dur) {
     const wrap = el("div", { class: "row" });
@@ -6040,14 +6104,42 @@ void main() {
           if (!ask) { ask = true; del.textContent = "Точно удалить?"; return; }
           try { await state.db.collection("stories").doc(s.id).delete(); } catch (e) { if (noAccess(e)) return lostAccess(); setStatus("Не удалось удалить воспоминание.", true); }
         });
+        const fix = state.canWrite ? el("button", { type: "button", class: "chip", onclick: () => editStory(s.id) }, s.text ? "Исправить текст" : "Добавить текст") : null;
         return el("div", { class: "story" },
           s.question ? el("b", { class: "story-q", text: s.question }) : null,
           s.text ? el("p", { text: s.text }) : null,
-          s.audioId ? storyPlayer(s.audioId, s.dur) : null,
-          el("div", { class: "row" }, el("span", { class: "meta", text: [s.teller ? "Рассказ: " + s.teller : "", s.createdAt ? new Date(s.createdAt).toLocaleDateString("ru-RU") : ""].filter(Boolean).join(" · ") }), del));
+          storyVoice(s),
+          el("div", { class: "row" }, el("span", { class: "meta", text: [s.teller ? "Рассказ: " + s.teller : "", s.createdAt ? new Date(s.createdAt).toLocaleDateString("ru-RU") : ""].filter(Boolean).join(" · ") }), fix, del));
       }),
       list.length ? null : el("p", { class: "meta", style: "margin:0", text: "Пока никто ничего не рассказал. Запишите голосом историю, пока есть у кого спросить." }),
       addBtn);
+  }
+  // Исправить текст может любой, кто вошёл по коду; решать про голос — только автор записи.
+  function editStory(id) {
+    if (!state.canWrite) return askLogin(() => editStory(id));
+    const s = state.stories.get(id); if (!s) return;
+    const p = P(s.personId), mine = !!(s.audioId && s.voiceMine), was = s.voice === "all"; let keep = was;
+    const text = el("textarea", { rows: 10 }), teller = el("input", { autocomplete: "off" }), err = el("span", { class: "formerr", role: "alert" }), ok = el("button", { type: "submit", class: "primary" }, "Сохранить");
+    text.value = s.text || ""; teller.value = s.teller || "";
+    const d = el("dialog", { class: "story-edit" }, el("form", { method: "dialog", class: "stack" }, el("h2", { text: "Исправить рассказ" + (p ? ": " + shortName(p) : "") }),
+      s.question ? el("b", { text: s.question }) : null,
+      el("p", { class: "hint", text: "Поправьте ошибки и знаки препинания, а слова рассказчика старайтесь не менять. Прежний текст сохранится в «Истории правок»." }),
+      s.audioId ? storyVoice(s) : null, el("label", {}, "Текст", text), el("label", {}, "Кто рассказывает", teller), mine ? keepBox(was, (on) => { keep = on; }) : null,
+      el("div", { class: "formfoot" }, err, el("div", { class: "actions" }, el("button", { type: "button", onclick: () => d.close() }, "Отмена"), ok))));
+    d.addEventListener("close", () => d.remove());
+    d.firstChild.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = text.value.trim(), patch = {};
+      if (!t && !s.audioId && !s.voiceHidden) { err.textContent = "Текст не может быть пустым."; return; }
+      if (t !== (s.text || "")) patch.text = t;
+      if (teller.value.trim() !== (s.teller || "")) patch.teller = teller.value.trim();
+      if (mine && keep !== was) patch.voice = keep ? "all" : "mine";
+      if (!Object.keys(patch).length) return d.close();
+      ok.disabled = true; err.textContent = "Сохраняю…";
+      try { await state.db.collection("stories").doc(id).update(patch); d.close(); setStatus("Рассказ сохранён."); renderSide(); }
+      catch (x) { ok.disabled = false; if (noAccess(x)) { d.close(); return lostAccess(); } err.textContent = "Не удалось сохранить. Проверьте интернет и попробуйте ещё раз."; }
+    });
+    document.body.append(d); d.showModal();
   }
   let storyRec = null;
   function openStory(personId) {
@@ -6055,7 +6147,7 @@ void main() {
     const p = P(personId); state.storyFor = personId;
     $("story-title").textContent = "Воспоминание: " + shortName(p);
     $("story-text").value = ""; $("story-teller").value = lsGet("ft-teller") || state.myName || ""; $("story-err").textContent = "";
-    storyRec = recorder($("story-rec"), $("story-text"));
+    storyRec = recorder($("story-rec"), $("story-text"), "code"); $("story-save").textContent = "Сохранить"; $("story-text").rows = 6;
     $("story-save").disabled = false;
     $("storydlg").showModal();
   }
@@ -6065,17 +6157,18 @@ void main() {
     if (storyRec && storyRec.busy) { storyRec.stop(); await new Promise((r) => setTimeout(r, 400)); }
     const text = $("story-text").value.trim(), teller = $("story-teller").value.trim();
     if (!text && !(storyRec && storyRec.blob)) { $("story-err").textContent = "Запишите голос или напишите текст."; return; }
+    if (storyRec && storyRec.needCheck($("story-save"), $("story-err"))) return;
     $("story-save").disabled = true;
     try {
-      let audioId = "", mime = "", dur = "";
+      let audioId = "", mime = "", dur = "", voice = {};
       if (storyRec && storyRec.blob) {
         $("story-err").textContent = "Отправляю запись…";
         const j = await SheetDB.call({ action: "uploadAudio", base64: await blobB64(storyRec.blob), mime: storyRec.blob.type, name: "voice-" + state.storyFor });
-        audioId = j.fileId; mime = storyRec.blob.type; dur = String(storyRec.dur || "");
+        audioId = j.fileId; mime = storyRec.blob.type; dur = String(storyRec.dur || ""); voice = { voice: storyRec.voice(), voiceMine: "1" };
       }
       $("story-err").textContent = "Сохраняю…";
       const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), now = new Date().toISOString();
-      await state.db.collection("stories").doc(id).set({ personId: state.storyFor, text, audioId, mime, dur, teller, createdAt: now, createdBy: state.myName });
+      await state.db.collection("stories").doc(id).set({ personId: state.storyFor, text, audioId, mime, dur, ...voice, teller, createdAt: now, createdBy: state.myName });
       lsSet("ft-teller", teller || null);
       $("storydlg").close(); setStatus("Воспоминание сохранено."); renderSide();
     } catch (err) {
@@ -6149,7 +6242,7 @@ void main() {
       el("p", { class: "lead", text: "Мы собираем семейное древо: кто кем кому приходится, откуда родом, фотографии и истории. Заполните то, что знаете, — любое поле можно пропустить. Можно рассказать и о старших родственниках." }),
       form);
     A.pick = pickOne(relPick, { value: A.relTo, placeholder: "Например: Незнамов Андрей", onPick: (id) => { A.relTo = id; saveDraft(); } });
-    A.rec = recorder(recBox, $("a-memories"));
+    A.rec = recorder(recBox, $("a-memories"), SheetDB.auth.code ? "code" : "guest");
     // черновик: ничего не теряется, если закрыть страницу
     for (const f of A_FIELDS) {
       const v = draft[f]; if (v == null) continue;
@@ -6184,13 +6277,15 @@ void main() {
       if (A.rec && A.rec.busy) { A.rec.stop(); await new Promise((r) => setTimeout(r, 400)); }
       const d = readA(); d.relTo = A.relTo; d.relToName = A.relTo && P(A.relTo) ? fullName(P(A.relTo)) : "";
       if (!d.firstName && !d.lastName) { status.textContent = "Напишите хотя бы имя."; $("a-firstName").focus(); return; }
-      send.disabled = true; status.textContent = "Отправляю…" + (A.photos.length || (A.rec && A.rec.blob) ? " Фото и голос могут грузиться минуту." : "");
+      if (A.rec && A.rec.blob && !A.rec.sendBlob() && !d.memories) { status.textContent = "Напишите рассказ текстом или отметьте «Оставить аудиозапись на сайте», иначе он не сохранится."; return; }
+      if (A.rec && A.rec.needCheck(send, status)) return;
+      send.disabled = true; status.textContent = "Отправляю…" + (A.photos.length || (A.rec && A.rec.sendBlob()) ? " Фото и голос могут грузиться минуту." : "");
       try {
         const photos = [];
         for (const ph of A.photos) photos.push({ base64: await blobB64(ph.blob), mime: "image/jpeg", name: ph.name, caption: ph.caption });
-        const audio = A.rec && A.rec.blob ? { base64: await blobB64(A.rec.blob), mime: A.rec.blob.type } : null;
+        const audio = A.rec && A.rec.sendBlob() ? { base64: await blobB64(A.rec.blob), mime: A.rec.blob.type } : null;
         if (audio) d.audioDur = String(A.rec.dur || "");
-        await SheetDB.anketa({ form: d, photos, audio });
+        await SheetDB.anketa({ form: d, photos, audio, voice: audio ? A.rec.voice() : "" });
         lsSet("ft-anketa", null);
         box.replaceChildren(el("div", { class: "a-done" }, el("div", { class: "big", text: "🌳" }), el("h1", { text: "Спасибо!" }),
           el("p", { class: "lead", text: "Анкета отправлена. Скоро её добавят в семейное древо." }),
@@ -6268,7 +6363,7 @@ void main() {
       box.append(dl);
       if (photos.length) box.append(el("div", { class: "ib-ph" }, ...photos.map((ph) => el("a", { href: "https://drive.google.com/file/d/" + enc(ph.driveId) + "/view", target: "_blank", rel: "noopener", title: ph.caption || "" },
         el("img", { src: "https://drive.google.com/thumbnail?id=" + enc(ph.driveId) + "&sz=w300", alt: ph.caption || "фото", loading: "lazy" })))));
-      if (it.audioId) box.append(storyPlayer(it.audioId, f.audioDur));
+      if (it.audioId || it.voiceHidden) box.append(storyPlayerOr(it, f));
       const mergeBox = el("div", { class: "ib-merge", hidden: true });
       let mergeTo = "";
       const go = async (existing) => {
@@ -6294,6 +6389,9 @@ void main() {
       return box;
     }));
   }
+  // Голос и решение автора сервер сам переносит из анкеты в воспоминание
+  const voiceFrom = (it) => (it.audioId || it.voiceHidden ? { fromInbox: it.id, voice: it.voice || "mine", ...(it.voiceMine ? { voiceMine: "1" } : {}), ...(it.voiceHidden ? { voiceHidden: "1" } : {}) } : {});
+  const storyPlayerOr = (it, f) => storyVoice({ ...it, dur: f.audioDur, text: "" });
   async function acceptAnketa(it, f, photos, existingId) {
     const db = state.db, now = new Date().toISOString();
     const people = db.collection("people");
@@ -6341,9 +6439,9 @@ void main() {
       const y = String(ph.caption || "").match(/(1[89]\d\d|20\d\d)/);
       await db.collection("photos").doc(pid).set({ driveId: ph.driveId, title: ph.caption || "", year: y ? y[1] : "", place: "", note: src, people: [id], guessPeople: [], source: "Анкета «Расскажите о себе»", createdAt: now, createdBy: state.myName, updatedAt: now, updatedBy: state.myName });
     }
-    if (f.memories || it.audioId) {
+    if (f.memories || it.audioId || it.voiceHidden) {
       const sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      await db.collection("stories").doc(sid).set({ personId: id, text: f.memories || "", audioId: it.audioId || "", mime: it.audioMime || "", dur: f.audioDur || "",
+      await db.collection("stories").doc(sid).set({ personId: id, text: f.memories || "", audioId: it.audioId || "", mime: it.audioMime || "", dur: f.audioDur || "", ...voiceFrom(it),
         teller: f.about === "other" ? f.filledBy || "" : [f.firstName, f.lastName].filter(Boolean).join(" "), createdAt: it.createdAt || now, createdBy: state.myName });
     }
     await db.collection("inbox").doc(it.id).update({ status: "done", personId: id });
@@ -6462,7 +6560,7 @@ void main() {
   // Всё, что нужно файлу more.js: карта, веер, проверка, вопрос недели, история правок, книга.
   FT.showSide = () => sideToggle(false);
   Object.assign(FT, { bornGuess, likelyGone, isGone, markAlive, familiesOf, manyFamilies, familyWord, state, $, el, sv, P, shortName, fullName, year, years, byBirth, parseGeo, fmtGeo, mapUrl, placesOf, placeYears, placesText, openLived: () => livedUI.open(), parentsOf, childrenOf, spousesOf, siblingsOf, relWord, lifeYears, deathText, markGone, dadless, addDads, dadPlan, dadNames,
-    generations, ancestry, kinWord, purl, isDoc, photosOf, photoThumb, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer,
+    generations, ancestry, kinWord, purl, isDoc, photosOf, photoThumb, avOf, avCircle, avGeom, setFocus, setStatus, render, openForm, openPhoto, askLogin, lostAccess, noAccess, pickOne, recorder, storyPlayer, storyVoice, storyPlayerOr, voiceFrom,
     shareRow, closeAnketa, renderInbox, renderInboxBtn, renderSide, shrinkImage, blobB64, lsGet, lsSet, plural, yrsN, copyText, MONTHS, SITE, isIOS, isAndroid, standalone, setMe, openMe });
 
   renderEmpty();

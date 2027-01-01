@@ -135,7 +135,7 @@
     const s = it.doc, p = P(s.personId);
     return el("article", { class: "nw-row" }, el("div", { class: "nw-txt" },
       el("div", { class: "nw-h" }, el("button", { type: "button", class: "ck-nm", onclick: () => go(p.id) }, "Воспоминание: " + fullName(p)), mark(on)),
-      el("span", { class: "meta", text: [s.teller && "Рассказывает " + s.teller, s.question].filter(Boolean).join(" · ") }), s.text ? el("p", { text: short(s.text) }) : null, s.audioId ? FT.storyPlayer(s.audioId, s.dur) : null));
+      el("span", { class: "meta", text: [s.teller && "Рассказывает " + s.teller, s.question].filter(Boolean).join(" · ") }), s.text ? el("p", { text: short(s.text) }) : null, FT.storyVoice(s)));
   }
   function strip(title, items, key) {
     if (!items.length) return null;
