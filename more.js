@@ -518,19 +518,21 @@
     FT.onPeople = greet; greet();
     box.replaceChildren(el("div", {}, el("button", { type: "button", class: "chip", onclick: () => { if (rec.busy) rec.stop(); FT.closeAnketa(); } }, "← Открыть древо")), hi, el("h1", { class: "q-big", text: q }),
       el("p", { class: "hint", text: "Нажмите красную кнопку и рассказывайте, как в обычном разговоре. Потом нажмите «Остановить» и «Отправить ответ»." }), recBox, text, nameRow, err, send);
-    const rec = FT.recorder(recBox, text);
+    const rec = FT.recorder(recBox, text, SheetDB.auth.code ? "code" : "guest");
     send.addEventListener("click", async () => {
       if (rec.busy) { rec.stop(); await new Promise((r) => setTimeout(r, 500)); }
       const p = P(id), teller = p ? fullName(p) : nameIn.value.trim(), t = text.value.trim();
       if (!t && !rec.blob) { err.textContent = "Запишите голос или напишите пару слов."; return; }
       if (!teller) { err.textContent = "Напишите, как вас зовут."; nameIn.focus(); return; }
+      if (!t && !rec.sendBlob()) { err.textContent = "Напишите рассказ текстом или отметьте «Оставить аудиозапись на сайте», иначе он не сохранится."; return; }
+      if (rec.needCheck(send, err)) return;
       send.disabled = true; err.textContent = "Отправляю…";
       try {
-        const b64 = rec.blob ? await FT.blobB64(rec.blob) : "", mime = rec.blob ? rec.blob.type : "", dur = String(rec.dur || "");
+        const blob = rec.sendBlob(), b64 = blob ? await FT.blobB64(blob) : "", mime = blob ? blob.type : "", dur = String(rec.dur || "");
         if (state.canWrite && p) { // вошёл по коду — сразу в карточку
           const audioId = b64 ? (await SheetDB.call({ action: "uploadAudio", base64: b64, mime, name: "voice-" + p.id })).fileId : "";
-          await state.db.collection("stories").doc(newId("s")).set({ personId: p.id, question: q, text: t, audioId, mime, dur: b64 ? dur : "", teller, createdAt: new Date().toISOString(), createdBy: state.myName });
-        } else await SheetDB.anketa({ form: { kind: "question", question: q, firstName: teller, filledBy: teller, relTo: p ? p.id : "", relToName: p ? fullName(p) : "", memories: t, audioDur: b64 ? dur : "" }, photos: [], audio: b64 ? { base64: b64, mime } : null });
+          await state.db.collection("stories").doc(newId("s")).set({ personId: p.id, question: q, text: t, audioId, mime, dur: b64 ? dur : "", ...(b64 ? { voice: rec.voice(), voiceMine: "1" } : {}), teller, createdAt: new Date().toISOString(), createdBy: state.myName });
+        } else await SheetDB.anketa({ form: { kind: "question", question: q, firstName: teller, filledBy: teller, relTo: p ? p.id : "", relToName: p ? fullName(p) : "", memories: t, audioDur: b64 ? dur : "" }, photos: [], audio: b64 ? { base64: b64, mime } : null, voice: b64 ? rec.voice() : "" });
         FT.onPeople = null;
         const nx = p ? (() => { const i = QUESTIONS.indexOf(q), d = answered(p.id).add(q); for (let k = 1; k < QUESTIONS.length; k++) { const j = (Math.max(0, i) + k) % QUESTIONS.length; if (!d.has(QUESTIONS[j])) return j; } return -1; })() : -1;
         box.replaceChildren(el("div", { class: "a-done" }, el("div", { class: "big", text: "🌳" }), el("h1", { text: "Спасибо!" }), el("p", { class: "lead", text: "Ваш рассказ останется в семье." }),
@@ -545,12 +547,12 @@
     const box = el("div", { class: "ib-item" + (st !== "new" ? " done" : "") }, el("h3", { text: f.firstName }), el("span", { class: "meta", text: "Ответ на вопрос · " + new Date(it.createdAt).toLocaleDateString("ru-RU") + (st === "done" ? " · добавлено" : st === "rejected" ? " · отклонено" : "") }), el("b", { text: f.question }));
     if (st !== "new") return box;
     if (f.memories) box.append(el("p", { style: "margin:0;white-space:pre-wrap", text: f.memories }));
-    if (it.audioId) box.append(FT.storyPlayer(it.audioId, f.audioDur));
+    if (it.audioId || it.voiceHidden) box.append(FT.storyPlayerOr(it, f));
     let to = P(f.relTo) ? f.relTo : ""; const err = el("span", { class: "formerr" }), pb = el("div"), add = el("button", { type: "button", class: "primary", disabled: !to }, "Добавить в воспоминания"), rej = el("button", { type: "button", class: "danger" }, "Отклонить");
     FT.pickOne(pb, { value: to, placeholder: "В чью карточку добавить?", onPick: (id) => { to = id; add.disabled = !id; } });
     const run = async (fn) => { add.disabled = rej.disabled = true; try { await SheetDB.together(fn); FT.renderInbox(); FT.renderInboxBtn(); } catch (e) { add.disabled = !to; rej.disabled = false; if (FT.noAccess(e)) return FT.lostAccess(); err.textContent = "Не получилось. Проверьте интернет."; } };
     add.addEventListener("click", () => run(async () => {
-      await state.db.collection("stories").doc(newId("s")).set({ personId: to, question: f.question, text: f.memories || "", audioId: it.audioId || "", mime: it.audioMime || "", dur: f.audioDur || "", teller: f.firstName, createdAt: it.createdAt, createdBy: state.myName });
+      await state.db.collection("stories").doc(newId("s")).set({ personId: to, question: f.question, text: f.memories || "", audioId: it.audioId || "", mime: it.audioMime || "", dur: f.audioDur || "", ...FT.voiceFrom(it), teller: f.firstName, createdAt: it.createdAt, createdBy: state.myName });
       await state.db.collection("inbox").doc(it.id).update({ status: "done", personId: to });
     }));
     let ask = false; rej.addEventListener("click", () => { if (!ask) { ask = true; rej.textContent = "Точно отклонить?"; return; } run(() => state.db.collection("inbox").doc(it.id).update({ status: "rejected" })); });
@@ -563,7 +565,7 @@
   // =====================================================================
   const FIELD = { firstName: "имя", lastName: "фамилия", middleName: "отчество", maidenName: "девичья фамилия", gender: "пол", birthDate: "дата рождения", birthPlace: "место рождения", deathDate: "дата смерти", deathPlace: "место смерти", notes: "заметки",
     fatherId: "отец", motherId: "мать", spouseIds: "супруги", siblingIds: "братья и сёстры", birthGeo: "точка рождения на карте", deathGeo: "точка смерти на карте", places: "где жил(а)", burialPlace: "кладбище", burialPlot: "место на кладбище", burialGeo: "координаты могилы", burialNote: "как найти могилу",
-    socials: "контакты", avPhoto: "главное фото", kind: "фото или документ", checkOk: "отметка «всё верно»", autoDad: "добавлен по отчеству", noDad: "не добавлять отца по отчеству", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос" };
+    socials: "контакты", avPhoto: "главное фото", kind: "фото или документ", checkOk: "отметка «всё верно»", autoDad: "добавлен по отчеству", noDad: "не добавлять отца по отчеству", title: "подпись", year: "год", place: "место", note: "заметка", people: "кто на фото", guessPeople: "кто на фото под вопросом", text: "текст", teller: "рассказчик", personId: "человек", question: "вопрос", voice: "голос" };
   const nameOf = (id, extra) => { const p = P(id) || extra.get(id); return p ? shortName(p) : "удалённый человек"; };
   function showVal(f, v, extra) {
     if (v == null || v === "" || v === "[]") return "пусто";
@@ -572,6 +574,7 @@
     if (f === "gender") return v === "m" ? "мужской" : v === "f" ? "женский" : v;
     if (f === "places") return placesText({ places: v }) || "пусто";
     if (f === "avPhoto") return "другое фото";
+    if (f === "voice") return v === "all" ? "слышат родные" : "слышит только автор";
     if (f === "kind") return v === "doc" ? "документ" : "фотография";
     return v.length > 90 ? v.slice(0, 89) + "…" : v;
   }
@@ -650,7 +653,7 @@
       const st = o.stories ? [...state.stories.values()].filter((s) => s.personId === p.id) : [];
       return el("section", { class: "bk-p" }, el("div", { class: "bk-h" }, avCircle(p, "bk-av"), el("div", {}, el("h3", { text: fullName(p) }), el("div", { class: "bk-y", text: years(p) }))), facts,
         o.notes && p.notes ? el("p", { class: "bk-n", text: p.notes }) : null,
-        ...st.map((s) => el("blockquote", {}, s.audioId ? el("div", { class: "bk-voice" }, qrSVG(SITE + "#voice=" + enc(s.id)), el("small", { text: "Послушать голос" })) : null, el("div", {}, s.question ? el("b", { text: s.question }) : null, s.text ? el("p", { text: s.text }) : null, s.teller ? el("cite", { text: s.teller }) : null))),
+        ...st.map((s) => el("blockquote", {}, s.audioId && s.voice === "all" ? el("div", { class: "bk-voice" }, qrSVG(SITE + "#voice=" + enc(s.id)), el("small", { text: "Послушать голос" })) : null, el("div", {}, s.question ? el("b", { text: s.question }) : null, s.text ? el("p", { text: s.text }) : null, s.teller ? el("cite", { text: s.teller }) : null))),
         phs.length ? el("div", { class: "bk-ph" }, ...phs.map((ph) => el("figure", {}, img(ph, true), el("figcaption", { text: [(ph.people || []).map(P).filter(Boolean).map(shortName).join(", "), ph.year, ph.place].filter(Boolean).join(". ") })))) : null,
         o.blanks ? el("div", { class: "bk-lines" }, el("i"), el("i"), el("i"), el("i")) : null);
     };
@@ -683,7 +686,7 @@
     const draw = () => {
       const s = state.stories.get(id), p = s && P(s.personId);
       box.replaceChildren(el("div", {}, el("button", { type: "button", class: "chip", onclick: () => { FT.onPeople = null; FT.closeAnketa(); } }, "← Открыть древо")),
-        ...(p ? [el("p", { class: "lead", text: fullName(p) + (years(p) ? ", " + years(p) : "") }), el("h1", { class: "q-big", text: s.question || "Воспоминание" }), s.audioId ? FT.storyPlayer(s.audioId, s.dur) : null, s.text ? el("p", { style: "white-space:pre-wrap;margin:0", text: s.text }) : null, s.teller ? el("p", { class: "hint", text: "Рассказ: " + s.teller }) : null]
+        ...(p ? [el("p", { class: "lead", text: fullName(p) + (years(p) ? ", " + years(p) : "") }), el("h1", { class: "q-big", text: s.question || "Воспоминание" }), FT.storyVoice(s), s.text ? el("p", { style: "white-space:pre-wrap;margin:0", text: s.text }) : null, s.teller ? el("p", { class: "hint", text: "Рассказ: " + s.teller }) : null]
           : [el("h1", { class: "q-big", text: state.loaded ? "Эта запись только для родных" : "Загружаю…" }), state.loaded ? el("p", { class: "lead", text: "Рассказы живых родственников открываются после входа по коду." }) : null, state.loaded && !state.canWrite ? el("button", { type: "button", class: "primary", onclick: () => FT.askLogin(draw) }, "Войти") : null]).filter(Boolean));
       if (p) FT.onPeople = null; // нашли — больше не перерисовываем, чтобы не прервать запись
     };
